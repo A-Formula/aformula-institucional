@@ -1390,5 +1390,37 @@
   "email": "aformulapalmas@aformulabr.com.br",
   "loja_virtual": null,
   "place_id": "ChIJfQOHpVrLJJMRogsZr4n1a40"
+ },
+ {
+  "id": 90003,
+  "nome": "Ribeirão Preto/SP (EM BREVE)",
+  "slug": "ribeirao-preto-sp-em-breve",
+  "estado": "SP",
+  "cidade": "Ribeirão Preto",
+  "endereco": "Ribeirão Preto",
+  "cep": null,
+  "lat": -21.1704008,
+  "lng": -47.8103238,
+  "telefone": null,
+  "celular": null,
+  "email": null,
+  "loja_virtual": null,
+  "place_id": null
+ },
+ {
+  "id": 90004,
+  "nome": "Gurupi/TO (EM BREVE)",
+  "slug": "gurupi-to-em-breve",
+  "estado": "TO",
+  "cidade": "Gurupi",
+  "endereco": "Gurupi",
+  "cep": null,
+  "lat": -11.7279,
+  "lng": -49.0686,
+  "telefone": null,
+  "celular": null,
+  "email": null,
+  "loja_virtual": null,
+  "place_id": null
  }
 ]
