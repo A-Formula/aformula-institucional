@@ -198,7 +198,7 @@ ${ogImg}
   const heroOpen = p.cover
     ? `<section class="art-hero art-hero--img" role="img" aria-label="${E(p.coverAlt||p.title)}"><div class="art-hero__bg" style="background-image:url(${E(capaHero(p))})"></div><div class="art-hero__scrim"></div>`
     : '<section class="art-hero">';
-  const relCards = related.map(r=>`<a class="rel-card" href="${E(r.path)}"><span class="rel-cat">${E(r.categoryLabel)}</span><span class="rel-title">${E(r.title)}</span><span class="rel-meta">${dataPt(r.publishedAt)} · ${r.readTime} min de leitura</span></a>`).join('\n');
+  const relCards = related.map(r=>`<a class="rel-card" href="${E(r.path)}"><span class="rel-cat">${E(r.categoryLabel)}</span><span class="rel-title">${E(r.title)}</span><span class="rel-meta">${r.readTime} min de leitura</span></a>`).join('\n');
   const relHtml = related.length ? `<section class="art-rel"><div class="container"><h2>Continue lendo</h2><div class="art-rel-grid">${relCards}</div></div></section>` : '';
   const head = parts.head.replace('{{TITLE_BLOCK}}', titleBlock);
   const crumb = `<nav class="art-crumb" aria-label="breadcrumb"><a href="/index.html">Início</a> <span>/</span> <a href="/blog.html">Blog</a> <span>/</span> <span>${E(p.categoryLabel)}</span></nav>`;
@@ -226,7 +226,7 @@ ${parts.header}
       <h1 class="art-title">${E(p.title)}</h1>
       <div class="art-meta">
         <a class="chip" href="/blog.html?cat=${E(p.categorySlug)}">${E(p.categoryLabel)}</a>
-        <span>${dataPt(p.publishedAt)}</span><span>·</span><span>${p.readTime} min de leitura</span>
+        <span>${p.readTime} min de leitura</span>
       </div>
     </div>
   </section>
