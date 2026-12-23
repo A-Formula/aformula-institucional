@@ -671,6 +671,12 @@ html.pl-lock .af-fab{visibility:hidden}
   .pl-go{width:100%;height:76px;font-size:19px}.pl-go small{font-size:15px}.pl-go i{width:52px;height:52px}
 }
 @media(max-width:780px) and (max-height:780px){html.pl-acesso .af-fab{visibility:hidden}}
+/* janela de entrada: logo e abas */
+img.pl-dlg-logo.pl-dlg-logo{display:block;width:168px;height:auto;margin:4px 0 20px}
+.pl-abas{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin-bottom:24px;border-radius:999px;background:#e9f0f1}
+.pl-abas button{height:46px;border:0;border-radius:999px;background:none;font:700 16px var(--sans);color:#2f5359;cursor:pointer}
+.pl-abas button[aria-pressed=true]{background:#fff;color:#00606a;box-shadow:0 1px 4px rgba(0,50,58,.16);cursor:default}
+.pl-abas button:focus-visible{outline:3px solid #008896;outline-offset:2px}
 </style>
 </head>
 <body>
@@ -789,6 +795,8 @@ html.pl-lock .af-fab{visibility:hidden}
 <dialog class="pl-dlg" id="pl-login" aria-labelledby="pl-login-t" aria-modal="true">
   <div class="pl-dlg-in">
     <button type="button" class="pl-x" data-close aria-label="Fechar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <img class="pl-dlg-logo" src="/assets/logo-a-formula-mais.svg" alt="A Fórmula Mais" width="904" height="227">
+    <div class="pl-abas" role="group" aria-label="Entrar ou criar conta"><button type="button" data-open="pl-login" aria-pressed="true">Entrar</button><button type="button" data-open="cadastro" aria-pressed="false">Criar conta</button></div>
     <h2 id="pl-login-t">Entre na sua <em>conta</em></h2>
     <p class="pl-sub">Use o e-mail e a senha do seu cadastro.</p>
     <form data-login-form novalidate>
@@ -801,13 +809,15 @@ html.pl-lock .af-fab{visibility:hidden}
       <p class="pa-msg" data-login-feedback role="status"></p>
       <button class="pa-btn" type="submit">Entrar</button>
     </form>
-    <p class="pl-alt">Ainda não tem cadastro? <button type="button" class="pa-link" data-open="cadastro">Criar meu cadastro</button></p>
+    
   </div>
 </dialog>
 <dialog class="pl-dlg pl-dlg--cad" id="cadastro" aria-labelledby="pl-cad-t" aria-modal="true">
   <div class="pl-dlg-in">
     <button type="button" class="pl-x" data-close aria-label="Fechar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div id="pl-cad">
+    <img class="pl-dlg-logo" src="/assets/logo-a-formula-mais.svg" alt="A Fórmula Mais" width="904" height="227">
+    <div class="pl-abas" role="group" aria-label="Entrar ou criar conta"><button type="button" data-open="pl-login" aria-pressed="false">Entrar</button><button type="button" data-open="cadastro" aria-pressed="true">Criar conta</button></div>
     <h2 id="pl-cad-t">Crie seu <em>cadastro</em></h2>
     <p class="pl-sub">Validamos seus dados profissionais e enviamos o acesso por <span class="pl-nb">e-mail</span>.</p>
         <form id="pa-signup" novalidate>
@@ -832,7 +842,7 @@ html.pl-lock .af-fab{visibility:hidden}
           <p class="pa-msg" id="pa-msg" role="status"></p>
           <button class="pa-btn" type="submit">Enviar cadastro</button>
         </form>
-    <p class="pl-alt">Já tem cadastro? <button type="button" class="pa-link" data-open="pl-login">Entrar</button></p>
+    
     </div>
   </div>
 </dialog>
@@ -1088,7 +1098,7 @@ function renderHub(user,access){
   '</div>';
   mainEl.querySelector("#pa-sair").addEventListener("click",function(){
     saindo=true; limpaNavegador();
-    auth.signOut().then(function(){location.href=location.pathname;});
+    auth.signOut().then(function(){try{sessionStorage.setItem("afp-saiu","1");}catch(_){}location.href=location.pathname;});
   });
   /* A Fórmula Mais: só carrega depois do login; se falhar, a área segue com o conteúdo de sempre */
   var ligado=true;
@@ -1140,7 +1150,7 @@ function limpaNavegador(){ try{Object.keys(localStorage).forEach(function(k){if(
 /* ---------- BOOT ---------- */
 auth.languageCode="pt-BR";
 auth.onAuthStateChanged(function(user){
-  if(!user){ limpaNavegador(); if(mainEl.classList.contains("is-hub")){if(!saindo){try{sessionStorage.setItem("afp-venceu","1");}catch(_){}location.href=location.pathname;}} else if(venceu()){abre("pl-login");msg(dlg.querySelector("[data-login-feedback]"),"err","Sua sessão terminou. Entre de novo para continuar.");} return; }
+  if(!user){ limpaNavegador(); if(mainEl.classList.contains("is-hub")){if(!saindo){try{sessionStorage.setItem("afp-venceu","1");}catch(_){}location.href=location.pathname;}} else if(venceu()){abre("pl-login");msg(dlg.querySelector("[data-login-feedback]"),"err","Sua sessão terminou. Entre de novo para continuar.");} else entrada(); return; }
   if(user.emailVerified===false){ limpaNavegador(); auth.signOut(); abre("pl-login"); msg(dlg.querySelector("[data-login-feedback]"),"err","Falta confirmar o seu e-mail: clique em “Esqueci minha senha” e use o link que chegar."); return; }
   db.collection("prescriber_access").doc(user.email).get().then(function(d){
     if(d.exists){ renderHub(user,d.data()||{}); }
@@ -1182,14 +1192,17 @@ carrossel();
 (function(){var c=mainEl.querySelector(".pl-cta");if(c&&"IntersectionObserver" in window)new IntersectionObserver(function(e){document.documentElement.classList.toggle("pl-acesso",e[0].isIntersecting);}).observe(c);})();
 /* movimento: bullets entram em sequência; a cena do banner carrega depois da página */
 (function(){
+  function cena(){ if(!document.querySelector(".pl-cena"))return; var j=document.createElement("script");j.src="/area-do-prescritor_assets/cena.js?v=6";document.head.appendChild(j); }
+  if(document.readyState==="complete")cena();else addEventListener("load",cena,{once:true});
   var ul=mainEl.querySelector(".pl-cards");
   if(!ul||matchMedia("(prefers-reduced-motion: reduce)").matches||!("IntersectionObserver" in window))return;
   ul.classList.add("espera");
   var io=new IntersectionObserver(function(e){if(!e[0].isIntersecting)return;io.disconnect();ul.classList.remove("espera");ul.classList.add("entra");},{threshold:.2});io.observe(ul);
-  function cena(){ if(!document.querySelector(".pl-cena"))return; var j=document.createElement("script");j.src="/area-do-prescritor_assets/cena.js?v=4";document.head.appendChild(j); }
-  if(document.readyState==="complete")cena();else addEventListener("load",cena,{once:true});
 })();
 /* deep links: contato.html usa #cadastro; #entrar abre o login direto */
+/* quem chega sem estar logado já vê a janela de entrada; fechar com X, Esc ou clique fora mostra a página */
+var recebido=false;
+function entrada(){ if(recebido)return; recebido=true; var saiu=false; try{saiu=sessionStorage.getItem("afp-saiu");sessionStorage.removeItem("afp-saiu");}catch(_){} if(saiu||aberta||location.hash.length>1)return; abre("pl-login"); if(matchMedia("(pointer:coarse)").matches&&document.activeElement)document.activeElement.blur(); /* celular: sem subir o teclado */ }
 function peloHash(){var a={"#entrar":"pl-login","#cadastro":"cadastro"}[location.hash];if(a&&!mainEl.classList.contains("is-hub"))abre(a);}
 peloHash(); addEventListener("hashchange",peloHash);
 })();</script>
