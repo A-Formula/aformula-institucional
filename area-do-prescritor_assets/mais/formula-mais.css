@@ -822,3 +822,4 @@ body.afp-lock #af-cookie{display:none}
   .afp-count{display:flex;align-items:center;gap:5px}.afp-count .afp-filt-m{margin-left:auto;min-height:44px}
 }
 @media(max-width:350px){.afp-bar-logo .afp-marca{height:26px}.afp-bar .afp-bt{width:40px}}
+.afp-lupa.tem{color:#00747f}.afp-lupa.tem::after{content:"";position:absolute;top:7px;right:7px;width:9px;height:9px;border-radius:50%;background:#008896;box-shadow:0 0 0 2px #edf3f4}

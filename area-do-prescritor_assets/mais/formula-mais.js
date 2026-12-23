@@ -499,7 +499,7 @@
         return;
       }
       if (q("[data-lupa]")) { fecharPops(); bar.classList.add("buscando"); inp.focus(); return; }   // celular: a lupa abre o campo na barra toda
-      if (q("[data-fechaq]")) { var tinha = inp.value; inp.value = ""; inp.blur(); fechaSug(); if (tinha) buscar(); bar.classList.remove("buscando"); bar.querySelector("[data-lupa]").focus({ preventScroll: true }); return; }
+      if (q("[data-fechaq]")) { inp.blur(); fechaSug(); bar.classList.remove("buscando"); bar.querySelector("[data-lupa]").focus({ preventScroll: true }); return; }
       if (q("[data-limpaq]")) { inp.value = ""; buscar(); inp.focus(); return; }
       if (q("[data-filtros]")) { var naLista = S.tab === "formulas" || S.tab === "minhas"; S.filtros = naLista ? !filtrosOn() : true; if (!naLista) S.tab = "formulas"; render(); return; }
       var ir = q("[data-ir]"); if (!ir && !q("[data-ini],[data-receita],[data-tour],[data-guia],[data-sair]")) return;
@@ -528,8 +528,8 @@
     if (!document.querySelector(".afp-modal") && S.root.getAttribute("data-tab") !== "consultorio") render();
   });
   function filtrosOn() { return S.filtros == null ? innerWidth > 900 : S.filtros; }
-  // no celular o campo fica aberto enquanto tem texto ou foco; vazio, volta a ser a lupa
-  function buscaCel() { var f = S.bar.querySelector(".afp-busca"); S.bar.classList.toggle("buscando", !!f.querySelector("input").value || f.contains(document.activeElement)); }
+  // no celular o campo só fica aberto enquanto está em uso; com busca ativa, a lupa ganha um ponto
+  function buscaCel() { var f = S.bar.querySelector(".afp-busca"); S.bar.classList.toggle("buscando", f.contains(document.activeElement)); S.bar.querySelector("[data-lupa]").classList.toggle("tem", !!f.querySelector("input").value); }
   function barra() {
     var b = S.bar; if (!b) return; var inp = b.querySelector(".afp-busca input"), pac = S.tab === "pacientes", v = (pac ? S.qPac : S.q) || "", lista = S.tab === "formulas" || S.tab === "minhas";
     if (inp.value !== v) inp.value = v;
