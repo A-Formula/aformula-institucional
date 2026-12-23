@@ -157,8 +157,9 @@ async function enviarReceita(q, e) {
   if (!(await somar(1))) return nao(429, "limite");
 
   const m = receitaEmAnexo({ canal: para, medico, dados: d, paciente, destinoNome });
+  const attachments = [{ filename: `receita-${dia}.pdf`, content: pdf, contentType: "application/pdf" }];
   const saiu = await sendMail(to, m.subject, m.text, m.html, q.email, null, {
-    attachments: [{ filename: `receita-${dia}.pdf`, content: pdf, contentType: "application/pdf" }],
+    attachments,
     fromNome: dest.tipo === "unidade" ? null : "Receituário digital", // paciente e outra farmácia: remetente sem marca
     sigilo: true,
   }).catch(() => false);
@@ -169,7 +170,14 @@ async function enviarReceita(q, e) {
   // Já saiu: falha no registro não pode virar erro na tela (o médico enviaria de novo).
   await q.db.collection("prescriber_envios").add({ medico: q.email, canal: para, destino: registro, em: FieldValue.serverTimestamp() })
     .catch((x) => console.error("[sistema] registro de envio falhou:", x && x.code));
-  return { code: 200, em: new Date().toISOString() };
+  // Cópia para o e-mail da conta do médico, em mensagem separada (quem recebe a receita não vê a cópia).
+  // Se só a cópia falhar, o envio continua valendo e a tela não promete a cópia.
+  let copia = false;
+  if (to.toLowerCase() !== q.email.toLowerCase()) {
+    const c = receitaEmAnexo({ canal: "copia", medico, dados: d, paciente, destinoNome: para === "paciente" ? "" : destinoNome || to });
+    copia = await sendMail(q.email, c.subject, c.text, c.html, null, null, { attachments, fromNome: "Receituário digital", sigilo: true }).catch(() => false);
+  }
+  return { code: 200, em: new Date().toISOString(), copia: !!copia };
 }
 
 // ── Perfil editável ──
@@ -301,7 +309,7 @@ module.exports = async (req, res) => {
     catch (_) { return res.status(400).json({ ok: false, error: "json" }); }
     if (body.envio !== undefined) {
       const r = await enviarReceita(q, body.envio);
-      return res.status(r.code).json(r.code === 200 ? { ok: true, em: r.em } : { ok: false, error: r.error });
+      return res.status(r.code).json(r.code === 200 ? { ok: true, em: r.em, copia: r.copia } : { ok: false, error: r.error });
     }
     if (body.favorita !== undefined) {
       const f = body.favorita;

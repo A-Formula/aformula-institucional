@@ -393,13 +393,16 @@ function registroDecidido({ aprovado, nome, pedido, motivo }) {
 // ── RECEITA EM ANEXO (área do prescritor) ──
 // Sem a casca institucional de propósito: quem recebe pode ser um paciente ou outra farmácia, e a
 // receita não pode vir com promoção de farmácia. Nada de logo, link ou rodapé de cadastro.
-//   canal: "farmacia" | "paciente" · medico/dados vêm SEMPRE do cadastro, nunca do navegador.
+//   canal: "farmacia" | "paciente" | "copia" (para o próprio médico) · medico/dados vêm SEMPRE do cadastro, nunca do navegador.
 function receitaEmAnexo({ canal, medico, dados, paciente, destinoNome }) {
   const uma = (s) => String(s || "").replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ").replace(/\s+/g, " ").trim();
   const quem = uma(medico), quemReg = `${quem}, ${uma(registro(dados))}`, pac = uma(paciente), dest = uma(destinoNome);
   const aoPaciente = canal === "paciente";
-  const subject = aoPaciente ? `Receita em anexo: ${quem}` : `Receita em anexo: ${pac} (${quem})`;
-  const linhas = aoPaciente
+  const copia = canal === "copia", para = dest || "o paciente";
+  const subject = copia ? `Cópia da receita: ${pac}` : aoPaciente ? `Receita em anexo: ${quem}` : `Receita em anexo: ${pac} (${quem})`;
+  const linhas = copia
+    ? [`Olá, ${quem}.`, `Esta é a sua cópia da receita de ${pac}, enviada agora para ${para}.`, "O PDF está em anexo. Guarde com o prontuário."]
+    : aoPaciente
     ? [`Olá, ${pac}.`, `Segue em anexo a receita prescrita por ${quemReg}.`,
        "Em caso de dúvida, responda este e-mail: a resposta vai direto para quem prescreveu."]
     : [dest ? `Olá, equipe ${dest}.` : "Olá.", "Segue receita em anexo.",

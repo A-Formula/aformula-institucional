@@ -802,3 +802,8 @@ body:has(.afp-modal) .afp-toast{top:18px;bottom:auto}
 /* aviso de cookies nunca fica por cima dos botões de um pop-up */
 body.afp-lock #af-cookie{display:none}
 .afp-pop-it[hidden]{display:none!important}
+/* aba Prescrever: escolha da farmácia */
+#afp-farms{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+#afp-farms .afp-destl{gap:8px;max-height:min(46vh,340px);overflow:auto;padding:3px;margin:-3px;overscroll-behavior:auto}
+#afp-farms .afp-dest{gap:12px;padding:11px 14px}
+#afp-farms .afp-dest-t b{font-size:16px}

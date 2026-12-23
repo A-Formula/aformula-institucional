@@ -245,7 +245,7 @@
     });
     g(p.cep ? "c-num" : "c-cep").focus();
   }
-  function saveRx() { if (S.tourOn) return; lsUSet(LS_RX, S.rx); lsUSet(LS_RX + "-pac", { id: S.pacId, nome: S.paciente || "" }); }   // o tutorial simula, não grava
+  function saveRx() { if (!S.rx.length) S.destK = ""; if (S.tourOn) return; lsUSet(LS_RX, S.rx); lsUSet(LS_RX + "-pac", { id: S.pacId, nome: S.paciente || "" }); }   // o tutorial simula, não grava
 
   /* ---------- início + tutorial guiado ---------- */
   function irPara(tab) { S.tab = tab; S.open = null; render(); window.scrollTo(0, 0); }
@@ -285,7 +285,7 @@
       { sel: ".afp-cart", t: "Fórmulas da receita", d: "Toque em uma fórmula para ajustar ativos, doses e posologia, ou remova na lixeira." },
       { sel: "#afp-pac", t: "Para quem é", d: "Escolha um paciente do cadastro ou digite o nome. A prévia da receita atualiza na hora." },
       { sel: "#afp-pdf", t: "Emita o PDF", d: "A receita sai com os seus dados e o seu logo. Se faltar algo, o aviso aparece antes de emitir." },
-      { sel: "#afp-envio", t: "Envie", d: "Depois do PDF, mande para a farmácia mais próxima ou para o paciente, por e-mail ou WhatsApp." }
+      { sel: "#afp-envio", t: "Escolha a farmácia e envie", d: "Marque a farmácia que vai receber. Se não marcar, fica a favorita ou a mais próxima. Também dá para mandar ao paciente." }
     ],
     criar: [
       { sel: ".afp-dlg .afp-title-in", t: "Dê um nome", d: "É só para você achar depois. O nome não sai na receita." },
@@ -1527,7 +1527,7 @@
       var x = b.getAttribute("data-rep").split(":"), p = pacientes().filter(function (y) { return y.id === x[0]; })[0], r = p && p.historico[+x[1]];
       if (!r) return;
       if (S.rx.length && !confirm("A receita atual tem " + S.rx.length + " fórmula(s). Substituir pela receita de " + dataBR(r.data) + "?")) return;
-      S.rx = JSON.parse(JSON.stringify(r.itens)); S.pacId = p.id; S.paciente = p.nome; saveRx(); irPara("prescrever"); toast("Receita carregada");
+      S.destK = ""; S.rx = JSON.parse(JSON.stringify(r.itens)); S.pacId = p.id; S.paciente = p.nome; saveRx(); irPara("prescrever"); toast("Receita carregada");
     }); });
   }
   // histórico: 1 registro por receita emitida (impressa ou enviada). Mesma receita no mesmo dia só acrescenta o envio.
@@ -1750,7 +1750,20 @@
     if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(function () { toast(msg); }, velho); else velho();
   }
   function abrirZap(tel, texto) { var d = soDig(tel); if (d.length <= 11) d = "55" + d; window.open("https://wa.me/" + d + "?text=" + encodeURIComponent(texto), "_blank", "noopener"); }
-  /* menu rápido depois de emitir: 2 unidades até 30 km, "mostrar mais" abre todas, favorita já vem escolhida */
+  // opções à vista: favorita, todas as unidades até 30 km (da mais perto para a mais longe) e as farmácias que o prescritor cadastrou
+  function opcoesFarm(D) {
+    var todas = D.unid.concat(D.minhas), fav = todas.filter(function (x) { return x.k === favorita(); })[0];
+    var L = D.unid.filter(function (x) { return x.d != null && x.d <= RAIO; }).concat(D.minhas).filter(function (x) { return x !== fav; });
+    if (fav) L.unshift(fav);
+    var s = todas.filter(function (x) { return x.k === S.destK; })[0]; if (s && L.indexOf(s) < 0) L.push(s);
+    return L;
+  }
+  // quem recebe: a escolhida nesta receita; senão a favorita; senão a mais próxima até 30 km
+  function destinoAtual(D) {
+    var tem = function (k) { return k && D.unid.concat(D.minhas).some(function (x) { return x.k === k; }); }, p = D.unid[0];
+    return tem(S.destK) ? S.destK : tem(favorita()) ? favorita() : p && p.d != null && p.d <= RAIO ? p.k : "";
+  }
+  /* menu de envio: abre depois de emitir, já com a farmácia escolhida na aba; "mostrar mais" abre todas */
   function menuFarmacia(comPdf) {
     if (S.tourOn || !S.rx.length || document.querySelector(".afp-modal")) return;
     var d = modal("Enviar para a farmácia?", '<div class="afp-dests"><p class="afp-ind" role="status">Procurando as farmácias perto do consultório…</p></div>',
@@ -1759,9 +1772,9 @@
     if (comPdf) d.querySelector(".afp-dlg-h>div").insertAdjacentHTML("beforeend", '<small class="afp-okline">' + ic("ok", 15) + " Receita em PDF salva em Downloads</small>");
     function acha(k) { return D.unid.concat(D.minhas).filter(function (x) { return x.k === k; })[0]; }
     function lista() {
-      var fav = acha(favorita()), perto = D.unid.filter(function (x) { return x.d != null && x.d <= RAIO && x !== fav; }), L;
+      var fav = acha(favorita()), L;
       if (todas) { var n = norm(q).split(/\s+/).filter(Boolean); L = D.minhas.concat(D.unid).filter(function (x) { var h = norm([x.nome, x.sub, x.cid].join(" ")); return n.every(function (w) { return h.indexOf(w) > -1; }); }); if (fav && L.indexOf(fav) > 0) { L.splice(L.indexOf(fav), 1); L.unshift(fav); } return L; }
-      L = (fav ? [fav] : []).concat(perto.slice(0, fav && fav.d != null && fav.d <= RAIO ? 1 : 2)); var s = acha(sel); if (s && L.indexOf(s) < 0) L.push(s); return L;
+      return opcoesFarm(D);
     }
     function pinta(foco) {
       var L = lista(), nPerto = D.unid.filter(function (x) { return x.d != null && x.d <= RAIO; }).length, x = acha(sel);
@@ -1775,23 +1788,23 @@
       if (foco) { var i = box.querySelector(foco); if (i) { i.focus(); if (i.type === "search") i.setSelectionRange(q.length, q.length); } }
     }
     box.addEventListener("change", function (e) {
-      if (e.target.name === "afp-dest") { sel = e.target.value; salvar = false; var st = box.querySelector(".afp-destl").scrollTop; pinta(); box.querySelector(".afp-destl").scrollTop = st; var c = box.querySelector('input[name="afp-dest"]:checked'); if (c) c.focus({ preventScroll: true }); }
-      else if (e.target.type === "checkbox") { salvar = e.target.checked; favoritar(salvar ? sel : ""); pinta(".afp-favck input"); toast(salvar ? "Favorita salva" : "Favorita removida"); }
+      if (e.target.name === "afp-dest") { sel = S.destK = e.target.value; pintaFarm(); salvar = false; var st = box.querySelector(".afp-destl").scrollTop; pinta(); box.querySelector(".afp-destl").scrollTop = st; var c = box.querySelector('input[name="afp-dest"]:checked'); if (c) c.focus({ preventScroll: true }); }
+      else if (e.target.type === "checkbox") { salvar = e.target.checked; favoritar(salvar ? sel : ""); pinta(".afp-favck input"); pintaFarm(); toast(salvar ? "Favorita salva" : "Favorita removida"); }
     });
     box.addEventListener("input", function (e) { if (e.target.type === "search") { q = e.target.value; pinta(".afp-destq input"); } });
     box.addEventListener("click", function (e) { if (e.target.closest("[data-mais]")) { todas = !todas; q = ""; pinta(todas ? ".afp-destq input" : "[data-mais]"); } });
-    em.addEventListener("click", function () { var x = acha(sel), a = em.innerHTML; em.disabled = ez.disabled = true; em.textContent = "Enviando…"; mandaEmail("farmacia", x).then(function () { feito("Receita enviada para " + x.nome, "Foi por e-mail, com o PDF em anexo. A resposta da farmácia chega no seu e-mail."); }, function (m) { em.innerHTML = a; pinta(); erro(m); }); });
+    em.addEventListener("click", function () { var x = acha(sel), a = em.innerHTML; em.disabled = ez.disabled = true; em.textContent = "Enviando…"; mandaEmail("farmacia", x).then(function (r) { feito("Receita enviada para " + x.nome, "Foi por e-mail, com o PDF em anexo. " + (r.copia ? "Uma cópia foi para o seu e-mail, e a resposta da farmácia chega lá também." : "A resposta da farmácia chega no seu e-mail.")); }, function (m) { em.innerHTML = a; pinta(); erro(m); }); });
     ez.addEventListener("click", function () { var x = acha(sel); mandaZap(x.zap, "Olá! Segue a receita de " + S.paciente + ".", x.nome, comPdf); feito("WhatsApp aberto", "A conversa com " + x.nome + " já tem a receita escrita. Para mandar também o PDF, anexe o arquivo que está em Downloads."); });
     function erro(m) { var p = box.querySelector(".afp-msg") || box.appendChild(document.createElement("p")); p.className = "afp-msg on"; p.setAttribute("role", "alert"); p.textContent = m; }
     function feito(t1, t2) { d.querySelector(".afp-dlg-t").textContent = t1; var o = d.querySelector(".afp-okline"); if (o) o.remove(); box.innerHTML = '<div class="afp-feito">' + ic("ok", 30) + "<p>" + esc(t2) + "</p></div>"; d.querySelector(".afp-dlg-f").innerHTML = '<span></span><div class="afp-dlg-fa"><button class="afp-btn" data-close>Concluir</button></div>'; d.querySelector(".afp-dlg-f [data-close]").focus(); }
-    destinos().then(function (r) { D = r; var f = acha(favorita()), p = r.unid[0]; sel = f ? f.k : p && p.d != null && p.d <= RAIO ? p.k : ""; pinta(); }).catch(function () { box.innerHTML = '<p class="afp-msg on">Não foi possível carregar as farmácias. Confira a internet e tente de novo.</p>'; });
+    destinos().then(function (r) { D = r; sel = destinoAtual(r); pinta(); }).catch(function () { box.innerHTML = '<p class="afp-msg on">Não foi possível carregar as farmácias. Confira a internet e tente de novo.</p>'; });
   }
   function b64(blob) { return new Promise(function (ok, erro) { var r = new FileReader(); r.onload = function () { ok(String(r.result).split(",")[1]); }; r.onerror = erro; r.readAsDataURL(blob); }); }
   // e-mail sai pelo servidor, com o PDF em anexo
   function mandaEmail(para, x) {
     return receitaPdf().then(function (p) { return b64(p.blob); }).then(function (pdf) {
       return enviar({ envio: { para: para, destino: /^u:/.test(x.k || "") ? { tipo: "unidade", id: x.id } : { tipo: "email", email: x.email, nome: x.nome }, paciente: S.paciente, pdf: pdf } });
-    }).then(function (r) { if (!r.ok) throw r.status; registrarReceita(para === "paciente" ? "e-mail p/ paciente" : "e-mail p/ " + x.nome); })
+    }).then(function (r) { if (!r.ok) throw r.status; registrarReceita(para === "paciente" ? "e-mail p/ paciente" : "e-mail p/ " + x.nome); return r.json().catch(function () { return {}; }); })
       .catch(function (s) { return Promise.reject(s && s.code === "cortada" ? "Uma das fórmulas não cabe numa folha. Divida em duas." : s === 429 ? "Limite de envios de hoje atingido. Tente amanhã ou use o WhatsApp." : s === 401 ? "Sua sessão terminou. Entre de novo para enviar." : "O e-mail não saiu. Tente de novo ou use o WhatsApp."); });
   }
   function mandaZap(tel, oi, nome) {
@@ -1801,19 +1814,38 @@
   function painelEnvio() {
     var p = pacAtual();
     return '<section class="afp-panel" id="afp-envio"><h3>' + ic("loja", 16) + " Enviar a receita</h3>" +
-      '<button class="afp-ghost" data-env="farm">' + ic("loja", 16) + " Para a farmácia</button>" +
+      '<p class="afp-fg">Farmácia</p><div id="afp-farms"><p class="afp-ind" role="status">Procurando as farmácias perto do consultório…</p></div>' +
+      '<button class="afp-ghost" data-env="farm">' + ic("loja", 16) + ' Enviar para a farmácia</button><p class="afp-fg">Paciente</p>' +
       (p && (p.email || p.telefone) ? '<div class="afp-envbt">' + (p.email ? '<button class="afp-ghost" data-env="pac-mail">' + ic("email", 16) + " E-mail do paciente</button>" : "") +
           (p.telefone ? '<button class="afp-ghost" data-env="pac-zap">' + ic("zap", 16) + " WhatsApp do paciente</button>" : "") + "</div>"
         : '<p class="afp-hint">' + (p ? "Cadastre e-mail ou telefone do paciente para enviar a receita a ele." : "Para enviar ao paciente, escolha um paciente cadastrado.") + "</p>") + "</section>";
   }
+  // lista de farmácias dentro da aba Prescrever
+  function pintaFarm() {
+    var b0 = S.el && S.el.querySelector("#afp-farms"); if (!b0) return;
+    destinos().then(function (D) {
+      var box = S.el.querySelector("#afp-farms"); if (!box) return;
+      var L = opcoesFarm(D), sel = destinoAtual(D), ant = box.querySelector(".afp-destl"), rol = ant ? ant.scrollTop : 0;
+      box.innerHTML = (L.length ? '<div class="afp-destl" role="radiogroup" aria-label="Farmácia que recebe a receita">' + L.map(function (x) { return cartaoDestino(x, x.k === sel, "afp-farm"); }).join("") + "</div>" : "") +
+        '<p class="afp-hint">' + (L.some(function (x) { return x.d != null && x.d <= RAIO; }) ? "Unidades até " + RAIO + " km do consultório" + (D.minhas.length ? " e as que você cadastrou" : "") + ". Se você não escolher, vai a " + (favorita() ? "favorita" : "mais próxima") + "."
+          : D.geo ? "Nenhuma unidade até " + RAIO + " km do consultório. Ao enviar, escolha na lista completa." : "Não foi possível localizar o seu CEP agora. Ao enviar, escolha na lista completa.") + "</p>";
+      if (ant) box.querySelector(".afp-destl").scrollTop = rol;
+    }).catch(function () { var box = S.el.querySelector("#afp-farms"); if (box) box.innerHTML = '<p class="afp-ind">Não foi possível carregar as farmácias agora. Tente de novo ao enviar.</p>'; });
+  }
   function wireEnvio(v) {
+    pintaFarm();
+    v.querySelector("#afp-farms").addEventListener("change", function (e) {
+      if (e.target.name !== "afp-farm") return;
+      S.destK = e.target.value;
+      this.querySelectorAll(".afp-dest").forEach(function (l) { l.classList.toggle("on", l.contains(e.target)); });
+    });
     v.querySelectorAll("[data-env]").forEach(function (b) { b.addEventListener("click", function () {
       if (!podeEmitir(b)) return;
       var k = b.getAttribute("data-env"), p = pacAtual(), a = b.innerHTML;
       if (k === "farm") return menuFarmacia(false);
       if (k === "pac-zap") return mandaZap(p.telefone, "Olá, " + p.nome.split(" ")[0] + ". Segue a sua receita.", "paciente");
       b.disabled = true; b.textContent = "Enviando…";
-      mandaEmail("paciente", { email: p.email, nome: p.nome }).then(function () { toast("Receita enviada para " + p.email); }, function (m) { toast(m); }).then(function () { b.disabled = false; b.innerHTML = a; });
+      mandaEmail("paciente", { email: p.email, nome: p.nome }).then(function (r) { toast("Receita enviada para " + p.email + (r.copia ? ", com cópia para você" : "")); }, function (m) { toast(m); }).then(function () { b.disabled = false; b.innerHTML = a; });
     }); });
   }
   function painelPaciente() {
