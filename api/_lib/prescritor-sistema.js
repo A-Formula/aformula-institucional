@@ -1,26 +1,45 @@
 // /api/prescritor-sistema — área logada do prescritor (lâminas, fórmulas, perfil, consultório).
 // Entrada: header Authorization: Bearer <Firebase ID token> (prescritor aprovado ou admin).
 //   GET  ?img=NN-P → página P da lâmina NN (webp).
-//   GET           → JSON { ok, perfil, laminas }. perfil.consultorioCompleto diz se o 2º cadastro foi feito.
+//   GET           → JSON { ok, perfil, versao, laminas, minhas }. perfil.consultorioCompleto diz se o 2º cadastro foi feito.
+//   GET  ?versao=X → se X for a versão atual das lâminas, vem laminasIguais:true no lugar de laminas.
+//   POST {favorita:"u:538"|"p:<id>"|""} → farmácia favorita.
+//   POST {envio:{para,destino,paciente,pdf}} → receita em PDF por e-mail (ver enviarReceita).
+//   POST {perfil:{...}} → grava só as chaves enviadas (ver PERFIL); devolve os valores normalizados.
+//   POST {foto|logo:"data:image/...;base64,..."|""} → imagem do perfil ("" apaga).
+//   POST {registro:{nome,conselho,conselhoNumero,uf}|null} → pede (ou cancela) troca de nome/registro.
+//        Não vale na hora: fica em perfil.pendente até a equipe decidir (api/prescritor-decide).
+//   POST {tutorial:true} → marca que o tutorial já abriu nesta conta.
 //   POST {consultorio:{...}} → grava os dados do consultório (2ª etapa do cadastro, feita dentro da ferramenta).
 // Erros: 401 token ausente/inválido · 403 sem acesso · 400 dados inválidos · 404 imagem inexistente.
 // Gravação: só no PRÓPRIO cadastro (prescribers/{prescriberId}); admin sem cadastro grava em
-// prescriber_profiles/{email}. O conteúdo técnico vem de arquivos do deploy, nunca de URL pública
+// prescriber_profiles/{email}. Foto e logo ficam em prescriber_midia/{email}. O conteúdo técnico vem de arquivos do deploy, nunca de URL pública
 // (fórmula manipulada não pode ficar aberta ao público — RDC 67/2007, 5.14).
-const { getDb, admin, FieldValue } = require("./backend");
+const crypto = require("crypto");
+const { getDb, admin, FieldValue, sendMail, notify } = require("./backend");
+const { geoDoCep, unidadeParaReceita, EMAIL_ESTRITO } = require("./unidade");
+const { receitaEmAnexo, SITE } = require("./emails");
 
 // Conteúdo técnico no Firestore (o repositório é PÚBLICO — fórmula e lâmina nunca vão para o git):
 //   prescriber_laminas/{NN}     → lâmina com fórmulas e tags   (coleção fechada nas rules; só admin SDK lê)
 //   prescriber_paginas/{NN-P}   → página da lâmina em webp base64
 // Cache em memória por instância (10 min) para economizar leituras.
-let CACHE = { t: 0, laminas: null };
-async function laminas(db) {
-  if (CACHE.laminas && Date.now() - CACHE.t < 10 * 60 * 1000) return CACHE.laminas;
-  const snap = await db.collection("prescriber_laminas").get();
-  const out = snap.docs.map((d) => d.data()).sort((a, b) => String(a.n).localeCompare(String(b.n)));
-  CACHE = { t: Date.now(), laminas: out };
-  return out;
+// Guarda a PROMESSA: pedidos simultâneos dividem a mesma leitura. Falha não fica em cache.
+let CACHE = { t: 0, p: null };
+function laminas(db) {
+  if (CACHE.p && Date.now() - CACHE.t < 10 * 60 * 1000) return CACHE.p;
+  const p = db.collection("prescriber_laminas").get().then((snap) => {
+    const lista = snap.docs.map((d) => d.data()).sort((a, b) => String(a.n).localeCompare(String(b.n)));
+    return { lista, versao: crypto.createHash("sha256").update(estavel(lista)).digest("hex").slice(0, 12) };
+  });
+  const novo = { t: Date.now(), p };
+  CACHE = novo;
+  p.catch(() => { if (CACHE === novo) CACHE = { t: 0, p: null }; });
+  return p;
 }
+// JSON com chaves em ordem: a mesma lâmina dá sempre o mesmo hash, em qualquer instância.
+const estavel = (v) => JSON.stringify(v, (_, x) => (x && typeof x === "object" && !Array.isArray(x)
+  ? Object.keys(x).sort().reduce((o, k) => { o[k] = x[k]; return o; }, {}) : x));
 const CAMPOS = ["cep", "endereco", "numero", "complemento", "bairro", "cidadeConsultorio", "ufEndereco", "telConsultorio", "emailReceita"];
 
 async function quem(req) {
@@ -29,9 +48,14 @@ async function quem(req) {
   if (!token) return { code: 401 };
   const db = getDb();
   if (!db) return { code: 500 };
+  // Só na partida a frio: a leitura das lâminas anda junto com a checagem do token. Nada é devolvido
+  // sem permissão, e o cache limita isto a 1 leitura por instância a cada 10 min.
+  if (req.method === "GET" && !(req.query && req.query.img) && token.split(".").length === 3) laminas(db).catch(() => {});
   let decoded;
   try { decoded = await admin.auth().verifyIdToken(token); } catch (_) { return { code: 401 }; }
   const email = (decoded.email || "").toLowerCase();
+  // Sem e-mail confirmado, qualquer um poderia se cadastrar no Firebase com o endereço de outra pessoa.
+  if (!email || decoded.email_verified !== true) return { code: 403 };
   const [acc, adm] = await Promise.all([
     db.collection("prescriber_access").doc(email).get(),
     db.collection("admins").doc(email).get(),
@@ -59,13 +83,199 @@ function limpar(c) {
   return ok ? o : null;
 }
 
+// ── Geolocalização do consultório ──
+// Fica no cadastro como geo {lat,lng,precisao,cep,definitivo,em}; a tela recebe só os 3 primeiros.
+const soDigitos = (s) => String(s || "").replace(/\D/g, "");
+const comPrazo = (p, ms) => Promise.race([p, new Promise((ok) => setTimeout(ok, ms, null))]);
+async function calcularGeo(cep, opts) {
+  const g = await geoDoCep(cep, opts).catch(() => null);
+  return g ? { ...g, cep: soDigitos(cep), em: Date.now() } : null;
+}
+const geoPublico = (g) => (g && Number.isFinite(g.lat) && Number.isFinite(g.lng) ? { lat: g.lat, lng: g.lng, precisao: g.precisao } : null);
+// Perfil antigo (ou recém-aprovado): calcula 1 vez e grava. Serviço fora do ar → fica a cidade e
+// tenta de novo só no dia seguinte, para não pagar o prazo em toda abertura.
+async function geoDoPerfil(q, d) {
+  const cep = soDigitos(d.cep), g = d.geo;
+  if (cep.length !== 8) return null;
+  if (g && g.cep === cep && (g.definitivo || Date.now() - (g.em || 0) < 24 * 60 * 60 * 1000)) return geoPublico(g);
+  try {
+    const novo = await calcularGeo(cep, { prazoMs: 700, completo: false });
+    if (!novo) return null;
+    await comPrazo(q.ref.set({ geo: novo }, { merge: true }).catch((e) => console.error("[sistema] gravar geo falhou:", e && e.code)), 400);
+    return geoPublico(novo);
+  } catch (_) { return null; }
+}
+
+// ── Envio da receita por e-mail ──
+// PRIVACIDADE: PDF, nome do paciente e e-mail de destino nunca vão para banco nem log. prescriber_envios
+// guarda só médico, canal, destino (id da unidade ou "email") e data; prescriber_envios_dia, a contagem.
+const PDF_MAX = 2.5 * 1024 * 1024, ENVIOS_DIA = 60;
+// Texto de campo: string, tamanho dentro do limite, sem quebra de linha nem caractere de controle. null = inválido.
+function campo(v, max) {
+  if (typeof v !== "string" || /[\u0000-\u001f\u007f\u2028\u2029]/.test(v)) return null;
+  const s = v.trim();
+  return s.length <= max ? s : null;
+}
+async function enviarReceita(q, e) {
+  const nao = (code, error) => ({ code, error });
+  if (!e || typeof e !== "object") return nao(400, "validation");
+  const { para } = e, dest = e.destino && typeof e.destino === "object" ? e.destino : {};
+  const paciente = campo(e.paciente, 120);
+  if ((para !== "farmacia" && para !== "paciente") || !paciente || /:\/\/|www\.|[\/@<>]/i.test(paciente)) return nao(400, "validation"); // link no nome viraria golpe com o e-mail da marca
+
+  let to, destinoNome = "", registro;
+  if (dest.tipo === "unidade" && para === "farmacia") {
+    const u = await unidadeParaReceita(dest.id);
+    if (!u) return nao(400, "unidade");
+    to = u.email; destinoNome = u.nome; registro = String(u.id);
+  } else if (dest.tipo === "email") {
+    to = campo(dest.email, 200); destinoNome = campo(dest.nome == null ? "" : dest.nome, 120); registro = "email";
+    if (!to || !EMAIL_ESTRITO.test(to) || destinoNome === null) return nao(400, "validation");
+  } else return nao(400, "validation");
+
+  if (typeof e.pdf !== "string") return nao(400, "pdf");
+  if (e.pdf.length > Math.ceil(PDF_MAX / 3) * 4) return nao(413, "pdf");
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(e.pdf)) return nao(400, "pdf");
+  const pdf = Buffer.from(e.pdf, "base64");
+  if (pdf.length > PDF_MAX) return nao(413, "pdf");
+  if (pdf.subarray(0, 4).toString("latin1") !== "%PDF") return nao(400, "pdf");
+
+  const p = await q.ref.get(), d = p.exists ? p.data() || {} : {};
+  const medico = d.nome || q.access.nome;
+  if (!medico || !d.conselho || !d.conselhoNumero) return nao(400, "perfil"); // receita sem prescritor identificado não sai
+
+  const dia = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" }); // AAAA-MM-DD
+  const cota = q.db.collection("prescriber_envios_dia").doc(`${q.email}_${dia}`);
+  const somar = (n) => q.db.runTransaction(async (tx) => {
+    const s = await tx.get(cota), total = (s.exists && s.data().total) || 0;
+    if (n > 0 && total >= ENVIOS_DIA) return false;
+    tx.set(cota, { medico: q.email, dia, total: Math.max(0, total + n) });
+    return true;
+  });
+  if (!(await somar(1))) return nao(429, "limite");
+
+  const m = receitaEmAnexo({ canal: para, medico, dados: d, paciente, destinoNome });
+  const saiu = await sendMail(to, m.subject, m.text, m.html, q.email, null, {
+    attachments: [{ filename: `receita-${dia}.pdf`, content: pdf, contentType: "application/pdf" }],
+    fromNome: dest.tipo === "unidade" ? null : "Receituário digital", // paciente e outra farmácia: remetente sem marca
+    sigilo: true,
+  }).catch(() => false);
+  if (!saiu) {
+    await somar(-1).catch(() => {}); // o que não saiu não gasta a cota
+    return nao(502, "email");
+  }
+  // Já saiu: falha no registro não pode virar erro na tela (o médico enviaria de novo).
+  await q.db.collection("prescriber_envios").add({ medico: q.email, canal: para, destino: registro, em: FieldValue.serverTimestamp() })
+    .catch((x) => console.error("[sistema] registro de envio falhou:", x && x.code));
+  return { code: 200, em: new Date().toISOString() };
+}
+
+// ── Perfil editável ──
+// Cada regra devolve o valor normalizado ou null (inválido). Map, e não objeto: chave vinda do navegador
+// ("__proto__", "constructor") não pode achar nada herdado.
+function site(v) {
+  let s = campo(v, 200);
+  if (!s) return s; // "" limpa; null é inválido
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(s)) s = `https://${s}`; // "www.clinica.com.br"
+  try {
+    const u = new URL(s);
+    return /^https?:$/.test(u.protocol) && !u.username && !u.password && u.hostname.includes(".") && u.href.length <= 200 ? u.href : null;
+  } catch (_) { return null; }
+}
+const PERFIL = new Map([
+  ["tratamento", (v) => (["", "Dr.", "Dra."].includes(v) ? v : null)],
+  ["nomeExibicao", (v) => campo(v, 80)],
+  ["bio", (v) => {
+    if (typeof v !== "string") return null;
+    const s = v.replace(/\r\n?/g, "\n").replace(/\t/g, " ").trim();
+    return campo(s.replace(/\n/g, " "), 280) === null ? null : s;
+  }],
+  ["especialidade", (v) => campo(v, 120) || null],
+  ["rqe", (v) => campo(v, 20)],
+  ["telefone", (v) => { const s = campo(v, 40); return s && soDigitos(s).length < 10 ? null : s; }],
+  ["instagram", (v) => { // aceita "@nome" e o link colado do perfil
+    const s = typeof v === "string" ? v.trim().replace(/^(https?:\/\/)?(www\.)?instagram\.com\//i, "").replace(/[/?].*$/, "").replace(/^@/, "") : null;
+    return s !== null && /^[A-Za-z0-9._]{0,40}$/.test(s) ? s : null;
+  }],
+  ["site", site],
+]);
+function limparPerfil(p) {
+  const chaves = p && typeof p === "object" && !Array.isArray(p) ? Object.keys(p) : [];
+  if (!chaves.length) return { campo: "perfil" };
+  const dados = {};
+  for (const k of chaves) {
+    const v = PERFIL.has(k) ? PERFIL.get(k)(p[k]) : null;
+    if (v === null) return { campo: k.slice(0, 40) };
+    dados[k] = v;
+  }
+  return { dados };
+}
+
+const MIDIA_MAX = { foto: 80 * 1024, logo: 200 * 1024 };
+const ASSINATURA = {
+  png: (b) => b.subarray(0, 8).toString("hex") === "89504e470d0a1a0a",
+  jpeg: (b) => b.subarray(0, 3).toString("hex") === "ffd8ff",
+  webp: (b) => b.subarray(0, 4).toString("latin1") === "RIFF" && b.subarray(8, 12).toString("latin1") === "WEBP",
+};
+// Devolve { code } no erro ou { v } com a data URL refeita a partir dos bytes conferidos.
+function limparImagem(v, max) {
+  if (v === "") return { v };
+  if (typeof v !== "string") return { code: 400 };
+  if (v.length > Math.ceil(max / 3) * 4 + 30) return { code: 413 }; // 30 = folga do cabeçalho "data:image/...;base64,"
+  const m = /^data:image\/(webp|jpeg|png);base64,([A-Za-z0-9+/]+={0,2})$/.exec(v);
+  if (!m) return { code: 400 };
+  const b = Buffer.from(m[2], "base64");
+  if (b.length > max) return { code: 413 };
+  return ASSINATURA[m[1]](b) ? { v: `data:image/${m[1]};base64,${b.toString("base64")}` } : { code: 400 };
+}
+
+// ── Nome e registro profissional ──
+// Regra única do cadastro público e do pedido de troca.
+const REGISTRO = ["nome", "conselho", "conselhoNumero", "uf"];
+function limparRegistro(b) {
+  const t = (v, n) => String(typeof v === "string" || typeof v === "number" ? v : "")
+    .replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ").trim().slice(0, n).trim();
+  const o = { nome: t(b.nome, 200), conselho: t(b.conselho, 20), conselhoNumero: t(b.conselhoNumero, 20), uf: t(b.uf, 2).toUpperCase() };
+  return o.nome && o.conselho && o.conselhoNumero && /^[A-Z]{2}$/.test(o.uf) ? o : null;
+}
+const regTexto = (r) => `${r.nome}, ${r.conselho} ${r.conselhoNumero}/${r.uf}`;
+async function pedirRegistro(q, pedido) {
+  const novo = pedido === null ? null : limparRegistro(pedido && typeof pedido === "object" ? pedido : {});
+  if (pedido !== null && !novo) return { code: 400, error: "validation" };
+  if (!q.access.prescriberId) return { code: 409, error: "sem-cadastro" }; // admin sem cadastro: o painel não teria o que aprovar
+  const r = await q.db.runTransaction(async (tx) => {
+    const s = await tx.get(q.ref);
+    if (!s.exists) return { code: 409, error: "sem-cadastro" };
+    const d = s.data() || {};
+    if (!novo) {
+      if (d.pendente) tx.set(q.ref, { pendente: null }, { merge: true });
+      return { code: 200, pendente: null };
+    }
+    const atual = { nome: d.nome || q.access.nome || "", conselho: d.conselho || "", conselhoNumero: d.conselhoNumero || "", uf: d.uf || "" };
+    if (REGISTRO.every((k) => novo[k] === atual[k])) return { code: 400, error: "igual" };
+    if (d.pendente && REGISTRO.every((k) => novo[k] === d.pendente[k])) return { code: 200, pendente: d.pendente }; // clique duplo
+    const pendente = { ...novo, em: new Date().toISOString() }; // "em" também identifica o pedido na hora de decidir
+    // 1 aviso por hora e por médico: pedir e cancelar em sequência não enche a caixa da equipe.
+    const avisar = !(Date.now() - (d.registroAvisoEm || 0) < 60 * 60 * 1000);
+    tx.set(q.ref, { pendente, pendenteRecusado: null, ...(avisar ? { registroAvisoEm: Date.now() } : {}) }, { merge: true });
+    return { code: 200, pendente, atual, avisar };
+  });
+  if (r.avisar) {
+    await notify(`[Prescritor] Pedido de troca de registro: ${r.atual.nome}`,
+      `Atual: ${regTexto(r.atual)}\nNovo: ${regTexto(novo)}\nE-mail: ${q.email}\n\nAprovar ou recusar: ${SITE}/admin (menu Prescritores).`)
+      .catch((e) => console.error("[sistema] aviso de registro falhou:", e && e.code));
+  }
+  return r;
+}
+
 const MAX_MINHAS = 300;
 function limparMinhas(lista) {
   if (!Array.isArray(lista) || lista.length > MAX_MINHAS) return null;
   const t = (v, n) => String(v == null ? "" : v).trim().slice(0, n);
   const out = [];
   for (const f of lista) {
-    const comp = (Array.isArray(f.componentes) ? f.componentes : []).slice(0, 40)
+    if (!f || typeof f !== "object") return null;
+    const comp = (Array.isArray(f.componentes) ? f.componentes : []).slice(0, 40).filter(Boolean)
       .map((c) => ({ ativo: t(c.ativo, 160), dose: t(c.dose, 40) })).filter((c) => c.ativo);
     const o = { id: t(f.id, 40), nome: t(f.nome, 160), indicacao: t(f.indicacao, 300), forma: t(f.forma, 80), via: t(f.via, 40),
       componentes: comp, quantidade: t(f.quantidade, 120), posologia: t(f.posologia, 600),
@@ -84,17 +294,66 @@ module.exports = async (req, res) => {
   if (q.code !== 200) return res.status(q.code).json({ ok: false, error: q.piloto ? "piloto" : "auth" });
 
   if (req.method === "POST") {
-    const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
+    let body;
+    try { body = (typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body) || {}; }
+    catch (_) { return res.status(400).json({ ok: false, error: "json" }); }
+    if (body.envio !== undefined) {
+      const r = await enviarReceita(q, body.envio);
+      return res.status(r.code).json(r.code === 200 ? { ok: true, em: r.em } : { ok: false, error: r.error });
+    }
+    if (body.favorita !== undefined) {
+      const f = body.favorita;
+      if (typeof f !== "string" || !/^(u:\d{1,9}|p:[A-Za-z0-9_-]{1,60})?$/.test(f)) return res.status(400).json({ ok: false, error: "validation" });
+      await q.ref.set({ favorita: f }, { merge: true });
+      return res.status(200).json({ ok: true });
+    }
+    if (body.perfil !== undefined) {
+      const p = limparPerfil(body.perfil);
+      if (!p.dados) return res.status(400).json({ ok: false, error: "validation", campo: p.campo });
+      // telefoneDigits (trava de duplicado do cadastro público) não muda aqui: senão um médico poderia
+      // digitar o número de outra pessoa e impedir o cadastro dela.
+      await q.ref.set(p.dados, { merge: true });
+      return res.status(200).json({ ok: true, perfil: p.dados });
+    }
+    if (body.foto !== undefined || body.logo !== undefined) {
+      const nova = {};
+      for (const k of ["foto", "logo"]) {
+        if (body[k] === undefined) continue;
+        const i = limparImagem(body[k], MIDIA_MAX[k]);
+        if (i.code) return res.status(i.code).json({ ok: false, error: i.code === 413 ? "tamanho" : "validation", campo: k });
+        nova[k] = i.v;
+      }
+      await q.db.collection("prescriber_midia").doc(q.email).set({ ...nova, em: FieldValue.serverTimestamp() }, { merge: true });
+      return res.status(200).json({ ok: true });
+    }
+    if (body.registro !== undefined) {
+      const r = await pedirRegistro(q, body.registro);
+      return res.status(r.code).json(r.code === 200 ? { ok: true, pendente: r.pendente } : { ok: false, error: r.error });
+    }
     if (body.minhas) {
       const m = limparMinhas(body.minhas);
       if (!m) return res.status(400).json({ ok: false, error: "validation" });
-      await q.db.collection("prescriber_minhas").doc(q.email).set({ itens: m, em: FieldValue.serverTimestamp() });
-      return res.status(200).json({ ok: true, total: m.length });
+      if (Buffer.byteLength(JSON.stringify(m)) > 700000) return res.status(413).json({ ok: false, error: "tamanho" }); // teto do documento no Firestore: 1 MiB
+      // rev = versão da lista que a tela tinha. Se outro aparelho gravou depois, devolve 409 com a lista atual em vez de apagar.
+      const alvo = q.db.collection("prescriber_minhas").doc(q.email);
+      const r = await q.db.runTransaction(async (tx) => {
+        const s = await tx.get(alvo), atual = s.exists ? s.data() : {}, rev = atual.rev || 0;
+        if (Number.isInteger(body.rev) && body.rev !== rev) return { velho: true, rev, minhas: atual.itens || [] };
+        tx.set(alvo, { itens: m, rev: rev + 1, em: FieldValue.serverTimestamp() });
+        return { rev: rev + 1 };
+      });
+      if (r.velho) return res.status(409).json({ ok: false, error: "rev", rev: r.rev, minhas: r.minhas });
+      return res.status(200).json({ ok: true, total: m.length, rev: r.rev });
+    }
+    if (body.tutorial === true) {   // tutorial aberto: não abre sozinho de novo nesta conta, em nenhum aparelho
+      await q.ref.set({ tutorialEm: FieldValue.serverTimestamp() }, { merge: true });
+      return res.status(200).json({ ok: true });
     }
     const c = limpar(body.consultorio || {});
     if (!c) return res.status(400).json({ ok: false, error: "validation" });
-    await q.ref.set({ ...c, consultorioEm: FieldValue.serverTimestamp() }, { merge: true });
-    return res.status(200).json({ ok: true });
+    const geo = await calcularGeo(c.cep, { prazoMs: 2500 }); // nunca lança; null apaga a coordenada do CEP anterior
+    await q.ref.set({ ...c, geo, consultorioEm: FieldValue.serverTimestamp() }, { merge: true });
+    return res.status(200).json({ ok: true, geo: geoPublico(geo) });
   }
 
   const img = String((req.query && req.query.img) || "");
@@ -107,16 +366,33 @@ module.exports = async (req, res) => {
   }
 
   // Perfil: cadastro aprovado (coleção só-admin; lida aqui pelo servidor) + consultório.
-  let d = {};
-  try { const p = await q.ref.get(); if (p.exists) d = p.data() || {}; } catch (_) { /* perfil mínimo */ }
+  // Tudo ao mesmo tempo; só a geolocalização espera o cadastro (é dele que sai o CEP).
+  let d = {}, minhas = [], minhasRev = 0, midia = null;
+  const [geo, lam] = await Promise.all([
+    q.ref.get().then((p) => { if (p.exists) d = p.data() || {}; return geoDoPerfil(q, d); }).catch(() => null), // perfil mínimo
+    laminas(q.db),
+    q.db.collection("prescriber_minhas").doc(q.email).get()
+      .then((m) => { if (m.exists) { minhas = m.data().itens || []; minhasRev = m.data().rev || 0; } }).catch(() => {}), // sem fórmulas próprias
+    comPrazo(q.db.collection("prescriber_midia").doc(q.email).get().then((m) => (m.exists && m.data()) || {}), 1500)
+      .then((m) => { midia = m; }).catch(() => {}), // null = falhou ou demorou: a tela abre sem as imagens
+  ]);
   const perfil = {
     nome: d.nome || q.access.nome || "", email: q.email,
     conselho: d.conselho || "", registroNumero: d.conselhoNumero || "", uf: d.uf || "", especialidade: d.especialidade || "",
     cidade: d.cidade || "", telefone: d.telefone || "",
   };
   CAMPOS.forEach((k) => { perfil[k] = d[k] || ""; });
+  perfil.tutorialVisto = !!d.tutorialEm;
   perfil.consultorioCompleto = !!(d.cep && d.endereco && d.numero && d.cidadeConsultorio);
-  let minhas = [];
-  try { const m = await q.db.collection("prescriber_minhas").doc(q.email).get(); if (m.exists) minhas = m.data().itens || []; } catch (_) { /* sem fórmulas próprias */ }
-  return res.status(200).json({ ok: true, perfil, laminas: await laminas(q.db), minhas });
+  perfil.geo = geo;
+  perfil.favorita = d.favorita || "";
+  ["tratamento", "nomeExibicao", "bio", "rqe", "instagram", "site"].forEach((k) => { perfil[k] = d[k] || ""; });
+  ["foto", "logo"].forEach((k) => { perfil[k] = (midia && midia[k]) || ""; });
+  if (!midia) perfil.midiaFalhou = true;
+  const pd = d.pendente;
+  perfil.pendente = pd ? { nome: pd.nome, conselho: pd.conselho, conselhoNumero: pd.conselhoNumero, uf: pd.uf, em: pd.em } : null;
+  perfil.pendenteRecusado = (!pd && d.pendenteRecusado) || null;
+  const iguais = !!(req.query && req.query.versao === lam.versao);
+  return res.status(200).json({ ok: true, perfil, versao: lam.versao, ...(iguais ? { laminasIguais: true } : { laminas: lam.lista }), minhas, minhasRev });
 };
+module.exports.limparRegistro = limparRegistro;

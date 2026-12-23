@@ -502,6 +502,11 @@ auth.onAuthStateChanged(async user=>{
   try{ localStorage.setItem('cmsx_hadSession','1'); }catch(_){}
   // Confirma a allowlist ANTES de mostrar o painel: evita flash da UI privilegiada e leituras negadas
   // (o e-mail é normalizado p/ minúsculas — bate com o doc admins/{email} e com o verifyAdmin do servidor).
+  if(user.emailVerified===false){
+    cmsxHandled=true; $('#app').classList.add('hidden'); $('#login').classList.remove('hidden');
+    const m=$('#lg-msg'); m.className='msg err'; m.textContent='Confirme o seu e-mail antes de entrar: clique em “Esqueci minha senha” e use o link que chegar.';
+    await auth.signOut(); return;
+  }
   let allowed=true;
   try{
     // Corrida com timeout: se a leitura do Firestore pendurar (WebChannel bloqueado, rede ruim),
@@ -574,7 +579,10 @@ async function loadCounts(){
     const c1 = await db.collection('contact_messages').where('status','==','new').get();
     const b1=$('#badge-inbox'); if(c1.size){b1.textContent=c1.size;b1.classList.remove('hidden');}else b1.classList.add('hidden');
     const c2 = await db.collection('prescribers').where('status','==','pending').get();
-    const b2=$('#badge-presc'); if(c2.size){b2.textContent=c2.size;b2.classList.remove('hidden');}else b2.classList.add('hidden');
+    // Pedido de troca de registro: "em" só existe enquanto o pedido está aberto.
+    const cr = await db.collection('prescribers').where('pendente.em','>','').get();
+    const nP=c2.size+cr.docs.filter(d=>trocaDe(d.data())).length;
+    const b2=$('#badge-presc'); if(nP){b2.textContent=nP;b2.classList.remove('hidden');}else b2.classList.add('hidden');
     const c3 = await db.collection('career_applications').where('status','==','new').get();
     const b3=$('#badge-career'); if(b3){if(c3.size){b3.textContent=c3.size;b3.classList.remove('hidden');}else b3.classList.add('hidden');}
   }catch(e){ console.error('loadCounts', e); }
@@ -1060,17 +1068,19 @@ async function vInbox(){
 
 /* ---------- PRESCRITORES ---------- */
 const ST_LABEL={pending:'pendente',approved:'aprovado',rejected:'recusado'};
+// Pedido de troca de nome/registro em aberto (só vale para quem tem acesso; revogado sai da fila).
+const trocaDe = m => (m.status==='approved' && m.pendente && m.pendente.em) ? m.pendente : null;
 async function vPresc(){
   const v=$('#view');
   v.innerHTML=`<div class="topbar"><div><h1 class="page">Cadastros de prescritores</h1><p class="hint" id="p-count"></p></div><button class="btn" id="p-csv">⬇ Exportar CSV</button></div>
   <div class="toolbar">
-    <select class="fld" id="f-status" style="max-width:170px"><option value="">Status: todos</option><option value="pending">Pendentes</option><option value="approved">Aprovados</option><option value="rejected">Recusados</option></select>
+    <select class="fld" id="f-status" style="max-width:170px"><option value="">Status: todos</option><option value="pending">Pendentes</option><option value="approved">Aprovados</option><option value="rejected">Recusados</option><option value="troca">Troca de registro</option></select>
     <select class="fld" id="f-esp" style="max-width:230px"><option value="">Especialidade: todas</option></select>
     <select class="fld" id="f-uf" style="max-width:120px"><option value="">UF: todas</option></select>
     <select class="fld" id="f-cidade" style="max-width:200px"><option value="">Cidade: todas</option></select>
     <input class="fld search" id="f-q" placeholder="Buscar nome, e-mail, telefone…">
     <button class="btn btn--ghost btn--sm" id="f-clear">Limpar</button>
-  </div><div id="rows">Carregando…</div>`;
+  </div><div id="trocas"></div><div id="rows">Carregando…</div>`;
   let snap;
   try{ snap = await db.collection('prescribers').orderBy('createdAt','desc').limit(1000).get(); }
   catch(e){ $('#rows').innerHTML='<div class="empty">Não foi possível carregar os cadastros. Recarregue a página.</div>'; return; }
@@ -1081,51 +1091,68 @@ async function vPresc(){
   function apply(){
     const st=$('#f-status').value, ep=$('#f-esp').value, uf=$('#f-uf').value, ci=$('#f-cidade').value;
     const q=$('#f-q').value.trim().toLowerCase();
-    current=all.filter(m=>(!st||m.status===st)&&(!ep||m.especialidade===ep)&&(!uf||m.uf===uf)&&(!ci||m.cidade===ci)
-      &&(!q||[m.nome,m.email,m.telefone,m.cidade,m.conselhoNumero].some(x=>String(x||'').toLowerCase().includes(q))));
+    current=all.filter(m=>(!st||(st==='troca'?!!trocaDe(m):m.status===st))&&(!ep||m.especialidade===ep)&&(!uf||m.uf===uf)&&(!ci||m.cidade===ci)
+      &&(!q||[m.nome,m.email,m.telefone,m.cidade,m.cep,m.conselhoNumero].some(x=>String(x||'').toLowerCase().includes(q))));
     const n={pending:0,approved:0,rejected:0}; all.forEach(m=>{if(n[m.status]!=null)n[m.status]++;});
-    $('#p-count').textContent=`${current.length} de ${all.length} cadastro(s) · ${n.pending} pendente(s), ${n.approved} aprovado(s), ${n.rejected} recusado(s).`;
+    $('#p-count').textContent=`${current.length} de ${all.length} cadastro(s) · ${n.pending} pendente(s), ${n.approved} aprovado(s), ${n.rejected} recusado(s)`
+      +(all.some(trocaDe)?` · ${all.filter(trocaDe).length} troca(s) de registro para decidir.`:'.');
     render(current);
   }
   function render(list){
     if(!list.length){ $('#rows').innerHTML='<div class="empty">Nenhum cadastro com esses filtros.</div>'; return; }
-    let h='<table><thead><tr><th>Quando</th><th>Nome</th><th>Conselho</th><th>Cidade/UF</th><th>Contato</th><th>Status</th><th></th></tr></thead><tbody>';
+    let h='<table><thead><tr><th>Quando</th><th>Nome</th><th>Conselho</th><th>Cidade/UF e CEP</th><th>Contato</th><th>Status</th><th></th></tr></thead><tbody>';
     list.forEach(m=>{
       h+=`<tr><td>${fmtTs(m.createdAt)}</td><td><strong>${esc(m.nome)}</strong><br><span class="hint">${esc(m.especialidade||'')}</span></td>
       <td>${esc((m.conselho||'')+' '+(m.conselhoNumero||'')+(m.uf?'/'+m.uf:''))}</td>
-      <td>${esc(m.cidade||'—')}${m.uf?'/'+esc(m.uf):''}</td>
+      <td>${esc(m.cidade||'—')}${m.uf?'/'+esc(m.uf):''}<br><span class="hint">${m.cep?'CEP '+esc(m.cep):'sem CEP'}</span></td>
       <td>${esc(m.email)}<br><span class="hint">${esc(m.telefone||'')}</span></td>
-      <td><span class="tag ${m.status}">${ST_LABEL[m.status]||esc(m.status)}</span></td>
+      <td><span class="tag ${esc(m.status)}">${ST_LABEL[m.status]||esc(m.status)}</span></td>
       <td>${m.status==='approved'
-        ?`<button class="btn btn--danger btn--sm" data-rj="${m.id}">Revogar</button>`
-        :`<button class="btn btn--ghost btn--sm" data-ap="${m.id}">Aprovar</button> <button class="btn btn--danger btn--sm" data-rj="${m.id}">Recusar</button>`}</td></tr>`;
+        ?`<button class="btn btn--ghost btn--sm" data-rl="${esc(m.id)}">Reenviar link de senha</button> <button class="btn btn--danger btn--sm" data-rj="${esc(m.id)}">Revogar</button>`
+        :`<button class="btn btn--ghost btn--sm" data-ap="${esc(m.id)}">Aprovar</button> <button class="btn btn--danger btn--sm" data-rj="${esc(m.id)}">Recusar</button>`}</td></tr>`;
     });
     h+='</tbody></table>'; $('#rows').innerHTML=h;
     wire();
+  }
+  // Fila de trocas: atual e novo lado a lado, com o que muda em destaque. Fica acima da lista e fora dos filtros.
+  function renderTrocas(){
+    const lista=all.filter(trocaDe).sort((a,b)=>String(a.pendente.em).localeCompare(String(b.pendente.em)));
+    if(!lista.length) return;
+    const campos=[['Nome','nome'],['Conselho','conselho'],['Número','conselhoNumero'],['UF','uf']];
+    $('#trocas').innerHTML='<h2 style="font-size:16px;margin:0 0 10px;color:var(--teal-d)">Trocas de registro para decidir</h2>'+lista.map(m=>`<div class="card troca" style="padding:18px;margin-bottom:14px">
+      <p class="hint" style="margin:0 0 10px">${esc(m.email)} · pedido em ${fmtTs(m.pendente.em)}</p>
+      <table><thead><tr><th></th><th>Atual</th><th>Novo</th></tr></thead><tbody>${campos.map(([t,k])=>`<tr><th>${t}</th><td>${esc(m[k]||'—')}</td><td>${(m[k]||'')===m.pendente[k]?esc(m.pendente[k]):`<strong style="color:var(--teal)">${esc(m.pendente[k])}</strong>`}</td></tr>`).join('')}</tbody></table>
+      <div style="margin-top:12px;display:flex;gap:8px"><button class="btn btn--sm" data-ta="${esc(m.id)}">Aprovar troca</button><button class="btn btn--danger btn--sm" data-tr="${esc(m.id)}">Recusar troca</button></div></div>`).join('');
+    const pedido=id=>all.find(m=>m.id===id).pendente.em;
+    v.querySelectorAll('[data-ta]').forEach(b=>b.addEventListener('click',()=>{ if(confirm('Aprovar a troca? O nome e o registro novos passam a valer nas receitas.')) decide(b.dataset.ta,'aprovar-registro',b,{em:pedido(b.dataset.ta)}); }));
+    v.querySelectorAll('[data-tr]').forEach(b=>b.addEventListener('click',()=>{
+      const motivo=prompt('Motivo da recusa (opcional, até 200 letras). O médico recebe este texto.','');
+      if(motivo!==null) decide(b.dataset.tr,'recusar-registro',b,{em:pedido(b.dataset.tr),motivo:motivo.trim().slice(0,200)});
+    }));
   }
   ['#f-status','#f-esp','#f-uf','#f-cidade'].forEach(s=>$(s).addEventListener('change',apply));
   $('#f-q').addEventListener('input',apply);
   $('#f-clear').addEventListener('click',()=>{['#f-status','#f-esp','#f-uf','#f-cidade','#f-q'].forEach(s=>$(s).value='');apply();});
   $('#p-csv').addEventListener('click',()=>{
-    const rows=[['data','nome','email','telefone','conselho','registro','uf','cidade','especialidade','cnpj','status']];
-    current.forEach(m=>rows.push([fmtTsCSV(m.createdAt),m.nome,m.email,m.telefone||'',m.conselho||'',m.conselhoNumero||'',m.uf||'',m.cidade||'',m.especialidade||'',m.cnpj||'',ST_LABEL[m.status]||m.status]));
+    const rows=[['data','nome','email','telefone','conselho','registro','uf','cidade','cep','especialidade','cnpj','status']];
+    current.forEach(m=>rows.push([fmtTsCSV(m.createdAt),m.nome,m.email,m.telefone||'',m.conselho||'',m.conselhoNumero||'',m.uf||'',m.cidade||'',m.cep||'',m.especialidade||'',m.cnpj||'',ST_LABEL[m.status]||m.status]));
     const csv='﻿'+rows.map(r=>r.map(c=>`"${csvSafe(c).replace(/"/g,'""')}"`).join(';')).join('\r\n');
     const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); a.download='prescritores-aformula.csv'; a.click();
   });
-  function wire(){
-  async function decide(id, action, btn){
+  async function decide(id, action, btn, extra){
     if(!auth.currentUser){ alert('Sessão expirou. Recarregue a página e entre de novo.'); return; }
     // Trava OS DOIS botões da linha (Aprovar + Recusar) — evita disparar aprovar e recusar em corrida.
-    const row=btn.closest('tr'), rowBtns=row?[...row.querySelectorAll('button')]:[btn];
+    const row=btn.closest('tr,.troca'), rowBtns=row?[...row.querySelectorAll('button')]:[btn];
     rowBtns.forEach(b=>b.disabled=true); btn.textContent='…';
     try{
       const token=await auth.currentUser.getIdToken();
-      const r=await fetch('/api/prescritor-decide',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({id,action})});
-      const j=await r.json();
+      const r=await fetch('/api/prescritor-decide',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({id,action,...extra})});
+      const j=await r.json().catch(()=>({error:'o servidor não respondeu direito (HTTP '+r.status+')'}));
       if(!j.ok) throw new Error(j.error||'falha');
+      if(j.emailSent===false&&action!=='approve') alert('Decisão gravada, mas o e-mail de aviso ao médico não saiu. Avise por outro canal.');
       if(action==='approve'){
         const bg=document.createElement('div'); bg.className='modal-bg';
-        bg.innerHTML=`<div class="modal"><h2>Prescritor aprovado ✓</h2>
+        bg.innerHTML=`<div class="modal"><h2>${extra&&extra.reenviar?'Link de senha reenviado ✓':'Prescritor aprovado ✓'}</h2>
           <p>${j.emailSent?'O prescritor recebeu um e-mail com o link para criar a senha.':'<strong>O e-mail automático não pôde ser enviado</strong> (domínio ainda não verificado no Resend). Envie o link abaixo por WhatsApp ou e-mail:'}</p>
           <label>Link para o prescritor definir a senha (válido por tempo limitado)</label>
           <input class="fld" id="rl" readonly value="${esc(j.resetLink)}">
@@ -1142,9 +1169,12 @@ async function vPresc(){
       } else { loadCounts(); vPresc(); }
     }catch(e){ alert('Não foi possível concluir: '+e.message); loadCounts(); vPresc(); }
   }
+  function wire(){
+  v.querySelectorAll('[data-rl]').forEach(b=>b.addEventListener('click',()=>decide(b.dataset.rl,'approve',b,{reenviar:true})));
   v.querySelectorAll('[data-ap]').forEach(b=>b.addEventListener('click',()=>decide(b.dataset.ap,'approve',b)));
   v.querySelectorAll('[data-rj]').forEach(b=>b.addEventListener('click',()=>{ if(confirm('Recusar/revogar este cadastro? O acesso (se existir) será desativado.')) decide(b.dataset.rj,'reject',b); }));
   }
+  renderTrocas();
   apply();
 }
 

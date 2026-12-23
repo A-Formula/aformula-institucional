@@ -326,6 +326,8 @@ function approvalPrescriber(nome, resetLink, dados) {
     `Cadastro aprovado.${reg ? ` Registro conferido: ${reg}.` : ""}\n\n` +
     `Defina sua senha de acesso neste link:\n${resetLink}\n\n` +
     `Depois é só entrar em ${AREA_URL} com o seu e-mail e a senha que você criar.\n\n` +
+    `O link vale por pouco tempo. Se ele tiver expirado, abra a Área do Prescritor, informe o seu e-mail e ` +
+    `clique em "Esqueci minha senha" para receber outro.\n\n` +
     `Prescrever magistral exige saber o que a farmácia consegue executar: faixa de dose viável, ` +
     `forma farmacêutica compatível com o ativo, o que estabiliza e o que não estabiliza. Essa ` +
     `informação normalmente fica atrás do balcão. Aqui ela está aberta:\n` +
@@ -347,6 +349,8 @@ function approvalPrescriber(nome, resetLink, dados) {
     <p style="margin:0 0 14px;">Depois é só entrar na
       <a href="${AREA_URL}" style="color:${TEAL};">Área do Prescritor</a> com o seu e-mail e a
       senha que você criar.</p>
+    <p style="margin:0 0 14px;">O link vale por pouco tempo. Se ele tiver expirado, abra a Área do Prescritor,
+      informe o seu e-mail e clique em <strong>Esqueci minha senha</strong> para receber outro.</p>
     <p style="margin:0 0 14px;">Prescrever magistral exige saber o que a farmácia consegue executar:
       faixa de dose viável, forma farmacêutica compatível com o ativo, o que estabiliza e o que não
       estabiliza. Essa informação normalmente fica atrás do balcão. Aqui ela está aberta:</p>
@@ -363,7 +367,56 @@ function approvalPrescriber(nome, resetLink, dados) {
   return { subject, text, html };
 }
 
+// ── TROCA DE NOME/REGISTRO decidida pela equipe ──
+//   d: { aprovado, nome (de quem recebe hoje), pedido {nome, conselho, conselhoNumero, uf}, motivo }
+function registroDecidido({ aprovado, nome, pedido, motivo }) {
+  const primeiro = firstName(nome), dado = `${pedido.nome}, ${registro(pedido)}`;
+  const subject = aprovado ? "Seu registro foi atualizado" : "Sua troca de registro não foi aprovada";
+  const linhas = aprovado
+    ? ["Conferimos e aprovamos a troca que você pediu na Área do Prescritor.", `Passa a valer: ${dado}.`,
+       "Suas próximas receitas já saem com estes dados."]
+    : ["Conferimos a troca que você pediu na Área do Prescritor e não foi possível aprovar.", `Pedido: ${dado}.`,
+       ...(motivo ? [`Motivo: ${motivo}`] : []),
+       "Seus dados atuais continuam valendo e o seu acesso não muda. Para corrigir, faça um novo pedido no seu perfil ou responda este e-mail."];
+  return {
+    subject,
+    text: [`Dr(a). ${primeiro},`, ...linhas, AREA_URL, assinaturaText()].join("\n\n"),
+    html: layout(`
+    <h1 style="margin:0 0 14px;font-size:21px;color:${DARK};">${subject}</h1>
+    <p style="margin:0 0 14px;">Dr(a). <strong>${esc(primeiro)}</strong>,</p>
+    ${linhas.map((l) => `<p style="margin:0 0 14px;">${esc(l)}</p>`).join("")}
+    ${btn(AREA_URL, "Abrir a Área do Prescritor")}
+    ${assinaturaHtml()}`),
+  };
+}
+
+// ── RECEITA EM ANEXO (área do prescritor) ──
+// Sem a casca institucional de propósito: quem recebe pode ser um paciente ou outra farmácia, e a
+// receita não pode vir com promoção de farmácia. Nada de logo, link ou rodapé de cadastro.
+//   canal: "farmacia" | "paciente" · medico/dados vêm SEMPRE do cadastro, nunca do navegador.
+function receitaEmAnexo({ canal, medico, dados, paciente, destinoNome }) {
+  const uma = (s) => String(s || "").replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ").replace(/\s+/g, " ").trim();
+  const quem = uma(medico), quemReg = `${quem}, ${uma(registro(dados))}`, pac = uma(paciente), dest = uma(destinoNome);
+  const aoPaciente = canal === "paciente";
+  const subject = aoPaciente ? `Receita em anexo: ${quem}` : `Receita em anexo: ${pac} (${quem})`;
+  const linhas = aoPaciente
+    ? [`Olá, ${pac}.`, `Segue em anexo a receita prescrita por ${quemReg}.`,
+       "Em caso de dúvida, responda este e-mail: a resposta vai direto para quem prescreveu."]
+    : [dest ? `Olá, equipe ${dest}.` : "Olá.", "Segue receita em anexo.",
+       `Quem prescreve: ${quemReg}\nPaciente: ${pac}`,
+       "Para falar com quem prescreveu, responda este e-mail."];
+  const aviso = "Este e-mail contém dado de saúde. Se você recebeu por engano, apague a mensagem e o anexo.";
+  const p = (t, st) => `<p style="margin:0 0 14px;${st || ""}">${esc(t).replace(/\n/g, "<br>")}</p>`;
+  return {
+    subject, text: [...linhas, aviso].join("\n\n"),
+    html: `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"></head>
+<body style="margin:0;padding:24px;background:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#222222;">
+<div style="max-width:560px;">${linhas.map((t) => p(t)).join("")}${p(aviso, "font-size:12px;color:#666666;")}</div></body></html>`,
+  };
+}
+
 module.exports = {
+  receitaEmAnexo, registroDecidido,
   welcomeNewsletter, welcomePrescriber, approvalPrescriber,
   // Reaproveitados por _lib/flows.js (os 18 e-mails das réguas) — casca e voz únicas.
   layout, btn, ps, esc, firstName, assinaturaText, assinaturaHtml, addContactHtml,

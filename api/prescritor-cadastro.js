@@ -3,7 +3,7 @@
 // (fila de aprovação) · notificação p/ NOTIFY_EMAIL. Login só é liberado após aprovação.
 // Env extra: GOOGLE_SHEET_ID (planilha compartilhada com o e-mail da service account)
 const { getDb, notify, sendMail, guard, isEmail, isBlockedEmail, verifyCaptcha, FieldValue } = require("./_lib/backend");
-const { welcomePrescriber } = require("./_lib/emails");
+const { welcomePrescriber, SITE } = require("./_lib/emails");
 const { flowsAtivas } = require("./_lib/flows");
 const { JWT } = require("google-auth-library");
 
@@ -34,7 +34,8 @@ async function appendToSheet(row) {
     {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ values: [row] }),
+      // USER_ENTERED executa fórmula: texto do público começando com = + - @ vai com apóstrofo (vira texto).
+      body: JSON.stringify({ values: [row.map((v) => (/^[=+\-@]/.test(String(v)) ? `'${v}` : v))] }),
     }
   );
   return r.ok;
@@ -61,22 +62,25 @@ module.exports = async (req, res) => {
   const body = guard(req, res);
   if (!body) return;
 
-  const nome = String(body.nome || "").trim().slice(0, 200);
+  const registro = sistema.limparRegistro(body);
   const cnpj = String(body.cnpj || "").replace(/\D/g, "");
-  const conselho = String(body.conselho || "").trim().slice(0, 20);       // CRM/CRO/CRF/CRMV
-  const conselhoNumero = String(body.conselhoNumero || "").trim().slice(0, 20);
-  const uf = String(body.uf || "").trim().toUpperCase().slice(0, 2);
   const especialidade = String(body.especialidade || "").trim().slice(0, 120);
   const cidade = String(body.cidade || "").trim().slice(0, 120);
   const telefone = String(body.telefone || "").trim().slice(0, 40);
   const email = String(body.email || "").trim().toLowerCase().slice(0, 200);
+  const cepDigits = String(body.cep || "").replace(/\D/g, "");
+  // Com hífen: é o formato da 2ª etapa e impede a planilha de ler "01310100" como número (perderia o zero).
+  const cep = `${cepDigits.slice(0, 5)}-${cepDigits.slice(5)}`;
 
   const telefoneDigits = telefone.replace(/\D/g, "");
   // CNPJ virou OPCIONAL (decisão do operador 2026-07-16): valida só se enviado.
-  if (!nome || !isEmail(email) || !conselho || !conselhoNumero || uf.length !== 2 ||
+  if (!registro || !isEmail(email) ||
       telefoneDigits.length < 10 || (cnpj && !validCNPJ(cnpj))) {
     return res.status(400).json({ ok: false, error: "validation" });
   }
+  if (cepDigits.length !== 8) return res.status(400).json({ ok: false, error: "validation", campo: "cep" });
+  if (body.aceite !== true) return res.status(400).json({ ok: false, error: "validation", campo: "aceite" });
+  const { nome, conselho, conselhoNumero, uf } = registro; // conselho: CRM/CRO/CRF/CRMV
 
   const ip = (req.headers["x-forwarded-for"] || "").split(",")[0].trim() || "?";
   if (!(await verifyCaptcha(body.captcha, ip))) {
@@ -96,30 +100,32 @@ module.exports = async (req, res) => {
 
   // Evita duplicata por E-MAIL ou TELEFONE (dígitos normalizados). Cadastros RECUSADOS não contam
   // como duplicata — a pessoa pode se recadastrar (ex.: corrigir dado que causou a recusa).
-  const [dupEmail, dupTel] = await Promise.all([
-    db.collection("prescribers").where("email", "==", email).limit(5).get(),
-    db.collection("prescribers").where("telefoneDigits", "==", telefoneDigits).limit(5).get(),
-  ]);
-  const activeDup = [...dupEmail.docs, ...dupTel.docs].some((d) => d.data().status !== "rejected");
-  if (activeDup) return res.status(409).json({ ok: false, error: "duplicate" });
 
   const doc = {
-    nome, cnpj: cnpj || "", conselho, conselhoNumero, uf, especialidade, cidade, telefone, telefoneDigits, email,
-    status: "pending", createdAt: FieldValue.serverTimestamp(),
+    nome, cnpj: cnpj || "", conselho, conselhoNumero, uf, especialidade, cidade, cep, telefone, telefoneDigits, email,
+    status: "pending", createdAt: FieldValue.serverTimestamp(), aceiteLgpdEm: FieldValue.serverTimestamp(),
   };
-  const ref = await db.collection("prescribers").add(doc);
+  // Consulta e gravação na mesma transação: dois envios ao mesmo tempo não criam dois cadastros.
+  const col = db.collection("prescribers"), ref = col.doc();
+  const novo = await db.runTransaction(async (tx) => {
+    const achados = [await tx.get(col.where("email", "==", email).limit(5)), await tx.get(col.where("telefoneDigits", "==", telefoneDigits).limit(5))];
+    if (achados.some((s) => s.docs.some((d) => d.data().status !== "rejected"))) return false;
+    tx.set(ref, doc);
+    return true;
+  });
+  if (!novo) return res.status(409).json({ ok: false, error: "duplicate" });
 
   const stamp = new Date().toISOString().slice(0, 16).replace("T", " ");
   // Planilha e e-mail são "best effort" (o Firestore já é a fonte de verdade), mas logamos a falha
   // pra aparecer nos logs da Vercel — sem isso, a fila da planilha pode parar de atualizar em silêncio.
   await appendToSheet([stamp, nome, cnpj, `${conselho} ${conselhoNumero}/${uf}`.trim(),
-    especialidade, telefone, email, "pending", ref.id, cidade]).catch((e) => console.error("[cadastro] appendToSheet falhou:", e && e.message));
+    especialidade, telefone, email, "pending", ref.id, cidade, cep]).catch((e) => console.error("[cadastro] appendToSheet falhou:", e && e.message));
 
   await notify(
     `[Prescritor] Novo cadastro: ${nome}`,
     `Nome: ${nome}\nCNPJ: ${cnpj || "—"}\nConselho: ${conselho} ${conselhoNumero}/${uf}\n` +
-    `Especialidade: ${especialidade || "—"}\nCidade: ${cidade || "—"}/${uf}\nTelefone: ${telefone || "—"}\nE-mail: ${email}\n\n` +
-    `Status: pendente de aprovação (planilha atualizada).`
+    `Especialidade: ${especialidade || "—"}\nCidade: ${cidade || "—"}/${uf}\nCEP: ${cep}\nTelefone: ${telefone || "—"}\nE-mail: ${email}\n\n` +
+    `Status: pendente de aprovação (planilha atualizada).\nAprovar ou recusar: ${SITE}/admin (menu Prescritores).`
   ).catch((e) => console.error("[cadastro] notify falhou:", e && e.message));
 
   // Boas-vindas ao próprio prescritor (confirma recebimento + pede p/ adicionar o remetente aos

@@ -4,7 +4,7 @@ service cloud.firestore {
 
     // admin = existe doc admins/{email} do usuário autenticado
     function isAdmin() {
-      return request.auth != null
+      return request.auth != null && request.auth.token.email_verified == true
         && exists(/databases/$(database)/documents/admins/$(request.auth.token.email));
     }
 
@@ -36,7 +36,7 @@ service cloud.firestore {
 
     // Área do prescritor (F4): aprovado = existe prescriber_access/{email} (criado na aprovação).
     function isApprovedPrescriber() {
-      return request.auth != null
+      return request.auth != null && request.auth.token.email_verified == true
         && exists(/databases/$(database)/documents/prescriber_access/$(request.auth.token.email));
     }
     match /prescriber_content/{doc} {

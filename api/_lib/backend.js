@@ -92,7 +92,7 @@ function mailReplyTo() {
 // antes de o domínio estar verificado.
 
 // Monta e dispara pelo Resend. Devolve false (sem lançar) pro chamador decidir o fallback.
-async function viaResend({ from, to, subject, text, html, replyTo, headers }) {
+async function viaResend({ from, to, subject, text, html, replyTo, headers, attachments, sigilo }) {
   const key = process.env.RESEND_API_KEY;
   if (!key) return false;
   try {
@@ -105,30 +105,38 @@ async function viaResend({ from, to, subject, text, html, replyTo, headers }) {
         // Resend quer LISTA quando há mais de um endereço; nodemailer aceita a string com vírgula.
         ...(replyTo ? { reply_to: String(replyTo).split(",").map((s) => s.trim()).filter(Boolean) } : {}),
         ...(headers ? { headers } : {}),
+        ...(attachments ? { attachments: attachments.map((a) => ({ filename: a.filename, content: a.content.toString("base64") })) } : {}),
       }),
     });
-    if (!r.ok) console.error("[resend] recusou:", r.status, await r.text().catch(() => ""));
+    if (!r.ok) console.error("[resend] recusou:", r.status, sigilo ? "" : await r.text().catch(() => ""));
     return r.ok;
-  } catch (e) { console.error("[resend] falhou:", e && e.message); return false; }
+  } catch (e) { console.error("[resend] falhou:", sigilo ? e && e.code : e && e.message); return false; }
 }
 
 // Monta e dispara pelo SMTP. Mesmo contrato do viaResend.
-async function viaSmtp({ from, to, subject, text, html, replyTo, headers }) {
+async function viaSmtp({ from, to, subject, text, html, replyTo, headers, attachments, sigilo }) {
   const t = mailer();
   if (!t) return false;
   try {
     await t.sendMail({
       from, to, subject, text,
       ...(html ? { html } : {}), ...(replyTo ? { replyTo } : {}), ...(headers ? { headers } : {}),
+      ...(attachments ? { attachments } : {}),
     });
     return true;
-  } catch (e) { console.error("[smtp] falhou:", e && e.message); return false; }
+  } catch (e) { console.error("[smtp] falhou:", sigilo ? e && e.code : e && e.message); return false; }
 }
 
 // TRANSACIONAL. replyTo null desliga a caixa de resposta; headers alimenta o List-Unsubscribe.
-async function sendMail(to, subject, text, html, replyTo, headers) {
+// opts (opcional): attachments [{filename, content: Buffer, contentType}] · fromNome troca só o nome
+// exibido (o endereço é sempre o transacional) · sigilo: erro vai ao log só com o código, porque a
+// mensagem do servidor de e-mail costuma repetir o endereço do destinatário (pode ser um paciente).
+async function sendMail(to, subject, text, html, replyTo, headers, opts) {
+  const o = opts || {};
+  const endereco = (mailFrom().match(/<([^>]+)>/) || [null, mailFrom()])[1];
   const msg = {
-    from: mailFrom(), to, subject, text, html,
+    from: o.fromNome ? `"${String(o.fromNome).replace(/["\\<>\r\n]/g, "")}" <${endereco}>` : mailFrom(),
+    to, subject, text, html, attachments: o.attachments, sigilo: !!o.sigilo,
     replyTo: replyTo === null ? null : (replyTo || mailReplyTo()),
     headers: headers && Object.keys(headers).length ? headers : null,
   };
@@ -254,6 +262,7 @@ async function verifyAdmin(req) {
     const db = getDb();
     if (!db) return null;
     const decoded = await admin.auth().verifyIdToken(token);
+    if (decoded.email_verified !== true) return null; // e-mail não confirmado pode ser de quem se cadastrou no lugar do dono
     const email = (decoded.email || "").toLowerCase();
     const snap = await db.collection("admins").doc(email).get();
     return snap.exists ? email : null;

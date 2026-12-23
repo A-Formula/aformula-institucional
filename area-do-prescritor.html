@@ -76,7 +76,7 @@ gtag('js',new Date());gtag('config','G-3GEYZT8XH5');
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Área do Prescritor — Prescrição Magistral | A Fórmula</title>
 <meta name="description" content="Espaço para médicos e prescritores: conteúdo científico, formulários magistrais sugeridos e suporte técnico da equipe farmacêutica A Fórmula.">
-<link rel="icon" href="index_assets/a1.webp">
+<link rel="icon" type="image/png" href="area-do-prescritor_assets/favicon-96.png">
 
 
 <style>x-dc{display:none!important}</style><style></style><style>html,body{height:100%;margin:0;overflow-x:clip}#dc-root,#dc-root>.sc-host{height:100%}</style><link rel="preconnect" href="https://fonts.googleapis.com" data-dc-tpl="1"><link rel="preconnect" href="https://fonts.gstatic.com" data-dc-tpl="2"><style data-dc-tpl="3">/* vietnamese */
@@ -362,6 +362,319 @@ header.site-header{background:#008896}
 .site-header .chip--gold{background:#fff;color:#063237}
 .site-header .chip--gold:hover{background:#eaf4f4;color:#063237}
 </style>
+<style id="presc-home-css">
+/* Mesmos componentes da home (index.html): hero, pillar, dif, blog e news */
+@font-face{font-family:"AvenirAF";src:url("index_assets/a14.woff2") format("woff2");font-weight:300;font-display:swap}
+@font-face{font-family:"AvenirAF";src:url("index_assets/a15.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"AvenirAF";src:url("index_assets/a16.woff2") format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Playfair Display";src:url("index_assets/a5.woff2") format("woff2");font-style:italic;font-weight:400;font-display:swap}
+@font-face{font-family:"Playfair Display";src:url("index_assets/a9.woff2") format("woff2");font-style:italic;font-weight:500;font-display:swap}
+.pl,.pl-dlg{--dark:#063237;--brand:#008896;--deep:#04676f;--ink:#16282b;--muted:#51686c;--line:#e2e8e9;--sans:"AvenirAF","Segoe UI",system-ui,sans-serif;--serif:"Playfair Display",Georgia,serif;--sh:0 2px 6px rgba(0,40,48,.05),0 8px 22px rgba(0,40,48,.06);--shl:0 6px 16px rgba(0,40,48,.07),0 22px 54px rgba(0,40,48,.12);--ease:cubic-bezier(.22,.61,.36,1);font-family:var(--sans);color:var(--ink)}
+main.pl[data-dc-tpl="23"]{padding:0!important;margin:0!important;background:#fff}
+main.pl.is-hub[data-dc-tpl="23"]{padding:clamp(120px,16vh,168px) clamp(20px,5vw,64px) 96px!important}
+.pl-in{position:relative;z-index:2;max-width:1240px;margin:0 auto;padding-inline:clamp(20px,5vw,64px)}
+.pl em{font-family:var(--serif);font-style:italic;font-weight:500;color:var(--brand)}
+/* botões */
+.pl-btn,.pl .pa-btn,.pl-dlg .pa-btn{display:inline-flex;align-items:center;justify-content:center;height:54px;padding:0 34px;border:0;border-radius:999px;background:#007f8c;color:#fff;font-family:var(--sans);font-weight:700;font-size:16px;letter-spacing:.01em;cursor:pointer;text-decoration:none;transition:transform .28s var(--ease),box-shadow .28s var(--ease),background .25s,color .25s}
+.pl-btn:hover,.pl .pa-btn:hover,.pl-dlg .pa-btn:hover{background:var(--deep);transform:translateY(-2px);box-shadow:0 14px 28px -10px rgba(0,136,150,.5)}
+.pl-btn:active,.pl .pa-btn:active{transform:scale(.985)}
+.pl-btn--o{background:transparent;color:#004d54;box-shadow:inset 0 0 0 1.5px #004d54}
+.pl-btn--o:hover{background:#004d54;color:#fff}
+/* hero */
+.pl-hero{position:relative;isolation:isolate;background:#f3f5f6;overflow:hidden;padding-top:74px}
+.pl-hero .pl-cena{position:absolute;inset:74px 0 0;z-index:-1}
+.pl-hero img{width:100%;height:100%;object-fit:cover;object-position:100% 20%;display:block}
+.pl-hero .pl-in{min-height:clamp(480px,calc(100svh - 190px),709px);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding-block:48px}
+.pl-hero h1{font-weight:400;font-size:clamp(46px,6.4vw,92px);line-height:.98;letter-spacing:-.035em}
+.pl-hero h1 em{font-size:.92em;letter-spacing:-.02em;display:inline-block;margin-top:.04em}
+.pl-lead{font-size:clamp(20px,2.1vw,30px);line-height:1.25;margin-top:26px;font-weight:500;letter-spacing:-.012em;max-width:21em;text-wrap:balance}
+.pl-text{font-size:clamp(16px,1.3vw,18px);line-height:1.62;margin-top:16px;color:#3f5358;max-width:440px}
+.pl-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+/* benefícios + cadastro */
+.pl-sec{position:relative;isolation:isolate;overflow:hidden;background:#f4f8f8;padding:clamp(56px,6.4vw,96px) 0}
+.pl-sec::before,.pl-sec::after{content:"";position:absolute;width:380px;height:380px;border-radius:50%;background:radial-gradient(circle,rgba(0,136,150,.16),transparent 70%);filter:blur(10px);pointer-events:none}
+.pl-sec::before{top:-120px;left:-130px}.pl-sec::after{bottom:-150px;right:-110px}
+.pl-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.06fr);gap:clamp(36px,4.4vw,64px);align-items:stretch}
+.pl-left{display:flex;flex-direction:column;min-width:0}
+.pl-eb{font-weight:300;font-size:clamp(20px,1.95vw,28px);line-height:1.2;color:#007074;letter-spacing:.06em;text-transform:uppercase}
+.pl-left h2{font-weight:500;font-size:clamp(32px,3.2vw,46px);line-height:1.06;color:#00424b;margin-top:4px;letter-spacing:-.02em;text-transform:uppercase}
+.pl-left h2::after{content:"";display:block;width:54px;height:4px;border-radius:4px;background:#007074;margin-top:20px}
+.pl-cards{list-style:none;flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:22px;margin-top:34px}
+.pl-cards li{text-align:center;padding:36px 20px 30px;background:#fff;border:1px solid rgba(0,72,84,.09);border-radius:20px;box-shadow:var(--sh);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:transform .3s var(--ease),box-shadow .3s var(--ease)}
+.pl-cards li:hover{transform:translateY(-6px);box-shadow:var(--shl)}
+.pl-bd{width:66px;height:66px;flex:0 0 66px;border-radius:50%;background:var(--dark);color:#fff;display:grid;place-items:center;margin-bottom:22px;box-shadow:0 0 0 4px #008896,0 14px 30px rgba(0,72,84,.26),inset 0 1px 0 rgba(255,255,255,.22)}
+.pl-bd svg{width:32px;height:32px}
+.pl-cards h3{font-size:16px;font-weight:700;color:#007f8c;letter-spacing:.02em;line-height:1.3;text-transform:uppercase}
+.pl-cards p{font-size:15px;color:#444;line-height:1.55;margin-top:10px;max-width:17em;text-wrap:balance}
+.pl-cad{min-width:0;background:#fff;border-radius:24px;border:1px solid rgba(0,72,84,.07);padding:clamp(26px,3.4vw,46px);box-shadow:var(--shl)}
+.pl-cad>h2,.pl-dlg h2,.pl-log h3{font-weight:700;font-size:clamp(29px,3vw,42px);line-height:1.12;letter-spacing:-.025em;color:#06343a}
+.pl-dlg h2 em,.pl-log h3 em{font-family:var(--serif);font-style:italic;font-weight:500;color:var(--brand)}
+.pl-sub{margin-top:10px;font-size:17px;line-height:1.5;color:var(--muted);text-wrap:pretty}
+#pa-signup{margin-top:26px;display:flex;flex-direction:column;gap:17px}
+.pl .pa-label,.pl-dlg .pa-label{font-family:var(--sans);font-weight:500;font-size:14.5px;letter-spacing:0;color:var(--ink);padding-left:4px}
+.pl .pa-fld,.pl-dlg .pa-fld{font-family:var(--sans);font-size:16px;height:52px;padding-block:0;background-color:#fff;border:1.5px solid var(--line);color:#063237;transition:box-shadow .25s,border-color .25s}
+.pl .pa-fld:focus,.pl-dlg .pa-fld:focus{border-color:var(--brand);box-shadow:0 0 0 4px rgba(0,136,150,.16)}
+.pl .pa-fld.pa-invalid{border-color:#e0603f}
+.pl select.pa-fld:invalid{color:#667f84}
+.pl-uf{flex:0 0 112px!important}
+.pl-cep{flex:0 0 180px!important}
+#pa-captcha:empty{display:none}.pl-nb{white-space:nowrap}
+.pl-ok{display:flex;gap:12px;align-items:flex-start;font-size:15px;line-height:1.5;color:var(--muted);cursor:pointer;padding:4px}
+.pl-ok input{flex:0 0 22px;width:22px;height:22px;accent-color:#008896;cursor:pointer}
+.pl-ok input.pa-invalid{outline:2px solid #e0603f;outline-offset:2px;border-radius:3px}
+.pl-ok a{color:#007480;text-decoration:underline;text-underline-offset:3px}
+.pl .pa-msg,.pl-dlg .pa-msg{font-family:var(--sans);font-size:15px}
+.pl-alt{margin-top:16px;text-align:center;font-size:16px;color:var(--muted)}
+.pl .pa-link,.pl-dlg .pa-link{font-family:var(--sans);font-weight:700;font-size:16px;color:#007480}
+.pl-done{text-align:center;padding:clamp(40px,10vw,150px) 10px}
+.pl-done svg{width:72px;height:72px;color:var(--brand)}
+.pl-done h2{margin-top:14px;font-weight:700;font-size:32px;letter-spacing:-.02em;color:#06343a}
+.pl-done p{margin:12px auto 0;font-size:17px;line-height:1.6;color:var(--muted);max-width:28em}
+[data-login-form]{margin-top:22px;display:flex;flex-direction:column;gap:16px}
+.pl-pw{position:relative}.pl-pw .pa-fld{padding-right:58px}
+.pl-eye{position:absolute;right:6px;top:4px;width:44px;height:44px;border:0;background:none;color:#51686c;cursor:pointer;display:grid;place-items:center}
+.pl-forgot{align-self:flex-end;margin-block:-8px}
+/* janela de login */
+.pl-dlg{margin:auto;border:0;padding:0;width:min(480px,calc(100vw - 32px));max-height:calc(100dvh - 32px);border-radius:24px;background:#fff;box-shadow:0 40px 90px -30px rgba(0,40,48,.6)}
+.pl-dlg::backdrop{background:rgba(3,34,39,.62)}
+.pl-dlg-in{position:relative;padding:clamp(28px,6vw,44px)}
+.pl-dlg h2{font-size:clamp(28px,7vw,36px);padding-right:48px}
+.pl-x{position:absolute;top:18px;right:18px;width:44px;height:44px;border:0;border-radius:50%;background:#eef4f4;color:#063237;cursor:pointer;display:grid;place-items:center}
+.pl-x:hover{background:#dbe9ea}
+@media(prefers-reduced-motion:no-preference){.pl-dlg[open]{animation:plIn .28s var(--ease)}@keyframes plIn{from{opacity:0;transform:translateY(14px)}}}
+@media(max-width:1023px){
+  .pl-body{grid-template-columns:minmax(0,1fr)}
+  .pl-cards li{min-height:0}
+}
+@media(max-width:860px){
+}
+@media(max-width:560px){
+  .pl-cta{width:100%}.pl-cta .pl-btn{flex:1 1 100%}
+  .pl-cards{gap:14px;margin-top:28px}
+  .pl-cards li{padding:26px 12px 24px;justify-content:flex-start}
+  .pl-bd{width:52px;height:52px;flex-basis:52px;margin-bottom:16px}.pl-bd svg{width:26px;height:26px}
+  .pl-cards h3{font-size:14.5px}
+  .pl-uf,.pl-cep{flex:1 1 auto!important}
+}
+/* área logada: mesma tipografia */
+body .pl .pa-hub h1{font-family:var(--sans);font-weight:400;font-size:clamp(40px,5vw,68px);line-height:1.02;letter-spacing:-.035em;text-transform:none}
+body .pl .pa-hub h1 span{font-family:var(--serif);font-style:italic;font-weight:500;letter-spacing:-.02em}
+body .pl :is(.pa-sec,.pa-card h3,.pa-card .pa-body,.pa-empty,.pa-support p,.pa-support a,.pa-out){font-family:var(--sans)}
+body .pl .pa-sec{font-weight:500;font-size:15px;letter-spacing:.12em}
+/* ===== lapidação: página compacta ===== */
+.pl-hero .pl-in{min-height:clamp(400px,calc(100svh - 330px),490px);padding-block:32px}
+.pl-hero h1{font-size:clamp(44px,5.4vw,76px)}
+.pl-lead{font-size:clamp(19px,1.75vw,25px);margin-top:18px}
+.pl-text{font-size:clamp(16px,1.2vw,17px);line-height:1.5;margin-top:8px}
+.pl-cta{margin-top:22px}
+.pl-btn,.pl .pa-btn,.pl-dlg .pa-btn{height:48px;padding:0 28px}
+.pl-sec{padding:clamp(36px,3.6vw,52px) 0}
+.pl-body{gap:clamp(28px,3vw,44px);grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
+.pl-eb{font-size:clamp(17px,1.4vw,20px)}
+.pl-left h2{font-size:clamp(27px,2.5vw,35px);margin-top:2px}
+.pl-left h2::after{width:44px;height:3px;margin-top:14px}
+.pl-cards{gap:16px;margin-top:22px}
+.pl-cards li{padding:20px 16px}
+.pl-bd{width:64px;height:64px;flex-basis:64px;margin-bottom:18px}.pl-bd svg{width:32px;height:32px}
+.pl-cards h3{font-size:16px}
+.pl-cards p{margin-top:6px;font-size:16px;line-height:1.45}
+.pl-cad{padding:clamp(22px,2.3vw,32px)}
+.pl-cad>h2{font-size:clamp(27px,2.4vw,34px)}
+.pl-sub{font-size:16px;margin-top:4px}
+#pa-signup{margin-top:16px;gap:12px}
+.pl .pa-label,.pl-dlg .pa-label{margin-bottom:4px;font-size:14px}
+.pl .pa-fld,.pl-dlg .pa-fld{height:46px}
+.pl-ok{font-size:14.5px;line-height:1.4;padding:2px 4px}
+.pl-alt{margin-top:8px}
+.pl-eye{top:1px}
+.pl-done{padding-block:clamp(40px,8vw,110px)}
+.pl-dlg [data-login-form]{gap:14px;margin-top:18px}
+@media(max-width:1023px){.pl-body{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:860px){
+}
+@media(max-width:560px){
+  .pl-lead{font-size:18px;margin-top:12px}
+  .pl-cta{gap:10px;margin-top:18px;flex-wrap:nowrap}
+  .pl-cta .pl-btn{flex:1 1 auto;padding:0 12px;font-size:15px;white-space:nowrap}
+  .pl-cards{gap:10px;margin-top:18px}
+  .pl-cards li{padding:18px 10px 16px}
+  .pl-bd{width:44px;height:44px;flex-basis:44px;margin-bottom:12px}.pl-bd svg{width:22px;height:22px}
+  .pl-cards h3{font-size:14px}.pl-cards p{font-size:14px}
+  #pa-signup{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px}
+  #pa-signup .pa-row{display:contents}
+  #pa-signup>*,#pa-signup .pa-row:nth-of-type(2)>*,#pa-signup .larga{grid-column:1/-1}
+  #pa-signup .pa-fld{padding-inline:16px}
+  #pa-signup select.pa-fld{padding-right:32px;background-position:right 14px center}
+}
+@media(max-width:360px){.pl-cta{flex-wrap:wrap}.pl-cta .pl-btn{flex:1 1 100%}}
+/* ===== celular: hero integrado, carrossel, cadastro ===== */
+.pl-dots{display:none}
+@media(max-width:860px){
+  .pl-sec{padding:32px 0 36px}
+  .pl-left{text-align:center}
+  .pl-left h2::after{margin-inline:auto}
+  .pl-body{gap:28px}
+  /* carrossel */
+  .pl-cards{display:flex;gap:14px;margin:18px calc(50% - 50vw) 0;padding:6px calc(50vw - min(39vw,160px)) 22px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+  .pl-cards::-webkit-scrollbar{display:none}
+  .pl-cards li{flex:0 0 min(78vw,320px);scroll-snap-align:center;padding:26px 22px;justify-content:center;transition:transform .45s var(--ease),opacity .45s;transform:scale(.93);opacity:.6}
+  .pl-cards li.on,.pl-cards li.on:hover{transform:none;opacity:1}
+  .pl-bd{width:64px;height:64px;flex-basis:64px;margin-bottom:16px}.pl-bd svg{width:32px;height:32px}
+  .pl-cards h3{font-size:17px}.pl-cards p{font-size:16px}
+  .pl-dots{display:flex;justify-content:center;gap:8px}
+  .pl-dots i{width:8px;height:8px;border-radius:8px;background:#b9d3d6;transition:width .3s,background .3s}
+  .pl-dots i.on{width:26px;background:#008896}
+  .pl-cad{text-align:left}
+  .pl-cad>h2,.pl-sub{text-align:center}
+}
+@media(max-width:560px){
+  .pl-cad{margin-inline:-8px;padding:26px 18px 20px;border-radius:22px}
+  .pl-cad>h2{font-size:32px}
+  .pl .pa-fld{height:50px}
+  .pl .pa-btn{height:54px;font-size:17px}
+}
+@media(max-width:360px){.pl-cta .pl-btn{flex:1 1 auto;font-size:14.5px;padding:0 8px}.pl-cta{flex-wrap:nowrap}}
+/* ===== banner panorâmico: a foto mantém a altura inteira e o médico fica junto do texto ===== */
+@media(min-width:781px){
+  .pl-hero{background:#e9e8e7}
+  .pl-hero .pl-cena{left:0;right:min(0px,calc((100vw - 1330px)*.5))}
+  .pl-hero img{object-position:100% 50%}
+  .pl-hero .pl-in{min-height:clamp(430px,min(33vw,calc(100svh - 150px)),620px);padding-block:30px}
+  .pl-hero h1{font-size:clamp(50px,6.2vw,104px)}
+  .pl-lead{font-size:clamp(19px,2vw,32px);max-width:none}
+  .pl-text{font-size:clamp(16px,1.25vw,20px);max-width:25em}
+}
+@media(max-width:780px){
+  .pl-hero{display:block;background:#eceeef}
+  .pl-hero .pl-cena{position:absolute;inset:calc(74px + 26px + 1.88*clamp(46px,13.4vw,72px) + 40px - 66px) 0 0;height:auto;z-index:-1;-webkit-mask-image:linear-gradient(to bottom,transparent,#000 13%);mask-image:linear-gradient(to bottom,transparent,#000 13%)}
+  .pl-hero img{object-position:58% 0}
+  .pl-hero .pl-in{min-height:clamp(560px,calc(100svh - 74px),660px);justify-content:flex-start;align-items:center;text-align:center;padding-block:26px 20px}
+  .pl-hero h1{font-size:clamp(46px,13.4vw,72px);line-height:.94}
+  .pl-lead{font-size:clamp(15px,4.7vw,24px);margin-top:12px;max-width:none}
+  .pl-text{display:none}
+  .pl-cta{margin-top:auto;width:100%;max-width:520px;flex-wrap:nowrap;gap:10px}
+  .pl-cta .pl-btn{flex:1 1 0;height:52px;padding:0 10px;font-size:16px;white-space:nowrap;box-shadow:0 10px 26px -10px rgba(0,40,48,.45)}
+  .pl-btn--o{background:#fff;color:#004d54}
+}
+@media(min-width:561px) and (max-width:780px){.pl-hero .pl-in{min-height:min(122vw,920px)}}
+@media(max-width:560px){.pl-left h2{font-size:22px}}
+@media(max-width:360px){.pl-cta{gap:8px}.pl-cta .pl-btn{flex:1 1 auto;font-size:13.5px;padding:0 6px}}
+/* ===== A Fórmula Mais ===== */
+/* espaço do logo */
+.pl-logo{display:block;height:clamp(68px,6vw,92px);width:auto;margin-bottom:clamp(16px,1.6vw,24px)}
+.pl-logo--ph{aspect-ratio:2.7;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px dashed #008896;border-radius:14px;background:rgba(255,255,255,.55);color:#00606a;text-align:center;line-height:1.25}
+.pl-logo--ph span{font-weight:700;font-size:15px}.pl-logo--ph small{font-size:13px}
+/* os dois caminhos */
+.pl-cta>div{display:flex;flex-direction:column;gap:7px}
+.pl-cta p{font-weight:500;font-size:16px;color:#16282b;padding-left:4px}
+.pl-btn{gap:10px}.pl-btn svg{width:21px;height:21px;flex:none}
+@media(min-width:781px){
+  .pl-hero h1{font-size:clamp(44px,4.5vw,84px);line-height:1}
+  .pl-lead{font-size:clamp(18px,1.55vw,25px);line-height:1.4;font-weight:400;max-width:22em;margin-top:16px;color:#2c4348}
+  .pl-cta{margin-top:24px;gap:16px}.pl-btn{height:54px;padding:0 26px}
+  .pl-hero .pl-in{min-height:clamp(500px,min(35vw,calc(100svh - 130px)),660px)}
+}
+:is(.pl-cta,.pl-dlg) :is(button,a):focus-visible{outline:3px solid #35b6c2;outline-offset:3px}
+/* janelas */
+html.pl-lock{overflow:hidden}
+.pl-fundo{position:fixed;inset:0;z-index:9000;background:rgba(3,34,39,.66)}
+.pl-dlg[open]{position:fixed;inset:0;z-index:9001;overflow:auto;height:fit-content;overscroll-behavior:contain}
+.pl-dlg--cad{width:min(660px,calc(100vw - 32px))}
+.pl-dlg .pl-sub,.pl-dlg .pl-alt{color:#51686c}
+.pl-dlg em{font-family:var(--serif);font-style:italic;font-weight:500;color:var(--brand)}
+.pl-dlg select.pa-fld:invalid{color:#667f84}.pl-dlg .pa-fld.pa-invalid{border-color:#e0603f}
+.pl-dlg--cad .pl-dlg-in{padding:clamp(24px,5vw,38px)}
+.pl-dlg .pl-done{padding:28px 0 12px}
+.pa-hub{max-width:1320px}
+.pa-hub-top[hidden]{display:none}
+main.pl.is-hub[data-dc-tpl="23"]{padding-top:104px!important;background:#f4f8f8}
+.pl-fora{margin:0 0 28px;padding:16px 20px;border-radius:14px;background:#fff6e0;color:#6b4a00;font-size:16px}
+.pa-support{margin-top:32px}
+@media(max-width:860px){
+  .pl-body{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:560px){
+  .pl-dlg{width:calc(100vw - 20px)}.pl-dlg--cad .pl-dlg-in{padding:24px 18px 20px}
+  .pl-dlg .pa-fld{height:50px}.pl-dlg .pa-btn{height:54px;font-size:17px}
+}
+@media(max-width:780px){
+  .pl-logo{height:62px;margin-bottom:14px}.pl-logo--ph span{font-size:14px}.pl-logo--ph small{font-size:12px}
+  .pl-hero h1{font-size:clamp(33px,10vw,60px);line-height:1}
+  .pl-lead{font-size:clamp(15px,4.3vw,22px);font-weight:400;line-height:1.35;margin-top:10px;max-width:23em}
+  .pl-hero .pl-cena{inset:calc(224px + 20vw) 0 0}
+  .pl-hero .pl-in{min-height:min(182vw,calc(100svh - 74px + 60px),1000px);padding-bottom:14px}
+  .pl-cta{flex-direction:column;gap:12px;padding:16px;border-radius:22px;background:#fff;box-shadow:0 18px 40px -16px rgba(0,40,48,.4);text-align:left}
+  .pl-cta p{font-size:15px}
+  .pl-cta .pl-btn{width:100%;flex:none;height:52px;font-size:16.5px;box-shadow:none}
+  .pl-btn--o{background:transparent;box-shadow:inset 0 0 0 1.5px #004d54!important}
+}
+/* barra: mesmas medidas da home */
+.site-header{font-family:"AvenirAF","Segoe UI",system-ui,sans-serif;line-height:1.6}
+.brand__logo{max-width:none}
+@media(max-width:767px){
+  .brand__logo{height:30px}.navbar{padding:13px 0}.nav-toggle{padding:10px;margin:-2px -6px -2px auto}
+  .nav-cta{gap:14px}.nav-cta .chip{height:48px}
+}
+/* 1024–1200: na home o logo é espremido para caber; aqui o espaço é que cede */
+@media(min-width:1024px) and (max-width:1200px){.navbar__inner{gap:16px;padding-inline:28px}.main-nav{gap:16px}.main-nav a{font-size:14.5px}.nav-cta .chip{min-width:0;padding-inline:18px;white-space:nowrap}}
+html.pl-lock .af-fab{visibility:hidden}
+.pl-hero .pl-btn--o{background:#fff}.pl-hero .pl-btn--o:hover{background:#004d54}
+.pl-dlg h2,.pl-dlg .pl-sub{text-align:left}
+.pl-dlg .pl-done h2{text-align:center;padding-right:0}
+/* bullets: uma linha, na largura do site */
+.pl-body{display:block}
+@media(min-width:861px){
+  .pl-cards{grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(14px,1.7vw,24px);margin-top:26px}
+  .pl-cards li{padding:32px 18px 30px;justify-content:flex-start}
+}
+/* ===== movimento ===== */
+.pl-cena picture{display:contents}
+.pl-cena canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .7s linear;pointer-events:none}
+.pl-cena.viva canvas{opacity:1}
+.pl-sobe>span{display:inline-block}
+@media(prefers-reduced-motion:no-preference){
+  /* título: cada linha sobe de trás da própria base */
+  .pl-sobe{display:inline-block;overflow:hidden;padding:.12em .1em .16em .06em;margin:-.12em -.1em -.16em -.06em;vertical-align:top}
+  .pl-hero h1 em.pl-sobe{margin-top:calc(.04em - .12em)}
+  .pl-sobe>span{animation:plSobe 1s cubic-bezier(.16,1,.3,1) both .1s}
+  .pl-hero h1 em.pl-sobe>span{animation-delay:.24s}
+  @keyframes plSobe{from{transform:translateY(118%) rotate(2.5deg)}}
+  /* bullets */
+  .pl-cards .pl-bd svg{transition:transform .5s cubic-bezier(.34,1.56,.64,1)}
+  .pl-cards li:hover .pl-bd svg{transform:scale(1.18) rotate(-8deg)}
+  .pl-cards.entra li .pl-bd{animation:plGira .9s cubic-bezier(.34,1.4,.64,1) both}
+  .pl-cards.entra li .pl-bd svg{animation:plIco 6s ease-in-out infinite 1.6s}
+  @keyframes plGira{from{transform:scale(.4) rotate(-120deg)}}
+  @keyframes plIco{0%,12%,100%{transform:none}4%{transform:rotate(-12deg) scale(1.1)}8%{transform:rotate(9deg) scale(1.1)}}
+  .pl-cards.entra li:nth-child(4n+2) .pl-bd svg{animation-delay:2.1s}.pl-cards.entra li:nth-child(4n+3) .pl-bd svg{animation-delay:2.6s}.pl-cards.entra li:nth-child(4n) .pl-bd svg{animation-delay:3.1s}
+  @media(min-width:861px){
+    .pl-cards{perspective:1100px}
+    .pl-cards.espera li{transform:translateY(70px) rotateX(-28deg)}
+    .pl-cards.entra li{animation:plCarta .95s cubic-bezier(.16,1,.3,1) backwards}
+    @keyframes plCarta{from{transform:translateY(70px) rotateX(-28deg)}}
+    .pl-cards.entra li:nth-child(2),.pl-cards.entra li:nth-child(2) .pl-bd{animation-delay:.1s}
+    .pl-cards.entra li:nth-child(3),.pl-cards.entra li:nth-child(3) .pl-bd{animation-delay:.2s}
+    .pl-cards.entra li:nth-child(4),.pl-cards.entra li:nth-child(4) .pl-bd{animation-delay:.3s}
+  }
+}
+/* ===== os dois acessos: blocos sólidos, pergunta dentro do botão ===== */
+.pl-go{display:flex;align-items:center;gap:14px;height:84px;padding:0 24px 0 14px;border:0;border-radius:20px;cursor:pointer;text-align:left;color:#fff;font-family:var(--sans);font-weight:700;font-size:18px;line-height:1.2;letter-spacing:-.005em;white-space:nowrap;background:linear-gradient(135deg,#00838f,#005a62);box-shadow:0 2px 4px rgba(0,50,58,.2),0 18px 34px -12px rgba(0,80,90,.6);transition:transform .3s var(--ease),box-shadow .3s var(--ease),filter .3s}
+.pl-go--e{background:linear-gradient(135deg,#0b4850,#052a2f);box-shadow:0 2px 4px rgba(0,30,35,.25),0 18px 34px -12px rgba(3,40,46,.65)}
+.pl-go small{display:block;font-weight:500;font-size:15px;line-height:1.2;letter-spacing:0;margin-bottom:4px;color:#fff}
+.pl-go i{flex:none;display:grid;place-items:center;width:54px;height:54px;border-radius:14px;background:#fff;color:#00707b}
+.pl-go--e i{color:#063237}
+.pl-go svg{width:28px;height:28px;transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
+@media(hover:hover){.pl-go:hover{transform:translateY(-4px);filter:brightness(1.1);box-shadow:0 4px 8px rgba(0,50,58,.2),0 26px 44px -14px rgba(0,70,80,.7)}.pl-go:hover svg{transform:scale(1.14)}}
+.pl-go:active{transform:scale(.98)}
+@media(min-width:781px){.pl-cta{margin-top:28px;gap:14px;flex-wrap:nowrap}}
+@media(min-width:1600px){.pl-go{height:96px;font-size:21px;padding-right:32px}.pl-go small{font-size:17px}.pl-go i{width:62px;height:62px}}
+@media(min-width:781px) and (max-width:1240px){.pl-cta{flex-direction:column;align-items:stretch;width:max-content;gap:12px;margin-top:22px}.pl-go{height:74px}.pl-go i{width:48px;height:48px}}
+@media(max-width:780px){
+  .pl-cta{gap:10px;padding:0;background:none;box-shadow:none;border-radius:0}
+  .pl-go{width:100%;height:76px;font-size:19px}.pl-go small{font-size:15px}.pl-go i{width:52px;height:52px}
+}
+@media(max-width:780px) and (max-height:780px){html.pl-acesso .af-fab{visibility:hidden}}
+</style>
 </head>
 <body>
 
@@ -397,97 +710,40 @@ header.site-header{background:#008896}
   </header>
 
   
-  <main data-dc-tpl="23" data-screen-label="Área do Prescritor — Login" style="position: relative; overflow: hidden; background-color: rgb(255, 255, 255); background-image: radial-gradient(circle at 14% 16%, rgba(0, 136, 150, 0.07), rgba(255, 255, 255, 0) 40%), radial-gradient(circle at 86% 84%, rgba(79, 182, 192, 0.09), rgba(255, 255, 255, 0) 44%), repeating-linear-gradient(135deg, rgba(6, 50, 55, 0.03) 0px, rgba(6, 50, 55, 0.03) 1px, rgba(255, 255, 255, 0) 1px, rgba(255, 255, 255, 0) 12px); padding: clamp(56px, 9vh, 104px) clamp(20px, 5vw, 64px) clamp(64px, 9vh, 104px);">
-
-    <div data-dc-tpl="24" data-login-grid="" style="position: relative; z-index: 2; max-width: 1180px; margin: 0px auto; display: grid; grid-template-columns: 1fr 1fr; gap: clamp(48px, 6vw, 96px); align-items: center;">
-
-      
-      <div data-dc-tpl="25" data-brand-col="">
-        <div data-dc-tpl="26" data-eyebrow="" style="display: flex; align-items: center; gap: 14px; margin-bottom: 24px;">
-          <span data-dc-tpl="27" style="width: 34px; height: 1px; background: rgb(0, 136, 150); display: block;"></span>
-          <span data-dc-tpl="28" style="font-family: Avenir, sans-serif; font-weight: 900; font-size: 13px; letter-spacing: 0.26em; text-transform: uppercase; color: rgb(0, 136, 150);">Acesso exclusivo</span>
+  <main data-dc-tpl="23" data-screen-label="Área do Prescritor" class="pl">
+    <section class="pl-hero">
+      <div class="pl-cena"><picture>
+        <source media="(max-width:780px)" srcset="area-do-prescritor_assets/hero-prescritor-m.webp?v=1">
+        <img src="area-do-prescritor_assets/hero-prescritor.webp?v=1" alt="" width="2940" height="700" fetchpriority="high" decoding="async">
+      </picture></div>
+      <div class="pl-in">
+        <!-- LOGO: trocar este bloco por <img class="pl-logo" src="..." alt="A Fórmula Mais"> -->
+        <div class="pl-logo pl-logo--ph" role="img" aria-label="A Fórmula Mais"><span>Logo A Fórmula Mais</span><small>espaço reservado</small></div>
+        <h1><span class="pl-sobe"><span>Prescreva fórmulas</span></span><br><em class="pl-sobe"><span>em minutos</span></em></h1>
+        <p class="pl-lead">Com A Fórmula Mais, você encontra a fórmula, ajusta as doses e imprime a receita com o seu logo.</p>
+        <div class="pl-cta">
+          <button type="button" class="pl-go" data-open="cadastro"><i><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M256,136a8,8,0,0,1-8,8H232v16a8,8,0,0,1-16,0V144H200a8,8,0,0,1,0-16h16V112a8,8,0,0,1,16,0v16h16A8,8,0,0,1,256,136ZM144,157.68a68,68,0,1,0-71.9,0c-20.65,6.76-39.23,19.39-54.17,37.17A8,8,0,0,0,24,208H192a8,8,0,0,0,6.13-13.15C183.18,177.07,164.6,164.44,144,157.68Z"/></svg></i><span><small>Primeira vez aqui?</small>Criar meu cadastro</span></button>
+          <button type="button" class="pl-go pl-go--e" data-open="pl-login"><i><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M141.66,133.66l-40,40A8,8,0,0,1,88,168V136H24a8,8,0,0,1,0-16H88V88a8,8,0,0,1,13.66-5.66l40,40A8,8,0,0,1,141.66,133.66ZM200,32H136a8,8,0,0,0,0,16h56V208H136a8,8,0,0,0,0,16h64a8,8,0,0,0,8-8V40A8,8,0,0,0,200,32Z"/></svg></i><span><small>Já tem cadastro?</small>Entrar na minha conta</span></button>
         </div>
-        <h1 data-dc-tpl="29" style="font-family: Avenir, sans-serif; font-weight: 900; font-size: clamp(38px, 5vw, 68px); line-height: 1.02; letter-spacing: -0.02em; color: rgb(6, 50, 55); max-width: 13ch; text-transform: uppercase;">Área do <span data-dc-tpl="30" style="color: rgb(0, 136, 150);">Prescritor</span></h1>
-        <p data-dc-tpl="31" style="margin-top: 22px; max-width: 46ch; font-family: Avenir, sans-serif; font-weight: 400; font-size: clamp(15px, 1.2vw, 17px); line-height: 1.62; color: rgb(81, 104, 108);">Preparamos uma seção exclusiva para profissionais prescritores, com acesso a conteúdos científicos, formulários sugeridos e suporte técnico especializado no universo da prescrição magistral.</p>
-        <ul data-dc-tpl="32" style="margin-top: 32px; display: flex; flex-direction: column; gap: 16px; list-style: none; max-width: 42ch;">
-          <li data-dc-tpl="33" style="display: flex; align-items: center; gap: 14px; font-family: Avenir, sans-serif; font-weight: 500; font-size: 15.5px; color: rgb(22, 40, 43);">
-            <span data-dc-tpl="34" style="flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%; background: rgb(232, 247, 247); border: 1px solid rgba(0, 136, 150, 0.25); display: flex; align-items: center; justify-content: center; color: rgb(0, 136, 150);"><svg data-dc-tpl="35" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path data-dc-tpl="36" d="M20 6L9 17l-5-5"></path></svg></span>
-            Conteúdo científico exclusivo
-          </li>
-          <li data-dc-tpl="37" style="display: flex; align-items: center; gap: 14px; font-family: Avenir, sans-serif; font-weight: 500; font-size: 15.5px; color: rgb(22, 40, 43);">
-            <span data-dc-tpl="38" style="flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%; background: rgb(232, 247, 247); border: 1px solid rgba(0, 136, 150, 0.25); display: flex; align-items: center; justify-content: center; color: rgb(0, 136, 150);"><svg data-dc-tpl="39" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path data-dc-tpl="40" d="M20 6L9 17l-5-5"></path></svg></span>
-            Formulários sugeridos pela equipe técnica
-          </li>
-          <li data-dc-tpl="41" style="display: flex; align-items: center; gap: 14px; font-family: Avenir, sans-serif; font-weight: 500; font-size: 15.5px; color: rgb(22, 40, 43);">
-            <span data-dc-tpl="42" style="flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%; background: rgb(232, 247, 247); border: 1px solid rgba(0, 136, 150, 0.25); display: flex; align-items: center; justify-content: center; color: rgb(0, 136, 150);"><svg data-dc-tpl="43" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path data-dc-tpl="44" d="M20 6L9 17l-5-5"></path></svg></span>
-            Suporte técnico especializado
-          </li>
-        </ul>
-        <button type="button" id="pa-hero-signup" style="display:inline-flex;align-items:center;gap:10px;margin-top:34px;padding:15px 30px;border:0;border-radius:999px;background:rgb(0,136,150);color:#fff;font-family:Avenir,sans-serif;font-weight:900;font-size:15px;letter-spacing:.02em;cursor:pointer;box-shadow:rgba(0,136,150,.55) 0 16px 32px -16px;transition:background .25s,transform .2s">
-          Criar conta de prescritor
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
-        </button>
+      </div>
+    </section>
+
+    <section class="pl-sec"><div class="pl-in pl-body">
+      <div class="pl-left">
+      <p class="pl-eb">Conheça</p>
+      <h2>O que você encontra</h2>
+      <ul class="pl-cards">
+        <li><span class="pl-bd"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M232,216a8,8,0,0,1-8,8H32a8,8,0,0,1,0-16H181.25A72,72,0,0,0,144,80.46V136a16,16,0,0,1-16,16H80a16,16,0,0,1-16-16V32A16,16,0,0,1,80,16h48a16,16,0,0,1,16,16V64.37A88.05,88.05,0,0,1,203.94,208H224A8,8,0,0,1,232,216Zm-96-32a8,8,0,0,0,0-16H72a8,8,0,0,0,0,16Z"/></svg></span><h3>Conteúdo científico</h3><p>Artigos e materiais técnicos sobre prescrição magistral</p></li>
+        <li><span class="pl-bd"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M221.69,199.77,160,96.92V40h8a8,8,0,0,0,0-16H88a8,8,0,0,0,0,16h8V96.92L34.31,199.77A16,16,0,0,0,48,224H208a16,16,0,0,0,13.72-24.23Zm-90.08-42.91c-15.91-8.05-31.05-12.32-45.22-12.81l24.47-40.8A7.93,7.93,0,0,0,112,99.14V40h32V99.14a7.93,7.93,0,0,0,1.14,4.11L183.36,167C171.4,169.34,154.29,168.34,131.61,156.86Z"/></svg></span><h3>Fórmulas sugeridas</h3><p>Sugestões preparadas pela nossa equipe técnica</p></li>
+        <li><span class="pl-bd"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M232,128v80a40,40,0,0,1-40,40H136a8,8,0,0,1,0-16h56a24,24,0,0,0,24-24H192a24,24,0,0,1-24-24V144a24,24,0,0,1,24-24h23.65A88,88,0,0,0,66,65.54,87.29,87.29,0,0,0,40.36,120H64a24,24,0,0,1,24,24v40a24,24,0,0,1-24,24H48a24,24,0,0,1-24-24V128A104.11,104.11,0,0,1,201.89,54.66,103.41,103.41,0,0,1,232,128Z"/></svg></span><h3>Suporte técnico</h3><p>Canal direto com a equipe farmacêutica</p></li>
+        <li><span class="pl-bd"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,64V56a8,8,0,0,1,16,0v8a8,8,0,0,1-16,0Zm106.55,60.7-24.46,20.19L161.55,175a4,4,0,0,1-1.49,4.17,4.05,4.05,0,0,1-2.39.79,4,4,0,0,1-2-.55L128,163.18l-27.64,16.27A4,4,0,0,1,94.45,175l7.46-30.15L77.45,124.7a4,4,0,0,1,2.24-7.08l32.24-2.49,12.4-28.71a4,4,0,0,1,7.34,0l12.4,28.71,32.24,2.49a4,4,0,0,1,2.24,7.08ZM184,64a8,8,0,0,1-16,0V56a8,8,0,0,1,16,0Z"/></svg></span><h3>Eventos e aulas</h3><p>Convites para simpósios e masterclasses</p></li>
+      </ul>
+      <div class="pl-dots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></div>
       </div>
 
-      
-      <div data-dc-tpl="45" style="background: rgb(255, 255, 255); border: 1px solid rgb(226, 232, 233); border-radius: 24px; padding: clamp(30px, 3.2vw, 46px); box-shadow: rgba(0, 40, 48, 0.35) 0px 32px 72px -42px;">
-        <h2 data-dc-tpl="46" style="font-family: Avenir, sans-serif; font-weight: 900; font-size: clamp(24px, 2.4vw, 30px); line-height: 1.12; letter-spacing: -0.01em; color: rgb(6, 50, 55);">Entrar na sua conta</h2>
-        <p data-dc-tpl="47" style="margin-top: 10px; font-family: Avenir, sans-serif; font-weight: 400; font-size: 14.5px; line-height: 1.55; color: rgb(81, 104, 108);">Use suas credenciais de prescritor cadastrado.</p>
+    </div></section>
 
-        <form data-dc-tpl="48" data-login-form="" style="margin-top: 30px; display: flex; flex-direction: column; gap: 22px;">
-          <div data-dc-tpl="49" style="display: flex; flex-direction: column; gap: 9px;">
-            <label data-dc-tpl="50" for="presc-email" style="font-family: Avenir, sans-serif; font-weight: 500; font-size: 13.5px; letter-spacing: 0.02em; color: rgb(22, 40, 43); padding-left: 6px;">E-mail</label>
-            <input data-dc-tpl="51" type="email" id="presc-email" placeholder="nome@clinica.com.br" class="scp3" style="width: 100%; background: rgb(245, 248, 248); border: 1.5px solid rgb(226, 232, 233); border-radius: 999px; padding: 14px 22px; font-family: Avenir, sans-serif; font-size: 15px; color: rgb(6, 50, 55); outline: none; transition: border-color 0.25s, box-shadow 0.25s;">
-          </div>
-
-          <div data-dc-tpl="52" style="display: flex; flex-direction: column; gap: 9px;">
-            <label data-dc-tpl="53" for="presc-pass" style="font-family: Avenir, sans-serif; font-weight: 500; font-size: 13.5px; letter-spacing: 0.02em; color: rgb(22, 40, 43); padding-left: 6px;">Senha</label>
-            <div data-dc-tpl="54" style="position: relative; display: flex; align-items: center;">
-              <input data-dc-tpl="55" data-pw="" type="password" id="presc-pass" placeholder="••••••••" class="scp3" style="width: 100%; background: rgb(245, 248, 248); border: 1.5px solid rgb(226, 232, 233); border-radius: 999px; padding: 14px 50px 14px 22px; font-family: Avenir, sans-serif; font-size: 15px; color: rgb(6, 50, 55); outline: none; transition: border-color 0.25s, box-shadow 0.25s;">
-              <button data-dc-tpl="56" data-pw-toggle="" type="button" aria-label="Mostrar senha" class="scp4" style="position: absolute; right: 16px; top: 50%; transform: translateY(-50%); background: none; border: 0px; padding: 4px; color: rgb(126, 146, 150); cursor: pointer; display: flex; transition: color 0.25s;">
-                <svg data-dc-tpl="57" data-eye-open="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><path data-dc-tpl="58" d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"></path><circle data-dc-tpl="59" cx="12" cy="12" r="3"></circle></svg>
-                <svg data-dc-tpl="60" data-eye-off="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" width="20" height="20" style="display: none;"><path data-dc-tpl="61" d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-10-8-10-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 10 8 10 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line data-dc-tpl="62" x1="2" y1="2" x2="22" y2="22"></line></svg>
-              </button>
-            </div>
-          </div>
-
-          <div data-dc-tpl="63" style="display: flex; justify-content: flex-end; margin-top: -6px;">
-            <a data-dc-tpl="64" href="#" class="scp4" style="font-family: Avenir, sans-serif; font-weight: 500; font-size: 13px; color: rgb(81, 104, 108); text-decoration: underline; text-underline-offset: 4px; transition: color 0.25s;">Esqueceu sua senha?</a>
-          </div>
-
-          <button data-dc-tpl="65" type="submit" class="scp5" style="width: 100%; height: 54px; border: 0px; border-radius: 999px; background: rgb(0, 136, 150); color: rgb(255, 255, 255); font-family: Avenir, sans-serif; font-weight: 900; font-size: 15px; letter-spacing: 0.02em; cursor: pointer; transition: background 0.25s, transform 0.2s; box-shadow: rgba(0, 136, 150, 0.6) 0px 16px 32px -16px;">Acessar conta</button>
-
-          <p data-dc-tpl="66" data-login-feedback="" style="display: none; align-items: center; justify-content: center; gap: 8px; font-family: Avenir, sans-serif; font-weight: 700; font-size: 13px; color: rgb(0, 136, 150); text-align: center;"></p>
-        </form>
-
-        <div data-dc-tpl="67" style="margin: 26px 0px 0px; height: 1px; background: rgb(226, 232, 233);"></div>
-        <p data-dc-tpl="68" style="margin-top: 22px; text-align: center; font-family: Avenir, sans-serif; font-weight: 400; font-size: 14px; color: rgb(81, 104, 108);">Não é cadastrado?
-          <a data-dc-tpl="69" href="#" class="scp6" style="font-weight: 900; color: rgb(0, 136, 150); text-decoration: underline; text-underline-offset: 4px; margin-left: 4px; transition: color 0.25s;">Criar conta</a>
-        </p>
-      </div>
-
-    </div>
   </main>
-
-  
-  <section data-dc-tpl="70" data-screen-label="Área do Prescritor — Newsletter" style="position: relative; overflow: hidden; background: linear-gradient(125deg, rgb(6, 50, 55), rgb(6, 50, 55) 45%, rgb(10, 107, 117)); color: rgb(255, 255, 255); padding: clamp(40px, 5vw, 72px) 0px;">
-    <div data-dc-tpl="73" data-news-inner="" style="position: relative; z-index: 1; max-width: 1240px; margin: 0px auto; padding: 0px clamp(20px, 5vw, 64px); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: clamp(28px, 3.2vw, 48px);">
-      <div data-dc-tpl="74" style="flex: 1 1 360px; max-width: 520px;">
-        <p data-dc-tpl="75" style="font-family: Avenir, sans-serif; font-size: clamp(22px, 4vw, 29px); font-weight: 400; color: rgb(255, 255, 255); letter-spacing: 0.01em; text-transform: uppercase;">RECEBA O MELHOR DA</p>
-        <h2 data-dc-tpl="76" style="font-family: Avenir, sans-serif; font-size: clamp(64px, 11vw, 104px); font-weight: 900; line-height: 0.9; color: rgb(255, 255, 255); letter-spacing: -0.02em; margin-top: 6px;">SAÚDE</h2>
-        <p data-dc-tpl="77" style="font-family: Avenir, sans-serif; font-size: clamp(17px, 2.6vw, 24px); line-height: 1.4; margin-top: 18px; color: rgba(255, 255, 255, 0.95); max-width: 420px;">Conteúdos exclusivos, lançamentos e <strong data-dc-tpl="78" style="color: rgb(79, 182, 192);">promoções</strong> que fazem a diferença na sua rotina de bem-estar.</p>
-      </div>
-      <div data-dc-tpl="79" style="flex: 0 1 460px; background: rgb(255, 255, 255); border-radius: 24px; padding: clamp(26px, 4vw, 42px); box-shadow: rgba(0, 18, 26, 0.42) 0px 32px 72px; color: rgb(22, 40, 43);">
-        <h3 data-dc-tpl="80" style="font-family: Avenir, sans-serif; font-size: clamp(22px, 3.4vw, 29px); font-weight: 900; color: rgb(10, 63, 69); line-height: 1.15;">Inscreva-se na nossa newsletter</h3>
-        <p data-dc-tpl="81" style="font-family: Avenir, sans-serif; font-size: 17px; color: rgb(81, 104, 108); margin-top: 8px;">E fique por dentro de tudo em primeira mão.</p>
-        <form data-dc-tpl="82" data-news-form="" style="display: flex; flex-direction: column; gap: 12px; margin-top: 22px; max-width: 440px;">
-          <input data-dc-tpl="83" type="email" placeholder="Seu melhor e-mail" aria-label="Seu melhor e-mail" class="scp3" style="padding: 16px 22px; border-radius: 999px; border: 1.5px solid rgb(226, 232, 233); font-family: Avenir, sans-serif; font-size: 16px; color: rgb(6, 50, 55); background: rgb(255, 255, 255); outline: none; transition: box-shadow 0.25s, border-color 0.25s;">
-          <button data-dc-tpl="84" type="submit" class="scp7" style="border: 0px; border-radius: 999px; background: rgb(0, 136, 150); color: rgb(6, 50, 55); font-family: Avenir, sans-serif; font-weight: 900; font-size: 16px; letter-spacing: 0.01em; padding: 16px 30px; cursor: pointer; transition: background 0.25s, color 0.25s;">Quero receber</button>
-        </form>
-        <p data-dc-tpl="85" style="font-family: Avenir, sans-serif; font-size: 14px; color: rgb(81, 104, 108); margin-top: 14px;">🔒 Seus dados estão seguros. Não enviamos spam.</p>
-      </div>
-    </div>
-  </section>
 
   
   <footer data-dc-tpl="86" data-screen-label="Footer" style="background: rgb(232, 234, 234); color: rgb(17, 17, 17);">
@@ -533,6 +789,57 @@ header.site-header{background:#008896}
 
 
 
+<div class="pl-fundo" id="pl-fundo" hidden></div>
+<dialog class="pl-dlg" id="pl-login" aria-labelledby="pl-login-t" aria-modal="true">
+  <div class="pl-dlg-in">
+    <button type="button" class="pl-x" data-close aria-label="Fechar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2 id="pl-login-t">Entre na sua <em>conta</em></h2>
+    <p class="pl-sub">Use o e-mail e a senha do seu cadastro.</p>
+    <form data-login-form novalidate>
+      <div><label class="pa-label" for="presc-email">E-mail</label><input class="pa-fld" id="presc-email" type="email" autocomplete="username" placeholder="nome@clinica.com.br" autofocus></div>
+      <div><label class="pa-label" for="presc-pass">Senha</label>
+        <div class="pl-pw"><input class="pa-fld" id="presc-pass" type="password" autocomplete="current-password" placeholder="••••••••">
+        <button type="button" class="pl-eye" aria-label="Mostrar senha"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" width="22" height="22"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/><path class="r" d="M4 4l16 16" style="display:none"/></svg></button></div>
+      </div>
+      <button type="button" class="pa-link pl-forgot">Esqueceu sua senha?</button>
+      <p class="pa-msg" data-login-feedback role="status"></p>
+      <button class="pa-btn" type="submit">Entrar</button>
+    </form>
+    <p class="pl-alt">Ainda não tem cadastro? <button type="button" class="pa-link" data-open="cadastro">Criar meu cadastro</button></p>
+  </div>
+</dialog>
+<dialog class="pl-dlg pl-dlg--cad" id="cadastro" aria-labelledby="pl-cad-t" aria-modal="true">
+  <div class="pl-dlg-in">
+    <button type="button" class="pl-x" data-close aria-label="Fechar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div id="pl-cad">
+    <h2 id="pl-cad-t">Crie seu <em>cadastro</em></h2>
+    <p class="pl-sub">Validamos seus dados profissionais e enviamos o acesso por <span class="pl-nb">e-mail</span>.</p>
+        <form id="pa-signup" novalidate>
+          <div><label class="pa-label" for="pa-nome">Nome completo *</label><input class="pa-fld" id="pa-nome" type="text" autofocus autocomplete="name" placeholder="Seu nome"></div>
+          <div class="pa-row">
+            <div><label class="pa-label" for="pa-email">E-mail *</label><input class="pa-fld" id="pa-email" type="email" autocomplete="email" placeholder="nome@clinica.com.br"></div>
+            <div><label class="pa-label" for="pa-tel">Telefone / WhatsApp *</label><input class="pa-fld" id="pa-tel" type="tel" autocomplete="tel" placeholder="(11) 99999-9999"></div>
+          </div>
+          <div class="pa-row">
+            <div><label class="pa-label" for="pa-conselho">Conselho *</label><select class="pa-fld" id="pa-conselho" required><option value="" disabled selected>Selecione</option><option>CRM</option><option>CRO</option><option>CRF</option><option>CRN</option><option>CRMV</option><option>CREFITO</option><option>Outro</option></select></div>
+            <div><label class="pa-label" for="pa-cnum">Nº do registro *</label><input class="pa-fld" id="pa-cnum" type="text" placeholder="000000"></div>
+            <div class="pl-uf"><label class="pa-label" for="pa-uf">UF *</label><select class="pa-fld" id="pa-uf" required><option value="" disabled selected>UF</option><option>AC</option><option>AL</option><option>AM</option><option>AP</option><option>BA</option><option>CE</option><option>DF</option><option>ES</option><option>GO</option><option>MA</option><option>MG</option><option>MS</option><option>MT</option><option>PA</option><option>PB</option><option>PE</option><option>PI</option><option>PR</option><option>RJ</option><option>RN</option><option>RO</option><option>RR</option><option>RS</option><option>SC</option><option>SE</option><option>SP</option><option>TO</option></select></div>
+          </div>
+          <div class="pa-row">
+            <div><label class="pa-label" for="pa-esp">Especialidade *</label><select class="pa-fld" id="pa-esp" required><option value="" disabled selected>Selecione</option><option>Dermatologia</option><option>Endocrinologia</option><option>Ginecologia e Obstetrícia</option><option>Clínica Médica</option><option>Nutrologia</option><option>Nutrição</option><option>Ortopedia</option><option>Pediatria</option><option>Psiquiatria</option><option>Urologia</option><option>Odontologia</option><option>Medicina Veterinária</option><option>Fisioterapia</option><option>Farmácia Clínica</option><option>Outra</option></select></div>
+            <div class="pl-cep"><label class="pa-label" for="pa-cep">CEP do consultório *</label><input class="pa-fld" id="pa-cep" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="9" placeholder="00000-000"></div>
+            <div><label class="pa-label" for="pa-cidade">Cidade *</label><input class="pa-fld" id="pa-cidade" type="text" autocomplete="address-level2" placeholder="Sua cidade"></div>
+          </div>
+          <input type="text" name="website" id="pa-web" tabindex="-1" autocomplete="off" style="position:absolute;left:-5000px" aria-hidden="true">
+          <label class="pl-ok"><input type="checkbox" id="pa-aceite"><span>Concordo com a <a href="/lgpd" target="_blank" rel="noopener">Política de Privacidade</a> e com o uso dos meus dados para validação profissional.</span></label>
+          <div id="pa-captcha"></div>
+          <p class="pa-msg" id="pa-msg" role="status"></p>
+          <button class="pa-btn" type="submit">Enviar cadastro</button>
+        </form>
+    <p class="pl-alt">Já tem cadastro? <button type="button" class="pa-link" data-open="pl-login">Entrar</button></p>
+    </div>
+  </div>
+</dialog>
 <script id="unpack-rehydrate">(function(){var items=document.querySelectorAll("[data-faq-item]");items.forEach(function(it){var q=it.querySelector("[data-faq-q]"); if(!q)return; q.style.cursor="pointer";q.addEventListener("click",function(){var open=it.hasAttribute("data-open");document.querySelectorAll("[data-faq-item][data-open]").forEach(function(o){o.removeAttribute("data-open");});if(!open)it.setAttribute("data-open","");});});var dots=document.querySelectorAll("[data-dif-dot]");var groups=document.querySelectorAll("[data-dif-group]");var ranges=["01 \u2013 03","04 \u2013 06","07 \u2013 09"];function act(i){groups.forEach(function(g){ if(g.getAttribute("data-dif-group")===String(i)){g.setAttribute("data-active","");}else{g.removeAttribute("data-active");} });dots.forEach(function(d){ if(d.getAttribute("data-dif-dot")===String(i)){d.setAttribute("data-active","");}else{d.removeAttribute("data-active");} });document.querySelectorAll("[data-dif-range]").forEach(function(r){ if(ranges[i])r.textContent=ranges[i]; });}dots.forEach(function(d){ d.style.cursor="pointer"; d.addEventListener("click",function(){ act(parseInt(d.getAttribute("data-dif-dot"),10)); }); });})();</script><script id="header-nav-js">(function(){
   /* Mobile nav toggle + header bg on scroll — idêntico ao index_assets/a28.js da home */
   var toggle=document.getElementById("navToggle");
@@ -640,7 +947,6 @@ a[data-dc-tpl="64"],a[data-dc-tpl="69"],.pa-link{display:inline-block;padding:8p
 .pa-support strong{font-size:19px;display:block;margin-bottom:4px;font-weight:900}
 .pa-support a{display:inline-block;background:#fff;color:#063237;font-family:Avenir,sans-serif;font-weight:900;font-size:14px;padding:13px 26px;border-radius:999px;text-decoration:none}
 </style>
-<link rel="stylesheet" href="/area-do-prescritor_assets/sistema.css?v=18">
 <!-- 23/11/2026: sistema do prescritor saiu do site; vive no Portal do prescritor (repo próprio) -->
 <script src="/admin/vendor/firebase-app-compat.js"></script>
 <script src="/admin/vendor/firebase-auth-compat.js"></script>
@@ -650,14 +956,13 @@ firebase.initializeApp({apiKey:"AIzaSyAeag91E__CL4f-4pRnKgezvwEasEUnUOY",authDom
 var auth=firebase.auth(), db=firebase.firestore();
 var esc=function(s){return (s==null?"":String(s)).replace(/[&<>"]/g,function(c){return({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c];});};
 var mainEl=document.querySelector('main[data-dc-tpl="23"]');
-var card=document.querySelector('[data-dc-tpl="45"]');
-var loginHTML=card?card.innerHTML:"";
 var mainHTML=mainEl?mainEl.innerHTML:"";
-var CONSELHOS=["CRM","CRO","CRF","CRN","CRMV","CREFITO","Outro"];
-var ESPECIALIDADES=["Dermatologia","Endocrinologia","Ginecologia e Obstetrícia","Clínica Médica","Nutrologia","Nutrição","Ortopedia","Pediatria","Psiquiatria","Urologia","Odontologia","Medicina Veterinária","Fisioterapia","Farmácia Clínica","Outra"];
-var UFS=["AC","AL","AM","AP","BA","CE","DF","ES","GO","MA","MG","MS","MT","PA","PB","PE","PI","PR","RJ","RN","RO","RR","RS","SC","SE","SP","TO"];
-var siteKey=null, captchaId=null;
-db.collection("settings").doc("global").get().then(function(d){ siteKey=(d.data()||{}).recaptchaSiteKey||null; }).catch(function(){});
+var card=document.getElementById("pl-cad");
+var dlg=document.getElementById("pl-login");
+var siteKey=null, captchaId=null, cadTocado=false;
+var pediu=false;
+function pedeChave(){ if(pediu)return; pediu=true;
+db.collection("settings").doc("global").get().then(function(d){ siteKey=(d.data()||{}).recaptchaSiteKey||null; if(cadTocado)mountCaptcha(); }).catch(function(){pediu=false;}); }
 
 function msg(el,type,text){ el.className="pa-msg on "+type; el.textContent=text; }
 function authErr(code){
@@ -667,70 +972,65 @@ function authErr(code){
   return "Não foi possível entrar. Tente novamente.";
 }
 
-/* ---------- LOGIN ---------- */
-function wireLogin(){
-  var f=card.querySelector("[data-login-form]"); if(!f||f.__paWired) return; f.__paWired=true;
-  var fb=f.querySelector("[data-login-feedback]");
-  if(fb){fb.classList.add("pa-msg");fb.style.display="";}
-  var pt=card.querySelector("[data-pw-toggle]"),pw=card.querySelector("[data-pw]");
-  /* olhinho da senha: ligado uma vez só no script de cima (2 handlers se anulavam) */
+/* ---------- JANELAS (cadastro e login) ----------
+   show() e não showModal(): o desafio do reCAPTCHA abre no <body> e ficaria inacessível atrás de um modal nativo. */
+var fundo=document.getElementById("pl-fundo"), aberta=null, voltaFoco=null;
+function trava(v){ document.querySelectorAll("#header,main,footer,.af-fab").forEach(function(e){ e.inert=v; }); fundo.hidden=!v; document.documentElement.classList.toggle("pl-lock",v); }
+function abre(id){
+  if(id==="cadastro")pedeChave();
+  var d=document.getElementById(id); if(!d||aberta===d)return;
+  document.body.classList.remove("nav-open");
+  if(aberta)aberta.close(); else voltaFoco=document.activeElement;
+  aberta=d; trava(true); d.show(); d.scrollTop=0;
+}
+function fecha(){ if(!aberta)return; aberta.close(); aberta=null; trava(false); if(voltaFoco&&voltaFoco.isConnected)voltaFoco.focus({preventScroll:true}); voltaFoco=null; if(/^#(entrar|cadastro)$/.test(location.hash))history.replaceState(null,"",location.pathname+location.search); }
+document.addEventListener("click",function(e){
+  var a=e.target.closest("[data-open]");
+  if(a)abre(a.dataset.open); else if(e.target===fundo||e.target.closest("[data-close]"))fecha();
+});
+document.addEventListener("keydown",function(e){ if(e.key==="Escape")fecha(); });
+(function(){
+  document.querySelectorAll("[data-login-form]").forEach(wireLogin);
+})();
+function wireLogin(f){
+  if(f.__ok)return; f.__ok=true;
+  var fb=f.querySelector("[data-login-feedback]"), em=f.querySelector("[type=email]"), ps=f.querySelector("[type=password]"), olho=f.querySelector(".pl-eye");
+  olho.addEventListener("click",function(){var ver=ps.type==="password";ps.type=ver?"text":"password";olho.setAttribute("aria-label",ver?"Ocultar senha":"Mostrar senha");olho.querySelector(".r").style.display=ver?"":"none";});
   f.addEventListener("submit",function(e){
     e.preventDefault();
-    var em=(card.querySelector("#presc-email")||{}).value||"", ps=(card.querySelector("#presc-pass")||{}).value||"";
-    if(!em||!ps){msg(fb,"err","Preencha e-mail e senha.");return;}
+    if(!em.value.trim()||!ps.value){msg(fb,"err","Preencha e-mail e senha.");return;}
     msg(fb,"ok","Entrando…");
-    auth.signInWithEmailAndPassword(em.trim(),ps).catch(function(err){msg(fb,"err",authErr(err.code));});
+    auth.signInWithEmailAndPassword(em.value.trim(),ps.value).catch(function(err){msg(fb,"err",authErr(err.code));});
   });
-  var forgot=card.querySelector('[data-dc-tpl="64"]');
-  if(forgot){forgot.addEventListener("click",function(e){
-    e.preventDefault();
-    var em=((card.querySelector("#presc-email")||{}).value||"").trim();
-    if(!em){msg(fb,"err","Digite seu e-mail no campo acima e clique de novo.");return;}
-    auth.sendPasswordResetEmail(em).then(function(){msg(fb,"ok","Enviamos um link de redefinição para "+em+".");})
-      .catch(function(){msg(fb,"err","Não foi possível enviar. Confira o e-mail digitado.");});
-  });}
-  var signup=card.querySelector('[data-dc-tpl="69"]');
-  if(signup){signup.addEventListener("click",function(e){e.preventDefault();renderCadastro();});}
+  f.querySelector(".pl-forgot").addEventListener("click",function(){
+    var v=em.value.trim();
+    if(!v){msg(fb,"err","Digite seu e-mail no campo acima e clique de novo.");em.focus();return;}
+    /* mesma resposta com ou sem cadastro: não revela quem tem conta */
+    function neutra(){msg(fb,"ok","Se "+v+" tiver cadastro aprovado, o link de redefinição chega em instantes. Confira também o spam.");}
+    auth.sendPasswordResetEmail(v).then(function(){neutra();})
+      .catch(function(e){if(e&&e.code==="auth/user-not-found")return neutra();msg(fb,"err",e&&e.code==="auth/too-many-requests"?"Muitas tentativas. Espere alguns minutos.":"Não foi possível enviar. Confira o e-mail digitado.");});
+  });
 }
 
 /* ---------- CADASTRO ---------- */
-function opts(arr,ph){return '<option value="" disabled selected>'+ph+'</option>'+arr.map(function(o){return '<option value="'+o+'">'+o+'</option>';}).join("");}
-function renderCadastro(){
-  card.innerHTML=
-  '<h2 style="font-family:Avenir,sans-serif;font-weight:900;font-size:clamp(23px,2.3vw,28px);line-height:1.12;color:#063237;margin:0">Criar cadastro de prescritor</h2>'+
-  '<p style="margin:10px 0 0;font-family:Avenir,sans-serif;font-size:14.5px;line-height:1.55;color:#51686c">Preencha seus dados profissionais. Nossa equipe valida o cadastro e você recebe o acesso por e-mail.</p>'+
-  '<form id="pa-signup" style="margin-top:26px;display:flex;flex-direction:column;gap:18px" novalidate>'+
-    '<div><label class="pa-label" for="pa-nome">Nome completo *</label><input class="pa-fld" id="pa-nome" type="text" autocomplete="name" placeholder="Seu nome"></div>'+
-    '<div class="pa-row">'+
-      '<div><label class="pa-label" for="pa-email">E-mail *</label><input class="pa-fld" id="pa-email" type="email" autocomplete="email" placeholder="nome@clinica.com.br"></div>'+
-      '<div><label class="pa-label" for="pa-tel">Telefone / WhatsApp *</label><input class="pa-fld" id="pa-tel" type="tel" autocomplete="tel" placeholder="(11) 99999-9999"></div>'+
-    '</div>'+
-    '<div class="pa-row">'+
-      '<div><label class="pa-label" for="pa-conselho">Conselho *</label><select class="pa-fld" id="pa-conselho">'+opts(CONSELHOS,"Selecione")+'</select></div>'+
-      '<div><label class="pa-label" for="pa-cnum">Nº do registro *</label><input class="pa-fld" id="pa-cnum" type="text" placeholder="000000"></div>'+
-      '<div style="flex:0 0 108px"><label class="pa-label" for="pa-uf">UF *</label><select class="pa-fld" id="pa-uf">'+opts(UFS,"UF")+'</select></div>'+
-    '</div>'+
-    '<div class="pa-row">'+
-      '<div><label class="pa-label" for="pa-esp">Especialidade *</label><select class="pa-fld" id="pa-esp">'+opts(ESPECIALIDADES,"Selecione")+'</select></div>'+
-      '<div><label class="pa-label" for="pa-cidade">Cidade *</label><input class="pa-fld" id="pa-cidade" type="text" autocomplete="address-level2" placeholder="Sua cidade"></div>'+
-    '</div>'+
-    '<input type="text" name="website" id="pa-web" tabindex="-1" autocomplete="off" style="position:absolute;left:-5000px" aria-hidden="true">'+
-    '<div id="pa-captcha"></div>'+
-    '<p class="pa-consent">Ao enviar, você concorda com o tratamento dos seus dados para fins de validação profissional, conforme a <a href="/lgpd" target="_blank" rel="noopener">LGPD</a>.</p>'+
-    '<p class="pa-msg" id="pa-msg"></p>'+
-    '<button class="pa-btn" type="submit">Enviar cadastro</button>'+
-  '</form>'+
-  '<p style="margin:20px 0 0;text-align:center;font-family:Avenir,sans-serif;font-size:14px;color:#51686c">Já tem acesso? <button class="pa-link" id="pa-back">Entrar</button></p>';
-  card.querySelector("#pa-back").addEventListener("click",function(){card.innerHTML=loginHTML;wireLogin();});
-  mountCaptcha();
-  card.querySelector("#pa-signup").addEventListener("submit",submitCadastro);
-  card.querySelector("#pa-signup").addEventListener("input",function(e){if(e.target&&e.target.classList)e.target.classList.remove("pa-invalid");},true);
-  card.querySelector("#pa-signup").addEventListener("change",function(e){if(e.target&&e.target.classList)e.target.classList.remove("pa-invalid");},true);
+function wireCadastro(){
+  var f=card&&card.querySelector("#pa-signup"); if(!f)return;
+  f.addEventListener("submit",submitCadastro);
+  /* CEP preenche a cidade (ViaCEP; só o CEP sai do navegador) */
+  var cep=f.querySelector("#pa-cep");
+  cep.addEventListener("input",function(){
+    var d=cep.value.replace(/\D/g,"").slice(0,8); cep.value=d.length>5?d.slice(0,5)+"-"+d.slice(5):d; if(d.length!==8)return;
+    fetch("https://viacep.com.br/ws/"+d+"/json/").then(function(r){return r.json();}).then(function(j){ if(j&&!j.erro&&j.localidade){var c=f.querySelector("#pa-cidade");c.value=j.localidade;c.classList.remove("pa-invalid");} }).catch(function(){});
+  });
+  function limpa(e){if(e.target&&e.target.classList)e.target.classList.remove("pa-invalid");}
+  f.addEventListener("input",limpa,true); f.addEventListener("change",limpa,true);
+  /* captcha só carrega quando a pessoa começa a preencher */
+  f.addEventListener("focusin",function(e){if(e.target.type==="submit")return;cadTocado=true;mountCaptcha();});
 }
 function mountCaptcha(){
-  if(!siteKey) return;
+  if(!siteKey||captchaId!==null) return;
   var box=card.querySelector("#pa-captcha"); if(!box) return;
-  function render(){ captchaId=grecaptcha.render(box,{sitekey:siteKey}); }
+  function render(){ if(captchaId===null)captchaId=grecaptcha.render(box,{sitekey:siteKey}); }
   if(window.grecaptcha&&grecaptcha.render){render();return;}
   window.__paCaptchaReady=render;
   if(!document.getElementById("pa-recaptcha-js")){
@@ -746,29 +1046,27 @@ function submitCadastro(e){
   var data={
     nome:g("#pa-nome").trim(), email:g("#pa-email").trim(), telefone:g("#pa-tel").trim(),
     conselho:g("#pa-conselho"), conselhoNumero:g("#pa-cnum").trim(), uf:g("#pa-uf"),
-    especialidade:g("#pa-esp"), cidade:g("#pa-cidade").trim(), website:g("#pa-web"),
-    captcha:(siteKey&&window.grecaptcha)?grecaptcha.getResponse(captchaId):""
+    especialidade:g("#pa-esp"), cidade:g("#pa-cidade").trim(), cep:g("#pa-cep").replace(/\D/g,""), aceite:card.querySelector("#pa-aceite").checked, website:g("#pa-web"),
+    captcha:(siteKey&&captchaId!==null)?grecaptcha.getResponse(captchaId):""
   };
   var okEmail=/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(data.email);
   var okTel=data.telefone.replace(/\D/g,"").length>=10;
-  var checks=[["#pa-nome",!!data.nome],["#pa-email",!!data.email&&okEmail],["#pa-tel",!!data.telefone&&okTel],["#pa-conselho",!!data.conselho],["#pa-cnum",!!data.conselhoNumero],["#pa-uf",!!data.uf],["#pa-esp",!!data.especialidade],["#pa-cidade",!!data.cidade]];
+  var checks=[["#pa-nome",!!data.nome],["#pa-email",!!data.email&&okEmail],["#pa-tel",!!data.telefone&&okTel],["#pa-conselho",!!data.conselho],["#pa-cnum",!!data.conselhoNumero],["#pa-uf",!!data.uf],["#pa-esp",!!data.especialidade],["#pa-cep",data.cep.length===8],["#pa-cidade",!!data.cidade],["#pa-aceite",card.querySelector("#pa-aceite").checked]];
   var firstBad=null;
   checks.forEach(function(c){var el=card.querySelector(c[0]);if(el){el.classList.toggle("pa-invalid",!c[1]);if(!c[1]&&!firstBad)firstBad=el;}});
   if(firstBad){
-    var txt=(!!data.email&&!okEmail)?"Confira o e-mail digitado.":(!!data.telefone&&!okTel)?"Confira o telefone (DDD + número).":"Preencha os campos destacados.";
+    var txt=(!!data.email&&!okEmail)?"Confira o e-mail digitado.":(!!data.telefone&&!okTel)?"Confira o telefone (DDD + número).":firstBad.id==="pa-aceite"?"Marque a concordância com a Política de Privacidade.":"Preencha os campos destacados.";
     msg(m,"err",txt); try{firstBad.focus();}catch(_){} return;
   }
-  if(siteKey&&!data.captcha){msg(m,"err","Confirme que você não é um robô.");return;}
+  if(siteKey&&!data.captcha){mountCaptcha();msg(m,"err","Confirme que você não é um robô.");return;}
   btn.disabled=true; msg(m,"ok","Enviando…");
   fetch("/api/prescritor-cadastro",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)})
   .then(function(r){return r.json().then(function(j){return{s:r.status,j:j};});})
   .then(function(x){
     if(x.j.ok){
       if(window.gtag)gtag('event','sign_up',{method:'prescritor'});
-      card.innerHTML='<div style="text-align:center;padding:26px 6px">'+
-      '<div style="width:64px;height:64px;border-radius:50%;background:#e8f7f7;border:1px solid rgba(0,136,150,.3);display:flex;align-items:center;justify-content:center;margin:0 auto 20px"><svg viewBox="0 0 24 24" fill="none" stroke="#008896" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" width="28" height="28"><path d="M20 6L9 17l-5-5"/></svg></div>'+
-      '<h2 style="font-family:Avenir,sans-serif;font-weight:900;font-size:24px;color:#063237;margin:0">Cadastro enviado!</h2>'+
-      '<p style="font-family:Avenir,sans-serif;font-size:15px;line-height:1.6;color:#51686c;margin:12px 0 0">Nossa equipe vai validar seus dados profissionais. Assim que o cadastro for aprovado, você recebe um e-mail com o link para criar sua senha de acesso.</p></div>';
+      card.innerHTML='<div class="pl-done"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm45.66,85.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z"/></svg><h2>Cadastro enviado!</h2><p>Nossa equipe vai validar seus dados profissionais. Assim que o cadastro for aprovado, você recebe um e-mail com o link para criar sua senha de acesso.</p></div>';
+      document.getElementById("cadastro").scrollTop=0;
       return;
     }
     btn.disabled=false;
@@ -777,7 +1075,7 @@ function submitCadastro(e){
     else if(x.j.error==="captcha") msg(m,"err","Confirme o captcha e tente de novo.");
     else if(x.j.error==="rate") msg(m,"err","Muitas tentativas. Aguarde alguns minutos.");
     else msg(m,"err","Confira os campos e tente novamente.");
-    if(siteKey&&window.grecaptcha)grecaptcha.reset(captchaId);
+    if(siteKey&&captchaId!==null)grecaptcha.reset(captchaId);
   })
   .catch(function(){btn.disabled=false;msg(m,"err","Falha de conexão. Tente novamente.");});
 }
@@ -785,15 +1083,29 @@ function submitCadastro(e){
 /* ---------- ÁREA LOGADA ---------- */
 function renderHub(user,access){
   var first=(access.nome||user.email).split(" ")[0];
+  fecha(); mainEl.classList.add("is-hub"); document.documentElement.classList.add("pl-app"); window.scrollTo({top:0,behavior:"instant"});
   mainEl.innerHTML='<div class="pa-hub">'+
-    '<div class="pa-hub-top"><h1>Olá, <span>'+esc(first)+'</span></h1><button class="pa-out" id="pa-sair">Sair</button></div>'+
-    '<div id="pa-content"><p class="pa-empty">Carregando conteúdo…</p></div>'+
+    '<div class="pa-hub-top" hidden><h1>Olá, <span>'+esc(first)+'</span></h1><button class="pa-out" id="pa-sair">Sair</button></div>'+
+    '<div id="afp-root"></div>'+
+    '<div id="pa-content"></div>'+
     '<div class="pa-support"><div><strong>Suporte técnico especializado</strong><p>Dúvidas de prescrição magistral? Nossa equipe técnica responde.</p></div><a href="mailto:sac@aformulabr.com.br">Falar com a equipe →</a></div>'+
   '</div>';
-  mainEl.querySelector("#pa-sair").addEventListener("click",function(){auth.signOut().then(function(){location.reload();});});
-  /* Sistema do prescritor (piloto): isolado — se faltar o script ou der erro, a área segue como antes. */
-  try{ if(window.AFPresc){var afpRoot=document.createElement("div");afpRoot.id="afp-root";mainEl.querySelector("#pa-content").before(afpRoot);
-    AFPresc.mount(afpRoot,function(){return user.getIdToken();},access);} }catch(e){ var r=document.getElementById("afp-root"); if(r)r.remove(); }
+  mainEl.querySelector("#pa-sair").addEventListener("click",function(){
+    saindo=true; limpaNavegador();
+    auth.signOut().then(function(){location.href=location.pathname;});
+  });
+  /* A Fórmula Mais: só carrega depois do login; se falhar, a área segue com o conteúdo de sempre */
+  var ligado=true;
+  function semFerramenta(){ ligado=false; document.documentElement.classList.remove("pl-app"); var r=document.getElementById("afp-root"); if(r)r.remove(); mainEl.querySelector(".pa-hub-top").hidden=false; if(!mainEl.querySelector(".pl-fora"))mainEl.querySelector(".pa-hub-top").insertAdjacentHTML("afterend",'<p class="pl-fora">Não foi possível abrir o A Fórmula Mais agora. <button type="button" class="pa-link" onclick="location.reload()">Tentar de novo</button></p>'); if(!mainEl.querySelector("#pa-content").innerHTML)pinta(); }
+  var pinta=function(){};
+  document.addEventListener("afp-off",semFerramenta,{once:true});
+  var M="/area-do-prescritor_assets/mais/formula-mais", css=document.createElement("link"), js=document.createElement("script");
+  css.rel="stylesheet"; css.href=M+".css?v=8"; js.src=M+".js?v=8"; js.async=false;
+  var partes=["regras-ativos","busca"].map(function(n){ var x=document.createElement("script"); x.async=false; x.src="/area-do-prescritor_assets/mais/"+n+".js?v=8"; x.onerror=function(){ document.dispatchEvent(new Event("afp-off")); }; return x; });   /* regras e busca rodam antes da ferramenta */
+  var pre=document.createElement("link"); pre.rel="preload"; pre.as="script"; pre.href=js.src; document.head.appendChild(pre);
+  css.onload=function(){ js.onload=function(){ try{ if(!window.AFRegras||!window.AFBusca)throw 0; AFPresc.mount(document.getElementById("afp-root"),function(novo){return user.getIdToken(novo);},Object.assign({},access,{email:user.email})); }catch(e){ semFerramenta(); } }; js.onerror=semFerramenta; document.head.appendChild(js); };
+  partes.forEach(function(x){ document.head.appendChild(x); });
+  css.onerror=semFerramenta; document.head.appendChild(css);
   db.collection("prescriber_content").get().then(function(snap){
     var items=snap.docs.map(function(d){return d.data();}).sort(function(a,b){return (b.publishedAt||"").localeCompare(a.publishedAt||"");});
     var art=items.filter(function(i){return i.type==="artigo"||i.type==="pdf";});
@@ -811,35 +1123,79 @@ function renderHub(user,access){
       if(i.type==="pdf") return '<div class="pa-card"><h3>'+esc(i.title)+'</h3>'+date+(i.excerpt?'<div class="pa-body">'+esc(i.excerpt)+'</div>':"")+'<a class="pa-pdf" href="'+esc(i.fileUrl||"#")+'" target="_blank" rel="noopener">📄 Abrir PDF</a></div>';
       return '<div class="pa-card"><h3>'+esc(i.title)+'</h3>'+date+'<div class="pa-body">'+stripDangerous(i.body||"")+'</div><button class="pa-link pa-more">Ler mais</button></div>';
     }
+    pinta=function(){
     var h="";
-    h+='<p class="pa-sec">Conteúdo científico</p>';
-    h+=art.length?('<div class="pa-grid">'+art.map(cardHTML).join("")+'</div>'):'<p class="pa-empty">Novos conteúdos científicos em breve.</p>';
-    h+='<p class="pa-sec">Fórmulas sugeridas</p>';
-    h+=form.length?('<div class="pa-grid">'+form.map(cardHTML).join("")+'</div>'):'<p class="pa-empty">Novas fórmulas sugeridas em breve.</p>';
+    if(art.length||!ligado)h+='<p class="pa-sec">Conteúdo científico</p>';
+    h+=art.length?('<div class="pa-grid">'+art.map(cardHTML).join("")+'</div>'):ligado?"":'<p class="pa-empty">Novos conteúdos científicos em breve.</p>';
+    if(form.length||!ligado)h+='<p class="pa-sec">Fórmulas sugeridas</p>';
+    h+=form.length?('<div class="pa-grid">'+form.map(cardHTML).join("")+'</div>'):ligado?"":'<p class="pa-empty">Novas fórmulas sugeridas em breve.</p>';
     var box=mainEl.querySelector("#pa-content"); box.innerHTML=h;
     box.querySelectorAll(".pa-more").forEach(function(b){b.addEventListener("click",function(){
       var c=b.closest(".pa-card"); c.classList.toggle("pa-open"); b.textContent=c.classList.contains("pa-open")?"Recolher":"Ler mais";
     });});
-  }).catch(function(){ mainEl.querySelector("#pa-content").innerHTML='<p class="pa-empty">Não foi possível carregar o conteúdo agora. Recarregue a página.</p>'; });
+    }; pinta();
+  }).catch(function(){ if(!ligado)mainEl.querySelector("#pa-content").innerHTML='<p class="pa-empty">Não foi possível carregar o conteúdo agora. Recarregue a página.</p>'; });
 }
 
+/* computador compartilhado: em qualquer saída (botão, sessão vencida, acesso cortado) apaga o que ficou neste navegador */
+var saindo=false;
+function venceu(){try{var v=sessionStorage.getItem("afp-venceu");sessionStorage.removeItem("afp-venceu");return v;}catch(_){return null;}}
+function limpaNavegador(){ try{Object.keys(localStorage).forEach(function(k){if(k.indexOf("afp-")===0&&k.indexOf("afp-tour-v1")!==0)localStorage.removeItem(k);});}catch(_){} }
 /* ---------- BOOT ---------- */
+auth.languageCode="pt-BR";
 auth.onAuthStateChanged(function(user){
-  if(!user){ if(mainEl&&mainEl.innerHTML.indexOf("pa-hub")>-1){mainEl.innerHTML=mainHTML;card=document.querySelector('[data-dc-tpl="45"]');} wireLogin(); return; }
+  if(!user){ limpaNavegador(); if(mainEl.classList.contains("is-hub")){if(!saindo){try{sessionStorage.setItem("afp-venceu","1");}catch(_){}location.href=location.pathname;}} else if(venceu()){abre("pl-login");msg(dlg.querySelector("[data-login-feedback]"),"err","Sua sessão terminou. Entre de novo para continuar.");} return; }
+  if(user.emailVerified===false){ limpaNavegador(); auth.signOut(); abre("pl-login"); msg(dlg.querySelector("[data-login-feedback]"),"err","Falta confirmar o seu e-mail: clique em “Esqueci minha senha” e use o link que chegar."); return; }
   db.collection("prescriber_access").doc(user.email).get().then(function(d){
     if(d.exists){ renderHub(user,d.data()||{}); }
-    else{
-      auth.signOut();
-      var f=card&&card.querySelector("[data-login-feedback]");
-      if(f){f.classList.add("pa-msg");msg(f,"err","Seu cadastro ainda não foi aprovado. Você receberá um e-mail quando for liberado.");}
-    }
-  }).catch(function(){ auth.signOut(); });
+    else return db.collection("admins").doc(user.email).get().catch(function(){return {};}).then(function(a){
+      if(a.exists){ renderHub(user,{}); return; }   /* administrador do site entra sem cadastro de prescritor */
+      limpaNavegador(); auth.signOut();
+      abre("pl-login");
+      msg(dlg.querySelector("[data-login-feedback]"),"err","Seu cadastro ainda não foi aprovado. Você receberá um e-mail quando for liberado.");
+    });
+  }).catch(function(){ auth.signOut(); abre("pl-login"); msg(dlg.querySelector("[data-login-feedback]"),"err","Não foi possível verificar o seu acesso agora. Tente de novo em instantes."); });
 });
-var heroSignup=document.getElementById("pa-hero-signup");
-if(heroSignup)heroSignup.addEventListener("click",function(e){e.preventDefault();renderCadastro();if(card)card.scrollIntoView({behavior:"smooth",block:"center"});});
-wireLogin();
-/* deep link: contato.html manda "Área do prescritor" pra cá já no formulário de cadastro */
-if(location.hash==="#cadastro"){renderCadastro();if(card)setTimeout(function(){card.scrollIntoView({behavior:"smooth",block:"center"});},120);}
+wireCadastro();
+/* carrossel dos benefícios (só celular/tablet): automático, em loop, pausa ao toque */
+function carrossel(){
+  var ul=mainEl.querySelector(".pl-cards"), dots=mainEl.querySelectorAll(".pl-dots i"), mq=matchMedia("(max-width:860px)");
+  if(!ul)return;
+  var orig=[].slice.call(ul.children), n=orig.length, itens=orig, timer=null, parado=0, visivel=true, fim=null, k=-1;
+  function alvo(i){return itens[i].offsetLeft+itens[i].offsetWidth/2-ul.clientWidth/2;}
+  function vai(i,suave){ul.scrollTo({left:alvo(i),behavior:suave?"smooth":"instant"});}
+  function atual(){var c=ul.scrollLeft+ul.clientWidth/2,m=0,d=1e9;itens.forEach(function(e,i){var x=Math.abs(e.offsetLeft+e.offsetWidth/2-c);if(x<d){d=x;m=i;}});return m;}
+  function marca(){k=atual();itens.forEach(function(e,i){e.classList.toggle("on",i%n===k%n);});dots.forEach(function(e,i){e.classList.toggle("on",i===k%n);});}
+  /* três cópias em sequência: ao parar numa cópia da ponta, volta para a do meio sem ninguém perceber */
+  function centra(){if(itens.length===n)return;var i=atual();if(i<n||i>=2*n)vai(n+i%n,false);marca();}
+  function liga(){
+    if(!mq.matches||itens.length>n)return;
+    [0,1].forEach(function(v){var f=document.createDocumentFragment();orig.forEach(function(e){var c=e.cloneNode(true);c.setAttribute("aria-hidden","true");c.dataset.copia="1";f.appendChild(c);});ul.insertBefore(f,v?null:ul.firstChild);});
+    itens=[].slice.call(ul.children); vai(n,false); marca();
+    if(!matchMedia("(prefers-reduced-motion: reduce)").matches)timer=setInterval(function(){if(visivel&&!document.hidden&&Date.now()>parado)vai(atual()+1,true);},3000);
+  }
+  function desliga(){clearInterval(timer);ul.querySelectorAll("[data-copia]").forEach(function(e){e.remove();});itens=orig;}
+  ul.addEventListener("scroll",function(){if(itens.length===n)return;marca();clearTimeout(fim);fim=setTimeout(centra,140);},{passive:true});
+  ["pointerdown","touchstart","touchmove"].forEach(function(ev){ul.addEventListener(ev,function(){parado=Date.now()+6000;},{passive:true});});
+  if("IntersectionObserver" in window)new IntersectionObserver(function(e){visivel=e[0].isIntersecting;},{threshold:.3}).observe(ul);
+  addEventListener("resize",function(){if(mq.matches){liga();if(itens.length>n)vai(n+atual()%n,false);}else if(itens.length>n)desliga();});
+  liga();
+}
+carrossel();
+/* celular baixo: o WhatsApp flutuante só aparece depois dos dois botões, para não cobri-los */
+(function(){var c=mainEl.querySelector(".pl-cta");if(c&&"IntersectionObserver" in window)new IntersectionObserver(function(e){document.documentElement.classList.toggle("pl-acesso",e[0].isIntersecting);}).observe(c);})();
+/* movimento: bullets entram em sequência; a cena do banner carrega depois da página */
+(function(){
+  var ul=mainEl.querySelector(".pl-cards");
+  if(!ul||matchMedia("(prefers-reduced-motion: reduce)").matches||!("IntersectionObserver" in window))return;
+  ul.classList.add("espera");
+  var io=new IntersectionObserver(function(e){if(!e[0].isIntersecting)return;io.disconnect();ul.classList.remove("espera");ul.classList.add("entra");},{threshold:.2});io.observe(ul);
+  function cena(){ if(!document.querySelector(".pl-cena"))return; var j=document.createElement("script");j.src="/area-do-prescritor_assets/cena.js?v=4";document.head.appendChild(j); }
+  if(document.readyState==="complete")cena();else addEventListener("load",cena,{once:true});
+})();
+/* deep links: contato.html usa #cadastro; #entrar abre o login direto */
+function peloHash(){var a={"#entrar":"pl-login","#cadastro":"cadastro"}[location.hash];if(a&&!mainEl.classList.contains("is-hub"))abre(a);}
+peloHash(); addEventListener("hashchange",peloHash);
 })();</script>
 <script src="/index_assets/af-contato.v2.js"></script>
 </body></html>

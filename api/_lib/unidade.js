@@ -23,17 +23,19 @@ const digits = (s) => String(s || "").replace(/\D/g, "");
 // O Nominatim responde 403 pra requisição sem User-Agent identificável — no navegador isso passa
 // batido (o browser manda o dele), no servidor não. Sem este header, CEP que precisa do fallback
 // (ex.: 69900000, Rio Branco/AC) devolvia null e o lead perdia a unidade.
-async function get(url) {
+// getStatus separa "o serviço respondeu que não existe" (404) de "o serviço não respondeu" (0).
+async function getStatus(url, ms) {
   const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  const t = setTimeout(() => ctrl.abort(), ms || TIMEOUT_MS);
   try {
     const r = await fetch(url, {
       signal: ctrl.signal,
       headers: { "User-Agent": "aformulabr-site/1.0 (+https://www.aformulabr.com.br)" },
     });
-    return r.ok ? await r.json() : null;
-  } catch { return null; } finally { clearTimeout(t); }
+    return { status: r.status, j: r.ok ? await r.json() : null };
+  } catch { return { status: 0, j: null }; } finally { clearTimeout(t); }
 }
+const get = async (url, ms) => (await getStatus(url, ms)).j;
 
 // Tabela offline faixa de CEP → município + coordenada (5.503 municípios; fonte Correios/IBGE
 // via github.com/Maahzuka/database-CEPS, uso livre; gerada em 12/08/2026). É a 1ª FONTE do
@@ -77,6 +79,42 @@ async function geocode(cep) {
   const n = await get(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${q}`);
   if (!n || !n[0]) return null;
   return { lat: +n[0].lat, lng: +n[0].lon, cidade: v.localidade || null, uf: v.uf || null };
+}
+
+/**
+ * Coordenada do CEP com a melhor precisão possível dentro do prazo (área do prescritor: a distância
+ * precisa valer DENTRO de uma cidade grande, e a tabela offline só conhece a sede do município).
+ * Ordem: awesomeapi → viacep + nominatim (só com `completo`) → tabela offline. Sai daqui só o CEP
+ * (e, no nominatim, o nome da rua que o próprio CEP devolve) — nunca número, nome ou e-mail.
+ * Nunca lança. `definitivo` = os serviços responderam; false = vale tentar de novo depois.
+ * @returns {Promise<null|{lat,lng,precisao:"rua"|"cidade",definitivo:boolean}>}
+ */
+async function geoDoCep(cep, { prazoMs = 2500, completo = true } = {}) {
+  const c = digits(cep);
+  if (c.length !== 8) return null;
+  const fim = Date.now() + prazoMs, resta = () => fim - Date.now();
+  const off = geocodeOffline(c);
+  const valida = (lat, lng) => lat !== 0 && lng !== 0 && lat > -34 && lat < 6 && lng > -75 && lng < -28 &&
+    (!off || haversine(off.lat, off.lng, lat, lng) < 300);
+  const a = await getStatus(`https://cep.awesomeapi.com.br/json/${c}`, prazoMs);
+  let definitivo = a.status === 200 || a.status === 404 || a.status === 400, cidade = null;
+  if (a.j && a.j.lat && a.j.lng && valida(+a.j.lat, +a.j.lng)) {
+    const p = { lat: +a.j.lat, lng: +a.j.lng };
+    if (a.j.address_name) return { ...p, precisao: "rua", definitivo: true };
+    cidade = p;
+  }
+  if (completo && !cidade && resta() > 200) {
+    const v = await get(`https://viacep.com.br/ws/${c}/json/`, resta());
+    if (v && !v.erro && v.logradouro && resta() > 200) {
+      const q = encodeURIComponent(`${v.logradouro}, ${v.localidade || ""} ${v.uf || ""} Brasil`);
+      const n = await get(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${q}`, resta());
+      if (n && n[0] && n[0].class === "highway" && valida(+n[0].lat, +n[0].lon)) {
+        return { lat: +n[0].lat, lng: +n[0].lon, precisao: "rua", definitivo: true };
+      }
+    }
+  }
+  const r = cidade || off;
+  return r ? { lat: r.lat, lng: r.lng, precisao: "cidade", definitivo } : null;
 }
 
 // Faixas oficiais de CEP por UF. Existe porque o mapa de leads não pode depender de rede: CEP
@@ -217,7 +255,26 @@ async function lojaPorNome(nome) {
   }
 }
 
+/**
+ * Unidade da lista oficial pelo id, para o envio de receita. O require estático faz a Vercel levar o
+ * lojas.json no pacote da função (igual ao cep-municipios.json); o fetch é reserva.
+ * @returns {Promise<null|{id,nome,email}>} null = não existe, "em breve" ou sem e-mail válido.
+ */
+async function unidadeParaReceita(id) {
+  if (!/^\d{1,9}$/.test(String(id))) return null;
+  let lista = null;
+  try { lista = require("../../encontre-uma-loja_assets/lojas.json"); } catch (_) { lista = await get(LOJAS_URL); }
+  const s = Array.isArray(lista) && lista.find((x) => String(x.id) === String(id));
+  // "em breve" é pelo NOME: há slug antigo com "em-breve" de unidade que já abriu (Sorocaba).
+  if (!s || /em breve/i.test(s.nome || "")) return null;
+  const email = String(s.email || "").trim().toLowerCase();
+  return EMAIL_ESTRITO.test(email) ? { id: s.id, nome: s.nome, email } : null;
+}
+// Mais rígido que o isEmail do backend: sem vírgula, aspas ou <>, que virariam 2º destinatário.
+const EMAIL_ESTRITO = /^[a-z0-9._%+-]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)+$/i;
+
 module.exports = {
+  geoDoCep, geocodeOffline, unidadeParaReceita, EMAIL_ESTRITO,
   resolverUnidade, analisarCep, ufDoCep, lojaPorNome, LOJA_PROPRIA,
   cidadeDoCep: async (cep) => (await geocode(cep))?.cidade || null,
 };
