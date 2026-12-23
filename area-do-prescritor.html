@@ -1106,8 +1106,8 @@ function renderHub(user,access){
   var pinta=function(){};
   document.addEventListener("afp-off",semFerramenta,{once:true});
   var M="/area-do-prescritor_assets/mais/formula-mais", css=document.createElement("link"), js=document.createElement("script");
-  css.rel="stylesheet"; css.href=M+".css?v=11"; js.src=M+".js?v=11"; js.async=false;
-  var partes=["regras-ativos","busca"].map(function(n){ var x=document.createElement("script"); x.async=false; x.src="/area-do-prescritor_assets/mais/"+n+".js?v=11"; x.onerror=function(){ document.dispatchEvent(new Event("afp-off")); }; return x; });   /* regras e busca rodam antes da ferramenta */
+  css.rel="stylesheet"; css.href=M+".css?v=12"; js.src=M+".js?v=12"; js.async=false;
+  var partes=["regras-ativos","busca"].map(function(n){ var x=document.createElement("script"); x.async=false; x.src="/area-do-prescritor_assets/mais/"+n+".js?v=12"; x.onerror=function(){ document.dispatchEvent(new Event("afp-off")); }; return x; });   /* regras e busca rodam antes da ferramenta */
   var pre=document.createElement("link"); pre.rel="preload"; pre.as="script"; pre.href=js.src; document.head.appendChild(pre);
   css.onload=function(){ js.onload=function(){ try{ if(!window.AFRegras||!window.AFBusca)throw 0; AFPresc.mount(document.getElementById("afp-root"),function(novo){return user.getIdToken(novo);},Object.assign({},access,{email:user.email})); }catch(e){ semFerramenta(); } }; js.onerror=semFerramenta; document.head.appendChild(js); };
   partes.forEach(function(x){ document.head.appendChild(x); });

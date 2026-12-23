@@ -322,7 +322,7 @@
     var steps = [
       { sel: ".afp-bar", t: "Bem-vindo ao A Fórmula Mais", d: "Conheça o essencial em menos de um minuto. Pule quando quiser." },
       { sel: ".afp-side nav", alt: '[data-pop="ferr"]', t: "Tudo fica neste menu", d: "Formulações, Meu receituário, Lâminas técnicas, Prescrever, Pacientes, Farmácias e Modelo da receita." },
-      { go: "formulas", sel: ".afp-busca", t: "Busque uma fórmula", d: "Por ativo, condição ou nome, de qualquer tela. O botão ao lado mostra os filtros de forma e via." },
+      { go: "formulas", sel: ".afp-busca", alt: "[data-lupa]", t: "Busque uma fórmula", d: "Por ativo, condição ou nome, de qualquer tela. " + (innerWidth > 900 ? "O botão ao lado mostra os filtros de forma e via." : "Os filtros de forma e via ficam acima da lista.") },
       { act: function () { var c = document.querySelector("#afp-view [data-det]"); if (c) c.click(); }, sel: ".afp-dlg #afp-rows", t: "Ajuste à vontade", d: "Ativos, doses e forma são editáveis. A via de uso é a da lâmina e não muda." },
       { act: function () { var n0 = S.rx.length, b = document.querySelector(".afp-dlg [data-save]"); if (b) { b.click(); if (S.rx.length === n0) b.click(); } if (S.rx.length === n0) { var it = todas().filter(function (x) { return !x.minha; })[0]; if (it) { S.rx.push(copia(it.key)); saveRx(); } } simulou = S.rx.length > n0; }, go: "prescrever", sel: ".afp-cart", t: "Pronto, está na receita", d: "Adicionamos uma só para mostrar; ela sai ao terminar. Aqui você revisa, escolhe o paciente e emite o PDF." },
       { sel: '[data-pop="conta"]', t: "Sua conta", d: "Seu perfil, o modelo da receita e a saída ficam aqui. Para rever, use “Ver tutorial” " + (((document.querySelector('[data-pop="ajuda"]') || {}).offsetParent) ? "na ajuda (?)." : "neste menu.") }
@@ -391,12 +391,13 @@
 
   function render() {
     S.root.setAttribute("data-tab", S.tab); S.root.classList.remove("so-conta");
-    S.el.innerHTML = '<div class="afp-shell"><aside class="afp-side" id="afp-lado"><div class="afp-lado-logo">' + LOGO + SITE + '</div><nav aria-label="Ferramentas">' + ferramentas().map(function (t) {
+    S.el.innerHTML = '<div class="afp-shell"><aside class="afp-side" id="afp-lado"><div class="afp-lado-logo"><button type="button" class="afp-bar-logo" data-inicio aria-label="A Fórmula Mais, ir para o início">' + LOGO + "</button>" + SITE + '</div><nav aria-label="Ferramentas">' + ferramentas().map(function (t) {
       return '<button class="afp-nav" aria-current="' + (S.tab === t[0]) + '" data-tab="' + t[0] + '" title="' + esc(t[2]) + '" aria-label="' + esc(t[2]) + '"><span class="afp-navic">' + ic(t[1]) + "</span>" +
         "<span><b>" + esc(t[2]) + "</b><small>" + esc(t[3]) + "</small></span>" +
         (t[0] === "prescrever" && S.rx.length ? '<i class="afp-badge">' + S.rx.length + "</i>" : "") + "</button>";
     }).join("") + '</nav><p class="afp-aviso">' + ic("escudo", 16) + "<span>Material exclusivo para prescritores habilitados (RDC 67/2007, item 5.14).</span></p></aside>" +
       '<section class="afp-main" id="afp-view"></section></div>';
+    S.el.querySelector("[data-inicio]").addEventListener("click", function () { fecharPops(); trocarAba("inicio"); });
     S.el.querySelectorAll("[data-tab]").forEach(function (b) {
       b.addEventListener("click", function () { S.root.classList.remove("gaveta"); var nt = b.getAttribute("data-tab"); if (nt !== S.tab) { S.q = ""; S.f = { esp: null, forma: null, via: null, tag: null, origem: "todas" }; S.lim = 48; } S.tab = nt; S.open = null; render(); window.scrollTo(0, 0); });
     });
@@ -447,9 +448,9 @@
     function item(attr, icone, txt, extra) { return "<button type=\"button\" class=\"afp-pop-it" + (extra || "") + "\" " + attr + ">" + ic(icone, 20) + "<span>" + txt + "</span></button>"; }
     bar.innerHTML =
       '<div class="afp-bar-e"><button type="button" class="afp-bt" data-menu aria-label="Menu" aria-controls="afp-lado">' + ic("menu", 24) + '</button><button type="button" class="afp-bar-logo" data-ini aria-label="A Fórmula Mais, ir para o início">' + LOGO + "</button></div>" +
-      '<form class="afp-busca" role="search">' + ic("busca", 21) + '<input type="search" enterkeyhint="search" autocomplete="off" aria-label="Buscar" role="combobox" aria-expanded="false" aria-controls="afp-sug" aria-autocomplete="list">' +
+      '<form class="afp-busca" role="search"><button type="button" class="afp-bt afp-fechaq" data-fechaq aria-label="Fechar a busca">' + ic("voltar", 21) + "</button>" + ic("busca", 21) + '<input type="search" enterkeyhint="search" autocomplete="off" aria-label="Buscar" role="combobox" aria-expanded="false" aria-controls="afp-sug" aria-autocomplete="list">' +
         '<button type="button" class="afp-bt" data-limpaq aria-label="Limpar busca" hidden>' + ic("x", 18) + '</button><button type="button" class="afp-bt" data-filtros aria-label="Mostrar ou esconder filtros" title="Filtros">' + ic("filtro", 21) + '</button><div class="afp-sug" id="afp-sug" role="listbox" aria-label="Sugestões" hidden></div></form>' +
-      '<div class="afp-bar-d">' + SITE +
+      '<div class="afp-bar-d">' + SITE + '<button type="button" class="afp-bt afp-lupa" data-lupa aria-label="Buscar" title="Buscar">' + ic("busca", 23) + "</button>" +
         '<div class="afp-popw afp-so-g"><button type="button" class="afp-bt" data-pop="ajuda" aria-expanded="false" aria-label="Ajuda" title="Ajuda">' + ic("ajuda", 24) + '</button><div class="afp-pop afp-pop-m" hidden>' +
           item("data-guia hidden", "ajuda", "Guia desta tela") + item("data-tour", "ok", "Ver tutorial") + '<a class="afp-pop-it" href="mailto:sac@aformulabr.com.br">' + ic("carta", 20) + "<span>Falar com a equipe técnica</span></a></div></div>" +
         '<button type="button" class="afp-bt afp-so-g" data-receita aria-label="Receita em andamento" title="Receita em andamento">' + ic("prescrever", 23) + '<i class="afp-bt-n" hidden></i></button>' +
@@ -485,6 +486,7 @@
       else if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); fechaSug(); }
     });
     inp.addEventListener("blur", function () { setTimeout(fechaSug, 150); });
+    bar.querySelector(".afp-busca").addEventListener("focusout", function () { setTimeout(buscaCel, 150); });
     sg.addEventListener("mousedown", function (e) { e.preventDefault(); });
     sg.addEventListener("click", function (e) { var b = e.target.closest("[data-sg]"); if (b) usaSug(b); });
     bar.querySelector(".afp-busca").addEventListener("submit", function (e) { e.preventDefault(); fechaSug(); buscar(); if (innerWidth < 900) inp.blur(); });
@@ -496,6 +498,8 @@
         else { S.menuMin = !S.root.classList.contains("min"); S.root.classList.toggle("min", S.menuMin); }
         return;
       }
+      if (q("[data-lupa]")) { fecharPops(); bar.classList.add("buscando"); inp.focus(); return; }   // celular: a lupa abre o campo na barra toda
+      if (q("[data-fechaq]")) { var tinha = inp.value; inp.value = ""; inp.blur(); fechaSug(); if (tinha) buscar(); bar.classList.remove("buscando"); bar.querySelector("[data-lupa]").focus({ preventScroll: true }); return; }
       if (q("[data-limpaq]")) { inp.value = ""; buscar(); inp.focus(); return; }
       if (q("[data-filtros]")) { var naLista = S.tab === "formulas" || S.tab === "minhas"; S.filtros = naLista ? !filtrosOn() : true; if (!naLista) S.tab = "formulas"; render(); return; }
       var ir = q("[data-ir]"); if (!ir && !q("[data-ini],[data-receita],[data-tour],[data-guia],[data-sair]")) return;
@@ -524,9 +528,12 @@
     if (!document.querySelector(".afp-modal") && S.root.getAttribute("data-tab") !== "consultorio") render();
   });
   function filtrosOn() { return S.filtros == null ? innerWidth > 900 : S.filtros; }
+  // no celular o campo fica aberto enquanto tem texto ou foco; vazio, volta a ser a lupa
+  function buscaCel() { var f = S.bar.querySelector(".afp-busca"); S.bar.classList.toggle("buscando", !!f.querySelector("input").value || f.contains(document.activeElement)); }
   function barra() {
     var b = S.bar; if (!b) return; var inp = b.querySelector(".afp-busca input"), pac = S.tab === "pacientes", v = (pac ? S.qPac : S.q) || "", lista = S.tab === "formulas" || S.tab === "minhas";
     if (inp.value !== v) inp.value = v;
+    buscaCel();
     inp.placeholder = pac ? (innerWidth < 700 ? "Buscar paciente" : "Buscar paciente por nome, CPF, telefone ou e-mail") : S.tab === "minhas" ? innerWidth < 700 ? "Buscar nas minhas" : "Buscar no meu receituário" : innerWidth < 700 ? "Buscar fórmula" : "Buscar fórmula, ativo ou condição";
     b.querySelector("[data-limpaq]").hidden = !v;
     var bf = b.querySelector("[data-filtros]"); bf.hidden = pac; bf.setAttribute("aria-pressed", lista && filtrosOn()); bf.classList.toggle("tem", !!(S.f.esp || S.f.forma || S.f.via || S.f.tag));
@@ -852,7 +859,7 @@
       (ativosF.length ? '<div class="afp-ativos">' + ativosF.map(function (a) { return '<button class="afp-fchip" data-rmf="' + esc(a[0]) + '">' + esc(a[1]) + ic("x", 14) + "</button>"; }).join("") +
         '<button class="afp-link" data-limpatudo>Limpar filtros</button></div>' : "") +
       "</div>" +
-      '<p class="afp-count"><b>' + itens.length + "</b> fórmula" + (itens.length === 1 ? "" : "s") + (itens.length !== lista.length && !soMinhas ? " de " + lista.length : "") + "</p>" +
+      '<p class="afp-count"><b>' + itens.length + "</b> fórmula" + (itens.length === 1 ? "" : "s") + (itens.length !== lista.length && !soMinhas ? " de " + lista.length : "") + '<button type="button" class="afp-link afp-filt-m" data-filtm aria-expanded="' + filtrosOn() + '">' + ic("filtro", 18) + (filtrosOn() ? " Esconder filtros" : " Filtros") + "</button></p>" +
       (S.q && S.busca.aviso ? '<p class="afp-busca-aviso" role="status">' + esc(S.busca.aviso) + "</p>" : "") +
       '<div class="afp-grid">' + (vis.map(card).join("") ||
         (soMinhas && !nMinhas
@@ -867,6 +874,7 @@
     on("[data-limpatudo]", function () { S.q = ""; S.f = { esp: null, forma: null, via: null, tag: null, origem: soMinhas ? "minhas" : "todas" }; render(); });
     on("[data-sug]", function (b) { S.q = b.getAttribute("data-sug"); S.lim = 48; render(); });
     on("[data-mais]", function () { S.lim += 48; render(); });
+    on("[data-filtm]", function () { S.filtros = !filtrosOn(); render(); });
     on("[data-nova]", function () { novaFormula(); });
     wireCards(v);
   }
