@@ -175,6 +175,8 @@ module.exports = async (req, res) => {
       return res.status(500).json({ ok: false, error: "o acesso está liberado, mas o link de senha não pôde ser gerado; use Reenviar link de senha" });
     }
   }
+  // O Firebase gera o link com lang=en; a página de criar senha tem que abrir em português.
+  if (resetLink) resetLink = resetLink.replace(/([?&])lang=[^&]*/, "$1lang=pt-BR");
   const emailSent = await sendApprovalEmail(p.email, p.nome, resetLink, {
     conselho: p.conselho, conselhoNumero: p.conselhoNumero, uf: p.uf,
   }).catch(() => false);

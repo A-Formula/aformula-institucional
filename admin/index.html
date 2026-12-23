@@ -329,6 +329,7 @@ firebase.initializeApp({
   appId: "1:139838701463:web:9938229ebeed4c545c8ed2"
 });
 const auth = firebase.auth();
+auth.languageCode = "pt-BR"; // e-mail de senha do administrador em português
 // Persistência resiliente em cascata: LOCAL (IndexedDB) → SESSION (sessionStorage) → NONE (memória).
 // Opera GX e navegadores com anti-fingerprint bloqueiam IndexedDB → LOCAL falha e, sem fallback,
 // o próprio signIn não completa. Caindo pro próximo nível o login FUNCIONA (mesmo que a sessão não
