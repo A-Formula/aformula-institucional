@@ -260,32 +260,86 @@
       ["farmacias", "loja", "Farmácias próximas", "Escolha a favorita para receber a receita.", "Ver farmácias"]
     ];
     v.innerHTML = head("Olá, *" + esc(primeiros(S.cfg.exibe)) + "*", "O que você quer fazer agora?") +
-      '<div class="afp-hc">' + acts.map(function (a, i) {
-        return '<article class="afp-hcard"><span class="afp-hc-n" aria-hidden="true">0' + (i + 1) + '</span><span class="afp-hc-i">' + icG(a[0]) + "</span><h3>" + a[2] + "</h3><p>" + a[3] + '</p><button type="button" class="afp-btn" data-go-tab="' + a[0] + '">' + a[4] + "</button></article>";
+      '<div class="afp-hc">' + acts.map(function (a) {
+        return '<article class="afp-hcard"><span class="afp-hc-i">' + icG(a[0]) + "</span><h3>" + a[2] + "</h3><p>" + a[3] + '</p><button type="button" class="afp-btn" data-go-tab="' + a[0] + '">' + a[4] + "</button></article>";
       }).join("") + "</div>" +
-      '<div class="afp-home-stats"><div><b>' + S.laminas.length + '</b><span>lâminas técnicas</span></div><div><b>' + nF + '</b><span>fórmulas prontas</span></div><div><b>' + (S.minhas || []).length + '</b><span>fórmulas suas</span></div><div><b>' + S.rx.length + '</b><span>na receita</span></div></div>';
+      '<p class="afp-hc-r">' + ["<b>" + S.laminas.length + "</b> lâminas técnicas", "<b>" + nF + "</b> fórmulas prontas", "<b>" + (S.minhas || []).length + "</b> " + ((S.minhas || []).length === 1 ? "fórmula sua" : "fórmulas suas")].map(function (x) { return "<span>" + x + "</span>"; }).join("<i></i>") + "</p>";
     v.querySelectorAll("[data-go-tab]").forEach(function (b) { b.addEventListener("click", function () { irPara(b.getAttribute("data-go-tab")); }); });
   }
-  function marcarTutorial() {
-    S.perfil.tutorialVisto = true; lsUSet(LS_TOUR, true);
-    enviar({ tutorial: true }).catch(function () {});
+  // "Já vi": gravado na conta ANTES de abrir (vale em qualquer aparelho); o navegador guarda junto e cobre falha de rede.
+  function viu(id) { return id ? (S.perfil.guias || []).indexOf(id) > -1 || lsU(LS_TOUR + "-" + id, false) : S.perfil.tutorialVisto || lsU(LS_TOUR, false); }
+  function marcar(id) {
+    if (id) { S.perfil.guias = (S.perfil.guias || []).concat(id); lsUSet(LS_TOUR + "-" + id, true); }
+    else { S.perfil.tutorialVisto = true; lsUSet(LS_TOUR, true); }
+    enviar(id ? { guia: id } : { tutorial: true }).catch(function () {});
   }
+  // o que este navegador já viu e a conta não sabe (a gravação falhou na hora): manda de novo, uma vez por visita
+  function acertaVistos() {
+    if (S.vistosOk) return; S.vistosOk = true;
+    if (lsU(LS_TOUR, false) && !S.perfil.tutorialVisto) marcar();
+    Object.keys(GUIAS).forEach(function (id) { if (lsU(LS_TOUR + "-" + id, false) && (S.perfil.guias || []).indexOf(id) < 0) marcar(id); });
+  }
+  /* guias curtos: cada tela explica a si mesma na primeira vez que é usada */
+  var GUIAS = {
+    prescrever: [
+      { sel: ".afp-cart", t: "Fórmulas da receita", d: "Toque em uma fórmula para ajustar ativos, doses e posologia, ou remova na lixeira." },
+      { sel: "#afp-pac", t: "Para quem é", d: "Escolha um paciente do cadastro ou digite o nome. A prévia da receita atualiza na hora." },
+      { sel: "#afp-pdf", t: "Emita o PDF", d: "A receita sai com os seus dados e o seu logo. Se faltar algo, o aviso aparece antes de emitir." },
+      { sel: "#afp-envio", t: "Envie", d: "Depois do PDF, mande para a farmácia mais próxima ou para o paciente, por e-mail ou WhatsApp." }
+    ],
+    criar: [
+      { sel: ".afp-dlg .afp-title-in", t: "Dê um nome", d: "É só para você achar depois. O nome não sai na receita." },
+      { sel: ".afp-dlg #afp-forma .afp-two", alt: ".afp-dlg #afp-forma", t: "Forma e via de uso", d: "Escolha a via primeiro: só aparecem as formas que combinam com ela. Depois de salva, a via não muda." },
+      { sel: ".afp-dlg #afp-rows", t: "Ativos e doses", d: "Um ativo por linha, com a dose e a unidade (ex.: 100 mg). Avisamos se algo não combinar com a via." },
+      { sel: '.afp-dlg [data-f="posologia"]', t: "Posologia", d: "Escreva como usar ou toque em uma das sugestões logo abaixo." },
+      { sel: ".afp-dlg .afp-dlg-fa", t: "Salve ou prescreva", d: "Guarde no seu receituário para usar de novo ou adicione direto à receita." }
+    ],
+    pacientes: [
+      { sel: "#afp-view [data-novo]", t: "Cadastre um paciente", d: "Nome e contato bastam. As receitas dele ficam no histórico, e você repete com um toque." },
+      { sel: "#afp-view [data-imp]", t: "Ou traga a sua lista", d: "Importe a planilha do sistema da clínica, em CSV ou Excel." }
+    ],
+    receituario: [
+      { sel: "#afp-lbtn", t: "Coloque o seu logo", d: "Ele sai no canto superior direito de todas as receitas." },
+      { sel: "#afp-prev2", t: "Veja como fica", d: "Esta é a receita que o paciente recebe. Use os botões Editar para mudar cada parte." }
+    ]
+  };
+  // qual guia serve para o que está na tela agora
+  function guiaDaTela() {
+    if (document.querySelector(".afp-modal")) return null;
+    if (S.tab === "prescrever") return S.rx.length ? "prescrever" : null;
+    return S.tab === "minhas" ? "criar" : GUIAS[S.tab] ? S.tab : null;
+  }
+  function guiaAuto(id) {   // sozinho: uma vez por conta, nunca junto do tutorial geral nem antes dele
+    if (!id || S.tourOn || !viu() || viu(id)) return;
+    var tab = S.tab, modal = id === "criar";
+    setTimeout(function () { if (S.tourOn || viu(id) || S.tab !== tab || modal !== !!document.querySelector(".afp-modal")) return; marcar(id); passear(GUIAS[id]); }, 450);
+  }
+  function verGuia(id) { if (id === "criar") novaFormula(true); if (!viu(id)) marcar(id); setTimeout(function () { passear(GUIAS[id]); }, 200); }
   function tour() {
-    if (S.tourOn) return; S.tourOn = true;
+    if (S.tourOn) return;
+    var m0 = document.querySelector(".afp-modal"); if (m0) { if (m0.fechar) m0.fechar(); else m0.remove(); document.body.classList.remove("afp-lock"); }
     var rxAntes = S.rx.length, simulou = false;
-    var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
     var steps = [
-      { sel: ".afp-bar", t: "Bem-vindo ao A Fórmula Mais", d: "Um tour rápido de 8 passos. Pule quando quiser (Esc)." },
-      { sel: ".afp-side nav", alt: '[data-pop="ferr"]', t: "Tudo fica neste menu", d: "Formulações, Meu receituário, Lâminas, Prescrever, Pacientes, Farmácias parceiras e o Modelo da receita." },
+      { sel: ".afp-bar", t: "Bem-vindo ao A Fórmula Mais", d: "Conheça o essencial em menos de um minuto. Pule quando quiser." },
+      { sel: ".afp-side nav", alt: '[data-pop="ferr"]', t: "Tudo fica neste menu", d: "Formulações, Meu receituário, Lâminas técnicas, Prescrever, Pacientes, Farmácias e Modelo da receita." },
       { go: "formulas", sel: ".afp-busca", t: "Busque uma fórmula", d: "Por ativo, condição ou nome, de qualquer tela. O botão ao lado mostra os filtros de forma e via." },
       { act: function () { var c = document.querySelector("#afp-view [data-det]"); if (c) c.click(); }, sel: ".afp-dlg #afp-rows", t: "Ajuste à vontade", d: "Ativos, doses e forma são editáveis. A via de uso é a da lâmina e não muda." },
-      { act: function () { var n0 = S.rx.length, b = document.querySelector(".afp-dlg [data-save]"); if (b) { b.click(); if (S.rx.length === n0) b.click(); } if (S.rx.length === n0) { var it = todas().filter(function (x) { return !x.minha; })[0]; if (it) { S.rx.push(copia(it.key)); saveRx(); } } simulou = S.rx.length > n0; }, go: "prescrever", sel: ".afp-cart", t: "Pronto, está na receita", d: "Adicionamos por você. Aqui você revisa, edita ou remove cada item." },
-      { sel: "#afp-pac", t: "Paciente", d: "Escolha do cadastro ou digite o nome. Ao lado, a prévia com os seus dados e o seu logo." },
-      { sel: "#afp-envio", alt: "#afp-print", t: "Concluir", d: "Emita o PDF e, em seguida, envie para a farmácia mais próxima ou para o paciente, por e-mail ou WhatsApp." },
-      { sel: '[data-pop="conta"]', t: "Sua conta", d: "Dados do consultório, seu logo e a saída ficam aqui. Para rever este tour, use o botão de ajuda (?). Pronto!" }
+      { act: function () { var n0 = S.rx.length, b = document.querySelector(".afp-dlg [data-save]"); if (b) { b.click(); if (S.rx.length === n0) b.click(); } if (S.rx.length === n0) { var it = todas().filter(function (x) { return !x.minha; })[0]; if (it) { S.rx.push(copia(it.key)); saveRx(); } } simulou = S.rx.length > n0; }, go: "prescrever", sel: ".afp-cart", t: "Pronto, está na receita", d: "Adicionamos uma só para mostrar; ela sai ao terminar. Aqui você revisa, escolhe o paciente e emite o PDF." },
+      { sel: '[data-pop="conta"]', t: "Sua conta", d: "Seu perfil, o modelo da receita e a saída ficam aqui. Para rever, use “Ver tutorial” " + (((document.querySelector('[data-pop="ajuda"]') || {}).offsetParent) ? "na ajuda (?)." : "neste menu.") }
     ];
+    passear(steps, function () {
+      var m = document.querySelector(".afp-modal"); if (m) { if (m.fechar) m.fechar(); else m.remove(); } document.body.classList.remove("afp-lock");
+      if (simulou && S.rx.length > rxAntes) S.rx.length = rxAntes;
+      S.tourOn = false; saveRx(); S.tab = "inicio"; render(); window.scrollTo({ top: 0, behavior: "smooth" });
+    }, function () { S.tab = "inicio"; S.open = null; render(); window.scrollTo(0, 0); });
+  }
+  // motor dos guias: destaca um elemento por vez. aoFim só no tutorial geral, que simula uma receita e volta ao início.
+  function passear(steps, aoFim, antes) {
+    if (S.tourOn) return; S.tourOn = true; if (antes) antes();
+    var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, foco = document.activeElement;
+    if (!aoFim) steps = steps.filter(function (st) { return document.querySelector(st.sel) || st.alt && document.querySelector(st.alt); });
     var ov = document.createElement("div"); ov.className = "afp-tour";
-    ov.innerHTML = '<div class="afp-tour-hole"></div><div class="afp-tour-tip" role="dialog" aria-live="polite"><span class="afp-tour-n"></span><b></b><p></p><div class="afp-tour-bt"><button type="button" class="afp-link" data-skip>Pular</button><button type="button" class="afp-btn" data-next>Próximo</button></div></div>';
+    ov.innerHTML = '<div class="afp-tour-hole"></div><div class="afp-tour-tip" role="dialog" aria-modal="true" aria-live="polite"><span class="afp-tour-n"></span><b></b><p></p><div class="afp-tour-bt"><button type="button" class="afp-link" data-skip>Pular</button><button type="button" class="afp-btn" data-next>Próximo</button></div></div>';
     document.body.appendChild(ov);
     var hole = ov.querySelector(".afp-tour-hole"), tip = ov.querySelector(".afp-tour-tip"), cur = null, i = -1;
     function place() {
@@ -297,10 +351,9 @@
       tip.style.cssText = "width:" + tw + "px;left:" + x + "px;top:" + y + "px";
     }
     function fim() {
-      removeEventListener("scroll", onScroll, true); removeEventListener("resize", onScroll); removeEventListener("keydown", onKey);
-      ov.remove(); var m = document.querySelector(".afp-modal"); if (m) { if (m.fechar) m.fechar(); else m.remove(); } document.body.classList.remove("afp-lock");
-      if (simulou && S.rx.length > rxAntes) S.rx.length = rxAntes;
-      S.tourOn = false; saveRx(); S.tab = "inicio"; render(); window.scrollTo({ top: 0, behavior: "smooth" });
+      if (!ov.isConnected) return;
+      removeEventListener("scroll", onScroll, true); removeEventListener("resize", onScroll); document.removeEventListener("keydown", onKey, true);
+      ov.remove(); S.tourOn = false; if (aoFim) aoFim(); else if (foco && foco.isConnected) foco.focus({ preventScroll: true });
     }
     function passo() {
       i++; if (i >= steps.length) return fim();
@@ -308,6 +361,7 @@
       if (st.act) p = p.then(function () { st.act(); return wait(180); });
       if (st.go) p = p.then(function () { var m = document.querySelector(".afp-modal"); if (m) { if (m.fechar) m.fechar(); else m.remove(); } document.body.classList.remove("afp-lock"); S.tab = st.go; render(); return wait(120); });
       p.then(function () {
+        if (!ov.isConnected) return;
         var vis = function (q) { var e = q && document.querySelector(q); return e && e.getClientRects().length && getComputedStyle(e).visibility !== "hidden" ? e : null; };
         cur = vis(st.sel) || vis(st.alt);
         if (!cur) return passo();
@@ -316,8 +370,9 @@
         return wait(dentro ? 0 : 320).then(function () {
           tip.querySelector(".afp-tour-n").textContent = (i + 1) + " de " + steps.length;
           tip.querySelector("b").textContent = st.t; tip.querySelector("p").textContent = st.d;
-          tip.querySelector("[data-next]").textContent = i === steps.length - 1 ? "Começar" : "Próximo";
-          place(); ocupado = false;
+          tip.querySelector("[data-next]").textContent = i === steps.length - 1 ? (aoFim ? "Começar" : "Entendi") : "Próximo";
+          tip.querySelector("[data-skip]").style.visibility = i === steps.length - 1 ? "hidden" : "";
+          place(); ocupado = false; if (ov.isConnected) tip.querySelector("[data-next]").focus({ preventScroll: true });
         });
       });
     }
@@ -325,8 +380,12 @@
     ov.querySelector("[data-next]").addEventListener("click", function () { if (!ocupado) passo(); });
     ov.querySelector("[data-skip]").addEventListener("click", fim);
     var raf = 0; function onScroll() { if (!raf) raf = requestAnimationFrame(function () { raf = 0; place(); }); }
-    function onKey(e) { if (e.key === "Escape") fim(); }
-    addEventListener("scroll", onScroll, { capture: true, passive: true }); addEventListener("resize", onScroll); addEventListener("keydown", onKey);
+    // com o guia aberto, o teclado é dele: Esc fecha só o guia (não a janela de baixo) e Tab fica nos dois botões
+    function onKey(e) {
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); fim(); }
+      else if (e.key === "Tab") { e.preventDefault(); e.stopPropagation(); var b = [].filter.call(ov.querySelectorAll("button"), function (x) { return x.style.visibility !== "hidden"; }); b[(b.indexOf(document.activeElement) + 1) % b.length].focus({ preventScroll: true }); }
+    }
+    addEventListener("scroll", onScroll, { capture: true, passive: true }); addEventListener("resize", onScroll); document.addEventListener("keydown", onKey, true);
     passo();
   }
 
@@ -347,8 +406,10 @@
     var navEl = S.el.querySelector(".afp-side nav"), atv = navEl && navEl.querySelector('[aria-current="true"]');
     if (atv && navEl.scrollWidth > navEl.clientWidth + 4) navEl.scrollLeft = Math.max(0, atv.offsetLeft - (navEl.clientWidth - atv.offsetWidth) / 2);
     barra(); historia();
-    // Tutorial: abre sozinho UMA vez por conta. Vale o registro no banco (qualquer aparelho); o local cobre falha de rede.
-    if (S.tab === "inicio" && !S.tourOn && !S.perfil.tutorialVisto && !lsU(LS_TOUR, false)) { marcarTutorial(); setTimeout(tour, 600); }
+    // Tutorial geral no Início e guias por tela: cada um abre sozinho UMA vez por conta.
+    acertaVistos();
+    if (S.tab === "inicio" && !S.tourOn && !viu()) setTimeout(function () { if (S.tab !== "inicio" || S.tourOn || viu() || document.querySelector(".afp-modal")) return; marcar(); tour(); }, 600);
+    else if (S.tab !== "minhas") guiaAuto(guiaDaTela());
   }
   /* ---------- barra da plataforma (fica fora do render: a busca nunca perde o foco) ---------- */
   var LOGO = '<img class="afp-marca" src="/assets/logo-a-formula-mais.svg" alt="A Fórmula Mais" width="904" height="227">';
@@ -390,13 +451,13 @@
         '<button type="button" class="afp-bt" data-limpaq aria-label="Limpar busca" hidden>' + ic("x", 18) + '</button><button type="button" class="afp-bt" data-filtros aria-label="Mostrar ou esconder filtros" title="Filtros">' + ic("filtro", 21) + '</button><div class="afp-sug" id="afp-sug" role="listbox" aria-label="Sugestões" hidden></div></form>' +
       '<div class="afp-bar-d">' + SITE +
         '<div class="afp-popw afp-so-g"><button type="button" class="afp-bt" data-pop="ajuda" aria-expanded="false" aria-label="Ajuda" title="Ajuda">' + ic("ajuda", 24) + '</button><div class="afp-pop afp-pop-m" hidden>' +
-          item("data-tour", "ok", "Ver tutorial") + '<a class="afp-pop-it" href="mailto:sac@aformulabr.com.br">' + ic("carta", 20) + "<span>Falar com a equipe técnica</span></a></div></div>" +
+          item("data-guia hidden", "ajuda", "Guia desta tela") + item("data-tour", "ok", "Ver tutorial") + '<a class="afp-pop-it" href="mailto:sac@aformulabr.com.br">' + ic("carta", 20) + "<span>Falar com a equipe técnica</span></a></div></div>" +
         '<button type="button" class="afp-bt afp-so-g" data-receita aria-label="Receita em andamento" title="Receita em andamento">' + ic("prescrever", 23) + '<i class="afp-bt-n" hidden></i></button>' +
         '<div class="afp-popw"><button type="button" class="afp-bt" data-pop="ferr" aria-expanded="false" aria-label="Ferramentas" title="Ferramentas">' + ic("grade", 24) + '</button><div class="afp-pop afp-pop-f" hidden></div></div>' +
         '<div class="afp-popw"><button type="button" class="afp-eu" data-pop="conta" aria-expanded="false" aria-label="Sua conta: ' + esc(nome) + '" title="Sua conta">' + ini + '</button><div class="afp-pop afp-pop-c" hidden>' +
           '<div class="afp-pop-id"><span class="afp-eu">' + ini + "</span><b data-pn>" + esc(nome) + "</b><small data-pr>" + esc([S.cfg.registro, S.cfg.especialidade].filter(Boolean).join(" · ")) + "</small><small>" + esc(S.perfil.email || "") + "</small></div>" +
           item('data-ir="perfil"', "editar", "Meu perfil", " afp-so-ok") + item('data-ir="receituario"', "receituario", "Modelo da receita", " afp-so-ok") +
-          item("data-tour", "ok", "Ver tutorial", " afp-so-p afp-so-ok") + '<a class="afp-pop-it afp-so-p" href="mailto:sac@aformulabr.com.br">' + ic("carta", 20) + "<span>Falar com a equipe técnica</span></a>" +
+          item("data-guia hidden", "ajuda", "Guia desta tela", " afp-so-p afp-so-ok") + item("data-tour", "ok", "Ver tutorial", " afp-so-p afp-so-ok") + '<a class="afp-pop-it afp-so-p" href="mailto:sac@aformulabr.com.br">' + ic("carta", 20) + "<span>Falar com a equipe técnica</span></a>" +
           '<a class="afp-pop-it" href="/">' + ic("site", 20) + "<span>Ir para o site A Fórmula</span></a>" + item("data-sair", "sair", "Sair da conta", " afp-pop-sair") + "</div></div>" +
       "</div>";
     var inp = bar.querySelector(".afp-busca input"), tm;
@@ -429,7 +490,7 @@
     bar.querySelector(".afp-busca").addEventListener("submit", function (e) { e.preventDefault(); fechaSug(); buscar(); if (innerWidth < 900) inp.blur(); });
     bar.addEventListener("click", function (e) {
       var q = function (s) { return e.target.closest(s); }, pb = q("[data-pop]");
-      if (pb) { var abre = pb.getAttribute("aria-expanded") !== "true"; fecharPops(); if (abre) { pb.setAttribute("aria-expanded", "true"); pb.nextElementSibling.hidden = false; } return; }
+      if (pb) { var abre = pb.getAttribute("aria-expanded") !== "true"; fecharPops(); if (abre) { bar.querySelectorAll("[data-guia]").forEach(function (g) { g.hidden = !guiaDaTela(); }); pb.setAttribute("aria-expanded", "true"); pb.nextElementSibling.hidden = false; } return; }
       if (q("[data-menu]")) {
         if (innerWidth <= 900) { var g = !S.root.classList.contains("gaveta"); fecharPops(); S.root.classList.toggle("gaveta", g); }
         else { S.menuMin = !S.root.classList.contains("min"); S.root.classList.toggle("min", S.menuMin); }
@@ -437,11 +498,11 @@
       }
       if (q("[data-limpaq]")) { inp.value = ""; buscar(); inp.focus(); return; }
       if (q("[data-filtros]")) { var naLista = S.tab === "formulas" || S.tab === "minhas"; S.filtros = naLista ? !filtrosOn() : true; if (!naLista) S.tab = "formulas"; render(); return; }
-      var ir = q("[data-ir]"); if (!ir && !q("[data-ini],[data-receita],[data-tour],[data-sair]")) return;
+      var ir = q("[data-ir]"); if (!ir && !q("[data-ini],[data-receita],[data-tour],[data-guia],[data-sair]")) return;
       fecharPops();
       if (S.root.classList.contains("so-conta") && !q("[data-sair]")) return;
       if (ir) trocarAba(ir.getAttribute("data-ir")); else if (q("[data-ini]")) trocarAba("inicio"); else if (q("[data-receita]")) trocarAba("prescrever");
-      else if (q("[data-tour]")) tour(); else sairConta();
+      else if (q("[data-tour]")) tour(); else if (q("[data-guia]")) verGuia(guiaDaTela()); else sairConta();
     });
     document.addEventListener("click", function (e) { if (!e.target.closest(".afp-popw,.afp-side,[data-menu]")) fecharPops(); });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") fecharPops(true); });
@@ -810,8 +871,9 @@
     wireCards(v);
   }
   function viewMinhas(v) { viewFormulas(v, true); }
-  function novaFormula() {
+  function novaFormula(semGuia) {
     editor({ src: null, nome: "", indicacao: "", forma: "", via: "", componentes: [{ ativo: "", dose: "" }], quantidade: "", posologia: "", tags: [] }, null);
+    if (semGuia !== true) guiaAuto("criar");
   }
 
   /* ---------- validação à prova de erros ---------- */

@@ -10,6 +10,7 @@
 //   POST {registro:{nome,conselho,conselhoNumero,uf}|null} → pede (ou cancela) troca de nome/registro.
 //        Não vale na hora: fica em perfil.pendente até a equipe decidir (api/prescritor-decide).
 //   POST {tutorial:true} → marca que o tutorial já abriu nesta conta.
+//   POST {guia:"prescrever"} → idem, para o guia curto de uma tela (lista em GUIAS).
 //   POST {consultorio:{...}} → grava os dados do consultório (2ª etapa do cadastro, feita dentro da ferramenta).
 // Erros: 401 token ausente/inválido · 403 sem acesso · 400 dados inválidos · 404 imagem inexistente.
 // Gravação: só no PRÓPRIO cadastro (prescribers/{prescriberId}); admin sem cadastro grava em
@@ -40,6 +41,7 @@ function laminas(db) {
 // JSON com chaves em ordem: a mesma lâmina dá sempre o mesmo hash, em qualquer instância.
 const estavel = (v) => JSON.stringify(v, (_, x) => (x && typeof x === "object" && !Array.isArray(x)
   ? Object.keys(x).sort().reduce((o, k) => { o[k] = x[k]; return o; }, {}) : x));
+const GUIAS = ["prescrever", "criar", "pacientes", "receituario"];
 const CAMPOS = ["cep", "endereco", "numero", "complemento", "bairro", "cidadeConsultorio", "ufEndereco", "telConsultorio", "emailReceita"];
 
 async function quem(req) {
@@ -349,6 +351,11 @@ module.exports = async (req, res) => {
       await q.ref.set({ tutorialEm: FieldValue.serverTimestamp() }, { merge: true });
       return res.status(200).json({ ok: true });
     }
+    if (body.guia !== undefined) {   // guia de uma tela: mesma regra do tutorial
+      if (!GUIAS.includes(body.guia)) return res.status(400).json({ ok: false, error: "validation" });
+      await q.ref.set({ ["guia_" + body.guia]: true }, { merge: true });
+      return res.status(200).json({ ok: true });
+    }
     const c = limpar(body.consultorio || {});
     if (!c) return res.status(400).json({ ok: false, error: "validation" });
     const geo = await calcularGeo(c.cep, { prazoMs: 2500 }); // nunca lança; null apaga a coordenada do CEP anterior
@@ -383,6 +390,7 @@ module.exports = async (req, res) => {
   };
   CAMPOS.forEach((k) => { perfil[k] = d[k] || ""; });
   perfil.tutorialVisto = !!d.tutorialEm;
+  perfil.guias = GUIAS.filter((g) => d["guia_" + g] === true);
   perfil.consultorioCompleto = !!(d.cep && d.endereco && d.numero && d.cidadeConsultorio);
   perfil.geo = geo;
   perfil.favorita = d.favorita || "";
