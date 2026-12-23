@@ -72,7 +72,7 @@ module.exports = async (req, res) => {
   // Com hífen: é o formato da 2ª etapa e impede a planilha de ler "01310100" como número (perderia o zero).
   const cep = `${cepDigits.slice(0, 5)}-${cepDigits.slice(5)}`;
 
-  const telefoneDigits = telefone.replace(/\D/g, "");
+  const telefoneDigits = telefone.replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, ""); // "+55 11 9..." e "(11) 9..." são o mesmo número
   // CNPJ virou OPCIONAL (decisão do operador 2026-07-16): valida só se enviado.
   if (!registro || !isEmail(email) ||
       telefoneDigits.length < 10 || (cnpj && !validCNPJ(cnpj))) {

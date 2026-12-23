@@ -7,11 +7,11 @@
 //          para uma falha no meio deixar o cadastro como estava e o painel poder tentar de novo.
 //          Se OUTRO cadastro aprovado usa o mesmo e-mail, o acesso é dele: só marca este como rejected.
 // approve + reenviar:true: só gera e manda outro link de senha; nunca devolve acesso a quem foi revogado.
-// aprovar-registro / recusar-registro: decide a troca de nome/registro pedida pelo médico. Exige "em" (o
-//          pedido que o admin viu na tela): se ele foi cancelado ou trocado nesse meio-tempo, 409.
+// registro-visto: o admin viu a troca de registro que o médico fez (ela já vale). Exige "em" (a troca que
+//          estava na tela): se o médico trocou de novo nesse meio-tempo, 409.
 const crypto = require("crypto");
 const { getDb, verifyAdmin, sendMail, admin, FieldValue } = require("./_lib/backend");
-const { approvalPrescriber, registroDecidido } = require("./_lib/emails");
+const { approvalPrescriber } = require("./_lib/emails");
 const { FLOWS } = require("./_lib/flows");
 const { enqueueFlow, cancelFlow } = require("./_lib/queue");
 
@@ -25,33 +25,14 @@ function sendApprovalEmail(to, nome, resetLink, dados) {
   return sendMail(to, m.subject, m.text, m.html, process.env.REPLY_TO_PRESCRITOR);
 }
 
-async function decidirRegistro({ db, ref, id, p, aprovar, em, motivo, adminEmail }) {
-  const accRef = db.collection("prescriber_access").doc(p.email);
-  const decisao = aprovar ? "aprovado" : "recusado";
-  const r = await db.runTransaction(async (tx) => {
-    const [s, acc] = await Promise.all([tx.get(ref), tx.get(accRef)]);
-    const d = (s.exists && s.data()) || {}, novo = d.pendente, antes = d.registroDecidido;
-    if (antes && antes.em === em) { // clique repetido: mesma resposta, sem gravar nem mandar e-mail de novo
-      return antes.decisao === decisao ? { repetida: true } : { erro: `este pedido já foi ${antes.decisao}` };
-    }
-    if (!novo || novo.em !== em) return { erro: "o pedido foi cancelado ou alterado pelo médico; confira a lista de novo" };
-    if (d.status !== "approved") return { erro: "o cadastro não está aprovado" };
-    const pedido = { nome: novo.nome, conselho: novo.conselho, conselhoNumero: novo.conselhoNumero, uf: novo.uf };
-    tx.set(ref, {
-      ...(aprovar ? pedido : {}), pendente: null, pendenteRecusado: aprovar ? null : motivo || true,
-      registroDecidido: {
-        em, decisao, por: adminEmail, decididoEm: new Date().toISOString(), pedido,
-        anterior: { nome: d.nome || "", conselho: d.conselho || "", conselhoNumero: d.conselhoNumero || "", uf: d.uf || "" },
-      },
-    }, { merge: true });
-    if (aprovar && acc.exists && (acc.data() || {}).prescriberId === id) tx.set(accRef, { nome: pedido.nome }, { merge: true });
-    return { pedido, nome: aprovar ? pedido.nome : d.nome };
+async function marcarVisto({ db, ref, em, adminEmail }) {
+  return db.runTransaction(async (tx) => {
+    const s = await tx.get(ref), d = (s.exists && s.data()) || {}, troca = d.trocaRegistro;
+    if (!troca) return d.registroVisto && d.registroVisto.em === em ? { repetida: true } : { erro: "este aviso não existe mais; confira a lista de novo" };
+    if (troca.em !== em) return { erro: "o médico alterou o registro de novo; confira a lista" };
+    tx.set(ref, { trocaRegistro: null, registroVisto: { em, por: adminEmail, vistoEm: new Date().toISOString() } }, { merge: true });
+    return {};
   });
-  if (r.erro) return { code: 409, corpo: { ok: false, error: r.erro } };
-  if (r.repetida) return { code: 200, corpo: { ok: true, status: decisao, repetida: true } };
-  const m = registroDecidido({ aprovado: aprovar, nome: r.nome, pedido: r.pedido, motivo });
-  const emailSent = await sendMail(p.email, m.subject, m.text, m.html, process.env.REPLY_TO_PRESCRITOR).catch(() => false);
-  return { code: 200, corpo: { ok: true, status: decisao, emailSent } };
 }
 
 module.exports = async (req, res) => {
@@ -63,10 +44,9 @@ module.exports = async (req, res) => {
   try { body = (typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body) || {}; }
   catch (_) { return res.status(400).json({ ok: false, error: "json" }); }
   const id = String(body.id || "");
-  const action = ["approve", "reject", "aprovar-registro", "recusar-registro"].includes(body.action) ? body.action : null;
-  const deRegistro = /-registro$/.test(action || "");
-  const motivo = typeof body.motivo === "string" ? body.motivo.replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ").trim() : "";
-  if (!id || id.includes("/") || !action || (deRegistro && (typeof body.em !== "string" || !body.em || motivo.length > 200))) return res.status(400).json({ ok: false, error: "validation" });
+  const action = ["approve", "reject", "registro-visto"].includes(body.action) ? body.action : null;
+  const deRegistro = action === "registro-visto";
+  if (!id || id.includes("/") || !action || (deRegistro && (typeof body.em !== "string" || !body.em))) return res.status(400).json({ ok: false, error: "validation" });
 
   const db = getDb();
   const ref = db.collection("prescribers").doc(id);
@@ -77,11 +57,11 @@ module.exports = async (req, res) => {
 
   if (deRegistro) {
     try {
-      const r = await decidirRegistro({ db, ref, id, p, aprovar: action === "aprovar-registro", em: body.em, motivo, adminEmail });
-      return res.status(r.code).json(r.corpo);
+      const r = await marcarVisto({ db, ref, em: body.em, adminEmail });
+      return r.erro ? res.status(409).json({ ok: false, error: r.erro }) : res.status(200).json({ ok: true, status: "visto", ...r });
     } catch (e) {
-      console.error("[decide] registro: falha ao gravar:", id, e && e.code);
-      return res.status(500).json({ ok: false, error: "não foi possível gravar a decisão; tente de novo" });
+      console.error("[decide] registro visto: falhou:", id, e && e.code);
+      return res.status(500).json({ ok: false, error: "não foi possível gravar; tente de novo" });
     }
   }
 

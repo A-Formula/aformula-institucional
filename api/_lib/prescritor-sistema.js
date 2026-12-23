@@ -7,8 +7,8 @@
 //   POST {envio:{para,destino,paciente,pdf}} → receita em PDF por e-mail (ver enviarReceita).
 //   POST {perfil:{...}} → grava só as chaves enviadas (ver PERFIL); devolve os valores normalizados.
 //   POST {foto|logo:"data:image/...;base64,..."|""} → imagem do perfil ("" apaga).
-//   POST {registro:{nome,conselho,conselhoNumero,uf}|null} → pede (ou cancela) troca de nome/registro.
-//        Não vale na hora: fica em perfil.pendente até a equipe decidir (api/prescritor-decide).
+//   POST {registro:{nome,conselho,conselhoNumero,uf}} → troca nome/registro na hora. Mudou só o nome: livre.
+//        Mudou conselho, número ou UF: vale na hora e o painel admin é avisado (trocaRegistro).
 //   POST {tutorial:true} → marca que o tutorial já abriu nesta conta.
 //   POST {guia:"prescrever"} → idem, para o guia curto de uma tela (lista em GUIAS).
 //   POST {consultorio:{...}} → grava os dados do consultório (2ª etapa do cadastro, feita dentro da ferramenta).
@@ -135,6 +135,8 @@ async function enviarReceita(q, e) {
     if (!to || !EMAIL_ESTRITO.test(to) || destinoNome === null) return nao(400, "validation");
   } else return nao(400, "validation");
 
+  if (suspeito(destinoNome)) destinoNome = ""; // nome digitado pelo médico: com link, sai sem o nome
+
   if (typeof e.pdf !== "string") return nao(400, "pdf");
   if (e.pdf.length > Math.ceil(PDF_MAX / 3) * 4) return nao(413, "pdf");
   if (!/^[A-Za-z0-9+/]+={0,2}$/.test(e.pdf)) return nao(400, "pdf");
@@ -240,7 +242,7 @@ function limparImagem(v, max) {
 }
 
 // ── Nome e registro profissional ──
-// Regra única do cadastro público e do pedido de troca.
+// Regra única do cadastro público e da troca pelo perfil.
 const REGISTRO = ["nome", "conselho", "conselhoNumero", "uf"];
 function limparRegistro(b) {
   const t = (v, n) => String(typeof v === "string" || typeof v === "number" ? v : "")
@@ -249,33 +251,46 @@ function limparRegistro(b) {
   return o.nome && o.conselho && o.conselhoNumero && /^[A-Z]{2}$/.test(o.uf) ? o : null;
 }
 const regTexto = (r) => `${r.nome}, ${r.conselho} ${r.conselhoNumero}/${r.uf}`;
-async function pedirRegistro(q, pedido) {
-  const novo = pedido === null ? null : limparRegistro(pedido && typeof pedido === "object" ? pedido : {});
-  if (pedido !== null && !novo) return { code: 400, error: "validation" };
-  if (!q.access.prescriberId) return { code: 409, error: "sem-cadastro" }; // admin sem cadastro: o painel não teria o que aprovar
+// O que vale sem revisão e aparece nos e-mails de receita: link viraria golpe com o e-mail da marca.
+// \p{Cf} = caracteres invisíveis e inversores de texto.
+const suspeito = (v) => /:\/\/|www\.|[\/@<>]|\p{Cf}|\.(com|net|org|br|io|info|app|link|site|online|xyz|ly|shop|store|club|dev)(?![\p{L}\d])/iu.test(v);
+async function trocarRegistro(q, pedido) {
+  const novo = limparRegistro(pedido && typeof pedido === "object" ? pedido : {});
+  if (!novo) return { code: 400, error: "validation" };
+  if (!q.access.prescriberId) return { code: 409, error: "sem-cadastro" }; // admin sem cadastro de prescritor
+  const accRef = q.db.collection("prescriber_access").doc(q.email);
   const r = await q.db.runTransaction(async (tx) => {
-    const s = await tx.get(q.ref);
+    const [s, acc] = await Promise.all([tx.get(q.ref), tx.get(accRef)]);
+    // Acesso revogado ou passado a outro cadastro depois da checagem de entrada: não grava nada.
+    if (!acc.exists || (acc.data() || {}).prescriberId !== q.access.prescriberId) return { code: 403, error: "auth" };
     if (!s.exists) return { code: 409, error: "sem-cadastro" };
     const d = s.data() || {};
-    if (!novo) {
-      if (d.pendente) tx.set(q.ref, { pendente: null }, { merge: true });
-      return { code: 200, pendente: null };
-    }
     const atual = { nome: d.nome || q.access.nome || "", conselho: d.conselho || "", conselhoNumero: d.conselhoNumero || "", uf: d.uf || "" };
     if (REGISTRO.every((k) => novo[k] === atual[k])) return { code: 400, error: "igual" };
-    if (d.pendente && REGISTRO.every((k) => novo[k] === d.pendente[k])) return { code: 200, pendente: d.pendente }; // clique duplo
-    const pendente = { ...novo, em: new Date().toISOString() }; // "em" também identifica o pedido na hora de decidir
-    // 1 aviso por hora e por médico: pedir e cancelar em sequência não enche a caixa da equipe.
-    const avisar = !(Date.now() - (d.registroAvisoEm || 0) < 60 * 60 * 1000);
-    tx.set(q.ref, { pendente, pendenteRecusado: null, ...(avisar ? { registroAvisoEm: Date.now() } : {}) }, { merge: true });
-    return { code: 200, pendente, atual, avisar };
+    // Só o que mudou: cadastro antigo com "12345/SP" no número continua podendo trocar o nome.
+    if (REGISTRO.some((k) => novo[k] !== atual[k] && suspeito(novo[k])) || !/\p{L}/u.test(novo.nome)) return { code: 400, error: "validation" };
+    const mudouRegistro = ["conselho", "conselhoNumero", "uf"].some((k) => novo[k] !== atual[k]);
+    const em = new Date().toISOString(), aberto = d.trocaRegistro || null;
+    // Várias trocas antes de a equipe ver viram um aviso só, que compara com o último registro já visto.
+    const trocaRegistro = mudouRegistro ? { em, anterior: aberto ? aberto.anterior : atual } : aberto;
+    // 1 e-mail por hora e por médico; o painel mostra sempre.
+    const avisar = mudouRegistro && !(Date.now() - (d.registroAvisoEm || 0) < 60 * 60 * 1000);
+    tx.set(q.ref, {
+      ...novo, trocaRegistro, pendente: null, pendenteRecusado: null,
+      ...(mudouRegistro ? { registroHistorico: [...(d.registroHistorico || []), { em, anterior: atual, novo }].slice(-50) }
+        : { nomeHistorico: [...(d.nomeHistorico || []), { em, anterior: atual.nome, novo: novo.nome }].slice(-20) }),
+      ...(avisar ? { registroAvisoEm: Date.now() } : {}),
+    }, { merge: true });
+    if (novo.nome !== atual.nome) tx.set(accRef, { nome: novo.nome }, { merge: true });
+    return { code: 200, atual, avisar, registroNovo: !!trocaRegistro };
   });
   if (r.avisar) {
-    await notify(`[Prescritor] Pedido de troca de registro: ${r.atual.nome}`,
-      `Atual: ${regTexto(r.atual)}\nNovo: ${regTexto(novo)}\nE-mail: ${q.email}\n\nAprovar ou recusar: ${SITE}/admin (menu Prescritores).`)
-      .catch((e) => console.error("[sistema] aviso de registro falhou:", e && e.code));
+    const saiu = await notify(`[Prescritor] Registro alterado: ${r.atual.nome}`,
+      `Antes: ${regTexto(r.atual)}\nAgora: ${regTexto(novo)}\nE-mail: ${q.email}\n\nA troca já está valendo. Conferir e marcar como vista: ${SITE}/admin (menu Prescritores).`)
+      .catch((e) => { console.error("[sistema] aviso de registro falhou:", e && e.code); return false; });
+    if (!saiu) await q.ref.set({ registroAvisoEm: 0 }, { merge: true }).catch(() => {}); // não saiu: a próxima troca tenta de novo
   }
-  return r;
+  return { ...r, novo };
 }
 
 const MAX_MINHAS = 300;
@@ -337,8 +352,8 @@ module.exports = async (req, res) => {
       return res.status(200).json({ ok: true });
     }
     if (body.registro !== undefined) {
-      const r = await pedirRegistro(q, body.registro);
-      return res.status(r.code).json(r.code === 200 ? { ok: true, pendente: r.pendente } : { ok: false, error: r.error });
+      const r = await trocarRegistro(q, body.registro);
+      return res.status(r.code).json(r.code === 200 ? { ok: true, registro: r.novo, registroNovo: r.registroNovo } : { ok: false, error: r.error });
     }
     if (body.minhas) {
       const m = limparMinhas(body.minhas);
@@ -405,9 +420,7 @@ module.exports = async (req, res) => {
   ["tratamento", "nomeExibicao", "bio", "rqe", "instagram", "site"].forEach((k) => { perfil[k] = d[k] || ""; });
   ["foto", "logo"].forEach((k) => { perfil[k] = (midia && midia[k]) || ""; });
   if (!midia) perfil.midiaFalhou = true;
-  const pd = d.pendente;
-  perfil.pendente = pd ? { nome: pd.nome, conselho: pd.conselho, conselhoNumero: pd.conselhoNumero, uf: pd.uf, em: pd.em } : null;
-  perfil.pendenteRecusado = (!pd && d.pendenteRecusado) || null;
+  perfil.registroNovo = !!d.trocaRegistro; // trocado e ainda não visto pela equipe
   const iguais = !!(req.query && req.query.versao === lam.versao);
   return res.status(200).json({ ok: true, perfil, versao: lam.versao, ...(iguais ? { laminasIguais: true } : { laminas: lam.lista }), minhas, minhasRev });
 };

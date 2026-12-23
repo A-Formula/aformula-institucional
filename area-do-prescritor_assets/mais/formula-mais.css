@@ -826,3 +826,5 @@ body.afp-lock #af-cookie{display:none}
 /* perfil: nome ou e-mail longo quebra em vez de alargar o cartão */
 .afp-pf-g>*{min-width:0}.afp-pf-g .afp-panel{overflow-wrap:anywhere}.afp-pf-h .afp-ghost{flex:none}
 @media(max-width:820px){.afp-pf-g{grid-template-columns:minmax(0,1fr)}}
+/* janela da fórmula: botão não achata nem desalinha */
+.afp-dlg-b>.afp-ghost{flex:none;min-height:42px}.afp-dlg-fa .afp-ghost{justify-content:center}

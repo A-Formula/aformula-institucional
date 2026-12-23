@@ -367,29 +367,6 @@ function approvalPrescriber(nome, resetLink, dados) {
   return { subject, text, html };
 }
 
-// ── TROCA DE NOME/REGISTRO decidida pela equipe ──
-//   d: { aprovado, nome (de quem recebe hoje), pedido {nome, conselho, conselhoNumero, uf}, motivo }
-function registroDecidido({ aprovado, nome, pedido, motivo }) {
-  const primeiro = firstName(nome), dado = `${pedido.nome}, ${registro(pedido)}`;
-  const subject = aprovado ? "Seu registro foi atualizado" : "Sua troca de registro não foi aprovada";
-  const linhas = aprovado
-    ? ["Conferimos e aprovamos a troca que você pediu na Área do Prescritor.", `Passa a valer: ${dado}.`,
-       "Suas próximas receitas já saem com estes dados."]
-    : ["Conferimos a troca que você pediu na Área do Prescritor e não foi possível aprovar.", `Pedido: ${dado}.`,
-       ...(motivo ? [`Motivo: ${motivo}`] : []),
-       "Seus dados atuais continuam valendo e o seu acesso não muda. Para corrigir, faça um novo pedido no seu perfil ou responda este e-mail."];
-  return {
-    subject,
-    text: [`Dr(a). ${primeiro},`, ...linhas, AREA_URL, assinaturaText()].join("\n\n"),
-    html: layout(`
-    <h1 style="margin:0 0 14px;font-size:21px;color:${DARK};">${subject}</h1>
-    <p style="margin:0 0 14px;">Dr(a). <strong>${esc(primeiro)}</strong>,</p>
-    ${linhas.map((l) => `<p style="margin:0 0 14px;">${esc(l)}</p>`).join("")}
-    ${btn(AREA_URL, "Abrir a Área do Prescritor")}
-    ${assinaturaHtml()}`),
-  };
-}
-
 // ── RECEITA EM ANEXO (área do prescritor) ──
 // Sem a casca institucional de propósito: quem recebe pode ser um paciente ou outra farmácia, e a
 // receita não pode vir com promoção de farmácia. Nada de logo, link ou rodapé de cadastro.
@@ -419,7 +396,7 @@ function receitaEmAnexo({ canal, medico, dados, paciente, destinoNome }) {
 }
 
 module.exports = {
-  receitaEmAnexo, registroDecidido,
+  receitaEmAnexo,
   welcomeNewsletter, welcomePrescriber, approvalPrescriber,
   // Reaproveitados por _lib/flows.js (os 18 e-mails das réguas) — casca e voz únicas.
   layout, btn, ps, esc, firstName, assinaturaText, assinaturaHtml, addContactHtml,

@@ -60,7 +60,7 @@
   th{background:#eef4f4;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--teal-700)}
   tr:last-child td{border-bottom:none}
   tr:hover td{background:#fafcfc}
-  .tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px}
+  .tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
   .tag.new{background:#fff2d6;color:#8a5a00} .tag.done{background:#d8f3e6;color:#0a6b45}
   .tag.pending{background:#fff2d6;color:#8a5a00} .tag.approved{background:#d8f3e6;color:#0a6b45} .tag.rejected{background:#f7dcd7;color:#a02b1a}
   .empty{padding:40px;text-align:center;color:var(--mut);background:#fff;border:1px dashed var(--line);border-radius:12px}
@@ -580,8 +580,8 @@ async function loadCounts(){
     const c1 = await db.collection('contact_messages').where('status','==','new').get();
     const b1=$('#badge-inbox'); if(c1.size){b1.textContent=c1.size;b1.classList.remove('hidden');}else b1.classList.add('hidden');
     const c2 = await db.collection('prescribers').where('status','==','pending').get();
-    // Pedido de troca de registro: "em" só existe enquanto o pedido está aberto.
-    const cr = await db.collection('prescribers').where('pendente.em','>','').get();
+    // Troca de registro feita pelo médico: "em" só existe enquanto ninguém marcou como vista.
+    const cr = await db.collection('prescribers').where('trocaRegistro.em','>','').get();
     const nP=c2.size+cr.docs.filter(d=>trocaDe(d.data())).length;
     const b2=$('#badge-presc'); if(nP){b2.textContent=nP;b2.classList.remove('hidden');}else b2.classList.add('hidden');
     const c3 = await db.collection('career_applications').where('status','==','new').get();
@@ -1069,13 +1069,13 @@ async function vInbox(){
 
 /* ---------- PRESCRITORES ---------- */
 const ST_LABEL={pending:'pendente',approved:'aprovado',rejected:'recusado'};
-// Pedido de troca de nome/registro em aberto (só vale para quem tem acesso; revogado sai da fila).
-const trocaDe = m => (m.status==='approved' && m.pendente && m.pendente.em) ? m.pendente : null;
+// Registro trocado pelo médico e ainda não visto (já está valendo; revogado sai da lista).
+const trocaDe = m => (m.status==='approved' && m.trocaRegistro && m.trocaRegistro.em) ? m.trocaRegistro : null;
 async function vPresc(){
   const v=$('#view');
   v.innerHTML=`<div class="topbar"><div><h1 class="page">Cadastros de prescritores</h1><p class="hint" id="p-count"></p></div><button class="btn" id="p-csv">⬇ Exportar CSV</button></div>
   <div class="toolbar">
-    <select class="fld" id="f-status" style="max-width:170px"><option value="">Status: todos</option><option value="pending">Pendentes</option><option value="approved">Aprovados</option><option value="rejected">Recusados</option><option value="troca">Troca de registro</option></select>
+    <select class="fld" id="f-status" style="max-width:170px"><option value="">Status: todos</option><option value="pending">Pendentes</option><option value="approved">Aprovados</option><option value="rejected">Recusados</option><option value="troca">Registro alterado</option></select>
     <select class="fld" id="f-esp" style="max-width:230px"><option value="">Especialidade: todas</option></select>
     <select class="fld" id="f-uf" style="max-width:120px"><option value="">UF: todas</option></select>
     <select class="fld" id="f-cidade" style="max-width:200px"><option value="">Cidade: todas</option></select>
@@ -1096,7 +1096,7 @@ async function vPresc(){
       &&(!q||[m.nome,m.email,m.telefone,m.cidade,m.cep,m.conselhoNumero].some(x=>String(x||'').toLowerCase().includes(q))));
     const n={pending:0,approved:0,rejected:0}; all.forEach(m=>{if(n[m.status]!=null)n[m.status]++;});
     $('#p-count').textContent=`${current.length} de ${all.length} cadastro(s) · ${n.pending} pendente(s), ${n.approved} aprovado(s), ${n.rejected} recusado(s)`
-      +(all.some(trocaDe)?` · ${all.filter(trocaDe).length} troca(s) de registro para decidir.`:'.');
+      +(all.some(trocaDe)?` · ${all.filter(trocaDe).length} registro(s) alterado(s) para conferir.`:'.');
     render(current);
   }
   function render(list){
@@ -1115,21 +1115,16 @@ async function vPresc(){
     h+='</tbody></table>'; $('#rows').innerHTML=h;
     wire();
   }
-  // Fila de trocas: atual e novo lado a lado, com o que muda em destaque. Fica acima da lista e fora dos filtros.
+  // Avisos de registro alterado: antes e agora lado a lado, com o que mudou em destaque. A troca já vale; aqui só se confere.
   function renderTrocas(){
-    const lista=all.filter(trocaDe).sort((a,b)=>String(a.pendente.em).localeCompare(String(b.pendente.em)));
+    const lista=all.filter(trocaDe).sort((a,b)=>String(a.trocaRegistro.em).localeCompare(String(b.trocaRegistro.em)));
     if(!lista.length) return;
     const campos=[['Nome','nome'],['Conselho','conselho'],['Número','conselhoNumero'],['UF','uf']];
-    $('#trocas').innerHTML='<h2 style="font-size:16px;margin:0 0 10px;color:var(--teal-d)">Trocas de registro para decidir</h2>'+lista.map(m=>`<div class="card troca" style="padding:18px;margin-bottom:14px">
-      <p class="hint" style="margin:0 0 10px">${esc(m.email)} · pedido em ${fmtTs(m.pendente.em)}</p>
-      <table><thead><tr><th></th><th>Atual</th><th>Novo</th></tr></thead><tbody>${campos.map(([t,k])=>`<tr><th>${t}</th><td>${esc(m[k]||'—')}</td><td>${(m[k]||'')===m.pendente[k]?esc(m.pendente[k]):`<strong style="color:var(--teal)">${esc(m.pendente[k])}</strong>`}</td></tr>`).join('')}</tbody></table>
-      <div style="margin-top:12px;display:flex;gap:8px"><button class="btn btn--sm" data-ta="${esc(m.id)}">Aprovar troca</button><button class="btn btn--danger btn--sm" data-tr="${esc(m.id)}">Recusar troca</button></div></div>`).join('');
-    const pedido=id=>all.find(m=>m.id===id).pendente.em;
-    v.querySelectorAll('[data-ta]').forEach(b=>b.addEventListener('click',()=>{ if(confirm('Aprovar a troca? O nome e o registro novos passam a valer nas receitas.')) decide(b.dataset.ta,'aprovar-registro',b,{em:pedido(b.dataset.ta)}); }));
-    v.querySelectorAll('[data-tr]').forEach(b=>b.addEventListener('click',()=>{
-      const motivo=prompt('Motivo da recusa (opcional, até 200 letras). O médico recebe este texto.','');
-      if(motivo!==null) decide(b.dataset.tr,'recusar-registro',b,{em:pedido(b.dataset.tr),motivo:motivo.trim().slice(0,200)});
-    }));
+    $('#trocas').innerHTML='<h2 style="font-size:16px;margin:0 0 10px;color:var(--teal-d)">Registros alterados pelo prescritor</h2><p class="hint" style="margin:0 0 12px">A alteração já está valendo nas receitas. Confira no conselho; se não bater, use “Revogar” na lista.</p>'+lista.map(m=>{const a=m.trocaRegistro.anterior||{};return `<div class="card troca" style="padding:18px;margin-bottom:14px">
+      <p class="hint" style="margin:0 0 10px">${esc(m.email)} · alterado em ${fmtTs(m.trocaRegistro.em)}</p>
+      <table><thead><tr><th></th><th>Antes</th><th>Agora</th></tr></thead><tbody>${campos.map(([t,k])=>`<tr><th>${t}</th><td>${esc(a[k]||'—')}</td><td>${(a[k]||'')===(m[k]||'')?esc(m[k]||'—'):`<strong style="color:var(--teal)">${esc(m[k]||'—')}</strong>`}</td></tr>`).join('')}</tbody></table>${campos.every(([,k])=>(a[k]||'')===(m[k]||''))?'<p class="hint" style="margin:10px 0 0">O registro foi alterado e depois voltou ao anterior.</p>':''}
+      <div style="margin-top:12px"><button class="btn btn--sm" data-tv="${esc(m.id)}">Marcar como visto</button></div></div>`;}).join('');
+    v.querySelectorAll('[data-tv]').forEach(b=>b.addEventListener('click',()=>decide(b.dataset.tv,'registro-visto',b,{em:all.find(m=>m.id===b.dataset.tv).trocaRegistro.em})));
   }
   ['#f-status','#f-esp','#f-uf','#f-cidade'].forEach(s=>$(s).addEventListener('change',apply));
   $('#f-q').addEventListener('input',apply);
@@ -1150,7 +1145,6 @@ async function vPresc(){
       const r=await fetch('/api/prescritor-decide',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({id,action,...extra})});
       const j=await r.json().catch(()=>({error:'o servidor não respondeu direito (HTTP '+r.status+')'}));
       if(!j.ok) throw new Error(j.error||'falha');
-      if(j.emailSent===false&&action!=='approve') alert('Decisão gravada, mas o e-mail de aviso ao médico não saiu. Avise por outro canal.');
       if(action==='approve'){
         const bg=document.createElement('div'); bg.className='modal-bg';
         bg.innerHTML=`<div class="modal"><h2>${extra&&extra.reenviar?'Link de senha reenviado ✓':'Prescritor aprovado ✓'}</h2>

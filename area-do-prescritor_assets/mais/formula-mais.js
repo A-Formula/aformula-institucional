@@ -15,6 +15,7 @@
   var S = { laminas: [], perfil: {}, lojas: [], tab: "inicio", q: "", esp: null, rx: [], imgCache: {}, open: null, paciente: "" };
 
   var ICON = {
+    aviso: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.4v.1"/>',
     inicio: '<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
     formulas: '<path d="M9 3h6"/><path d="M10 3v6.5L4.6 18.4A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.4-2.6L14 9.5V3"/><path d="M7.5 15h9"/>',
     laminas: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>',
@@ -163,7 +164,7 @@
     function abrir(x) {
       S.laminas = x.laminas || []; S.minhas = x.minhas || []; S.rev = x.minhasRev || 0; invalidar();
       aplicarPerfil(x.perfil || {});
-      S.rx = lsU(LS_RX, []); var pv = lsU(LS_RX + "-pac", null); if (pv) { S.pacId = pv.id || null; S.paciente = pv.nome || ""; }
+      S.rx = lsU(LS_RX, []); var pv = lsU(LS_RX + "-pac", null); if (pv) { S.pacId = pv.id || null; S.paciente = pv.nome || ""; S.destK = pv.farm || ""; }
       el.innerHTML = '<header class="afp-bar"></header><div class="afp-corpo"></div>'; S.el = el.lastChild; montarBarra(el.firstChild); abriu = true;
       var hs = history.state || {}; if (hs.afp) { S.tab = hs.afp; S.open = hs.open || null; }
       if (!S.perfil.consultorioCompleto) return viewConsultorio(false);   // 2ª etapa obrigatória
@@ -245,7 +246,7 @@
     });
     g(p.cep ? "c-num" : "c-cep").focus();
   }
-  function saveRx() { if (!S.rx.length) S.destK = ""; if (S.tourOn) return; lsUSet(LS_RX, S.rx); lsUSet(LS_RX + "-pac", { id: S.pacId, nome: S.paciente || "" }); }   // o tutorial simula, não grava
+  function saveRx() { if (!S.rx.length) S.destK = ""; if (S.tourOn) return; lsUSet(LS_RX, S.rx); lsUSet(LS_RX + "-pac", { id: S.pacId, nome: S.paciente || "", farm: S.destK || "" }); }   // o tutorial simula, não grava
 
   /* ---------- início + tutorial guiado ---------- */
   function irPara(tab) { S.tab = tab; S.open = null; render(); window.scrollTo(0, 0); }
@@ -519,12 +520,18 @@
   }
   window.addEventListener("popstate", function (e) {
     if (!S.bar || S.tourOn || !e.state || !e.state.afp) return;
-    document.querySelectorAll(".afp-modal").forEach(function (m) { if (m.fechar) m.fechar(); }); fecharPops(); S.tab = e.state.afp; S.open = e.state.open; render(); window.scrollTo(0, 0);
+    var ms = [].slice.call(document.querySelectorAll(".afp-modal"));
+    if (ms.length) {   // com janela aberta, "voltar" fecha a janela e a pessoa continua na mesma tela
+      history.pushState({ afp: S.tab, open: S.open || null }, "");
+      if (!ms.some(function (m) { return m.mudou && m.mudou(); }) || confirm("Fechar sem salvar a fórmula?")) ms.forEach(function (m) { if (m.fechar) m.fechar(); });
+      return;
+    }
+    fecharPops(); S.tab = e.state.afp; S.open = e.state.open; render(); window.scrollTo(0, 0);
   });
   // outra aba do navegador mudou pacientes, farmácias ou receita: relê em vez de sobrescrever
   window.addEventListener("storage", function (e) {
     if (!S.bar || S.tourOn || !e.key || e.key.indexOf("afp-") !== 0 || e.newValue === null || e.key.slice(-uid().length) !== uid()) return;
-    S.pac = null; S.farm = null; S.rx = lsU(LS_RX, []); var pv = lsU(LS_RX + "-pac", null) || {}; S.pacId = pv.id || null; S.paciente = pv.nome || "";
+    S.pac = null; S.farm = null; S.rx = lsU(LS_RX, []); var pv = lsU(LS_RX + "-pac", null) || {}; S.pacId = pv.id || null; S.paciente = pv.nome || ""; S.destK = pv.farm || "";
     if (!document.querySelector(".afp-modal") && S.root.getAttribute("data-tab") !== "consultorio") render();
   });
   function filtrosOn() { return S.filtros == null ? innerWidth > 900 : S.filtros; }
@@ -617,7 +624,7 @@
     var solta = prende(d), tt = d.querySelector(".afp-title-in"), alt = function () { tt.style.height = "auto"; tt.style.height = tt.scrollHeight + "px"; };
     tt.addEventListener("input", function () { if (/\n/.test(tt.value)) { tt.value = tt.value.replace(/\s*\n\s*/g, " "); f.nome = tt.value; } alt(); }); tt.addEventListener("keydown", function (e) { if (e.key === "Enter") e.preventDefault(); }); alt();
     function close() { d.remove(); solta(); document.removeEventListener("keydown", k); }
-    d.fechar = close;
+    d.fechar = close; var antes = JSON.stringify(f); d.mudou = function () { return JSON.stringify(f) !== antes; };
     function k(e) { if (e.key === "Escape") close(); }
     document.addEventListener("keydown", k);
     function wireRows() {
@@ -699,6 +706,17 @@
       }
       box.innerHTML = ""; return true;
     }
+    // depois do primeiro aviso, a lista acompanha o que a pessoa corrige
+    function reve(e) {
+      if (e.target.closest("[data-save],[data-minha]")) return;
+      setTimeout(function () {
+        var box = d.querySelector("#afp-val"); if (!box || !box.firstChild) return;
+        var ul = box.querySelector(".afp-val-err ul"), er = validar(f).erros;
+        if (ul && er.length) ul.innerHTML = er.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("");
+        else if (ul || e.type === "input") { box.innerHTML = ""; confirmado = ""; }
+      }, 0);
+    }
+    d.addEventListener("input", reve); d.addEventListener("change", reve); d.addEventListener("click", reve);
     d.querySelector("[data-save]").addEventListener("click", function () {
       if (!checar("rx")) return;
       f.componentes = f.componentes.filter(function (c) { return (c.ativo || "").trim(); });
@@ -729,7 +747,7 @@
     d.querySelector(".afp-title-in").focus();
   }
   function toast(t) {
-    var n = document.createElement("div"); n.className = "afp-toast"; n.innerHTML = ic("ok", 16) + esc(t);
+    var n = document.createElement("div"); n.className = "afp-toast"; n.innerHTML = ic(/^(Informe|Corrija|Escolha|Imagem|Não|Sem |Uma das|Limite|Sua sessão|O e-mail não|Favorita salva só|Logo salvo só)/.test(t) ? "aviso" : "ok", 16) + esc(t);
     document.body.appendChild(n); setTimeout(function () { n.classList.add("out"); }, 1800); setTimeout(function () { n.remove(); }, 2200);
   }
 
@@ -1343,7 +1361,7 @@
 
   /* ---------- meu perfil: editável como numa rede social ---------- */
   // Na hora: foto, capa de dados, bio, especialidade, contato, consultório, logo. Nome e registro identificam quem
-  // prescreve: a troca vira pedido e só vale na receita depois que a equipe confere.
+  // prescreve: a troca vale na hora e, se mudar o registro, o painel admin é avisado.
   function semTitulo(n) { return (n || "").replace(/^\s*dra?\.?\s+/i, "").trim(); }
   function esquece() { try { localStorage.removeItem(LS_DADOS + ":" + norm(S.access.email || "")); } catch (_) {} }
   function fotoOk(u) { return /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(u || "") ? u : ""; }
@@ -1360,7 +1378,7 @@
   function linkSite(u) { return /^https?:\/\/[^\s"'<>]+$/i.test(u || "") ? u : ""; }
 
   function viewPerfil(v) {
-    var p = S.perfil, c = S.cfg, pend = p.pendente;
+    var p = S.perfil, c = S.cfg;
     var falta = [["foto", !fotoOk(p.foto), "Colocar uma foto"], ["edita", !p.bio, "Escrever uma apresentação"], ["edita", !p.rqe && !ehNutri(), "Informar o RQE"], ["edita", !p.instagram && !p.site, "Incluir site ou Instagram"], ["logo", !c.logo, "Enviar o logo da receita"]].filter(function (x) { return x[1]; });
     var pct = Math.round((1 - falta.length / (ehNutri() ? 4 : 5)) * 100);
     function kv(r, val) { return '<div class="afp-kv"><span>' + r + "</span><b>" + (esc(val) || "<i>não informado</i>") + "</b></div>"; }
@@ -1369,19 +1387,16 @@
       ([p.cidadeConsultorio || p.cidade, p.ufEndereco || p.uf].filter(Boolean).length ? "<span>" + ic("loja", 16) + esc([p.cidadeConsultorio || p.cidade, p.ufEndereco || p.uf].filter(Boolean).join("/")) + "</span>" : "");
     v.innerHTML = '<section class="afp-pf"><div class="afp-pf-capa" aria-hidden="true"></div><div class="afp-pf-topo">' +
       '<button type="button" class="afp-pf-foto" data-pf="foto" aria-label="' + (fotoOk(p.foto) ? "Trocar" : "Colocar") + ' foto de perfil"><span class="afp-eu">' + rosto() + "</span><i>" + ic("camera", 20) + "</i></button>" +
-      '<div class="afp-pf-id"><h2>' + esc(c.exibe) + '</h2><p class="afp-pf-reg"><span class="afp-pf-ok">' + ic("ok", 14) + "Registro validado</span>" + esc([c.registro, c.especialidade, p.rqe ? "RQE " + p.rqe : ""].filter(Boolean).join(" · ")) + "</p></div>" +
+      '<div class="afp-pf-id"><h2>' + esc(c.exibe) + '</h2><p class="afp-pf-reg"><span class="afp-pf-ok">' + ic("ok", 14) + (p.registroNovo ? "Registro atualizado" : "Registro validado") + "</span>" + esc([c.registro, c.especialidade, p.rqe ? "RQE " + p.rqe : ""].filter(Boolean).join(" · ")) + "</p></div>" +
       '<button type="button" class="afp-btn" data-pf="edita">' + ic("editar", 18) + " Editar perfil</button></div>" +
       '<p class="afp-pf-bio">' + (p.bio ? esc(p.bio) : "<i>Conte em poucas linhas como você atende.</i>") + "</p>" + (redes ? '<div class="afp-pf-redes">' + redes + "</div>" : "") +
       (falta.length ? '<div class="afp-pf-falta"><div><b>Perfil ' + pct + '% completo</b><span class="afp-pf-bar"><i style="width:' + pct + '%"></i></span></div>' + falta.slice(0, 3).map(function (x) { return '<button type="button" class="afp-chip" data-pf="' + x[0] + '">' + ic("mais", 15) + x[2] + "</button>"; }).join("") + "</div>" : "") + "</section>" +
-      (pend ? '<div class="afp-pf-pend">' + ic("escudo", 20) + "<p><b>Troca em análise:</b> " + esc(pend.nome) + ", " + esc(pend.conselho + " " + pend.conselhoNumero + "/" + pend.uf) + '. Até a equipe confirmar, a receita sai com os dados atuais.</p><button type="button" class="afp-link" data-pf="cancela">Cancelar pedido</button></div>' :
-        p.pendenteRecusado ? '<div class="afp-pf-pend">' + ic("escudo", 20) + "<p><b>A última troca de registro não foi aprovada.</b> Confira os dados e envie de novo, ou fale com sac@aformulabr.com.br.</p></div>" : "") +
       '<div class="afp-pf-g">' +
-      cx("Nome e registro", kv("Nome na receita", c.nome) + kv("Registro", c.registro), pend ? "" : "registro") +
+      cx("Nome e registro", kv("Nome na receita", c.nome) + kv("Registro", c.registro), "registro") +
       cx("Consultório", kv("Endereço", [[p.endereco, p.numero, p.complemento].filter(Boolean).join(", "), p.bairro].filter(Boolean).join(" — ")) + kv("Região", [p.cidadeConsultorio || p.cidade, p.ufEndereco || p.uf].filter(Boolean).join("/") + (p.cep ? " · CEP " + p.cep : "")) + kv("Contato na receita", [p.telConsultorio || p.telefone, p.emailReceita || p.email].filter(Boolean).join(" · ")), "cons") +
       cx("Logo da receita", '<div class="afp-pf-logo">' + (c.logo ? '<img alt="Seu logo" src="' + c.logo + '">' : ic("upload", 26)) + "<small>Sai no canto superior direito da receita.</small></div>" + '<button type="button" class="afp-link" data-pf="modelo">Ver como a receita sai</button>', "logo", c.logo ? "Trocar" : "Enviar") +
       cx("Acesso", kv("E-mail de acesso", p.email) + kv("Celular", p.telefone), "senha", "Trocar senha") + "</div>";
-    var ac = { edita: editarPerfil, foto: escolherFoto, registro: editarRegistro, cons: function () { viewConsultorio(true); scrollTo(0, 0); }, logo: escolherLogo, modelo: function () { irPara("receituario"); }, senha: trocarSenha,
-      cancela: function () { salvaPerfil({ registro: null }).then(function () { mudaPerfil({ pendente: null }); render(); toast("Pedido cancelado"); }).catch(function () { toast("Não foi possível cancelar agora"); }); } };
+    var ac = { edita: editarPerfil, foto: escolherFoto, registro: editarRegistro, cons: function () { viewConsultorio(true); scrollTo(0, 0); }, logo: escolherLogo, modelo: function () { irPara("receituario"); }, senha: trocarSenha };
     v.querySelectorAll("[data-pf]").forEach(function (b) { b.addEventListener("click", function () { ac[b.getAttribute("data-pf")](); }); });
   }
   function escolherArquivo(tipos, usa) { var i = document.createElement("input"); i.type = "file"; i.accept = tipos; i.addEventListener("change", function () { if (i.files[0]) usa(i.files[0]); }); i.click(); }
@@ -1427,17 +1442,17 @@
   function editarRegistro() {
     var p = S.perfil, CONS = [["CRM", "CRM – Médico"], ["CRO", "CRO – Dentista"], ["CRMV", "CRMV – Veterinário"], ["CRN", "CRN – Nutricionista"], ["CRF", "CRF – Farmacêutico"], ["CRBM", "CRBM – Biomédico"], ["COREN", "COREN – Enfermeiro"], ["CREFITO", "CREFITO – Fisioterapeuta"], ["Outro", "Outro"]];
     var sel = document.getElementById("pa-conselho"); if (sel) CONS = [].slice.call(sel.options).filter(function (o) { return o.value; }).map(function (o) { return [o.value, o.textContent]; });
-    var d = modal("Nome e registro", '<p class="afp-hint">' + ic("escudo", 16) + "Estes dados identificam quem prescreve. A equipe confere a troca antes de ela valer na receita; você recebe um e-mail.</p>" + campo("rg-nome", "Nome completo", semTitulo(p.nome), 'maxlength="120" autocomplete="name"') +
+    var d = modal("Nome e registro", '<p class="afp-hint">' + ic("escudo", 16) + "Estes dados identificam quem prescreve e saem na receita assim que você salva. Mudança de registro é avisada à nossa equipe.</p>" + campo("rg-nome", "Nome completo", semTitulo(p.nome), 'maxlength="120" autocomplete="name"') +
       '<div class="afp-pf-3"><label class="afp-full"><span>Conselho</span><select class="afp-in" id="rg-conselho">' + CONS.map(function (x) { return '<option value="' + esc(x[0]) + '"' + (x[0] === p.conselho ? " selected" : "") + ">" + esc(x[1]) + "</option>"; }).join("") + "</select></label>" + campo("rg-num", "Nº do registro", p.registroNumero, 'maxlength="30"') +
       '<label class="afp-full"><span>UF</span><select class="afp-in" id="rg-uf">' + UFS.map(function (u) { return "<option" + (u === p.uf ? " selected" : "") + ">" + u + "</option>"; }).join("") + '</select></label></div><p class="afp-msg" id="rg-msg" role="alert"></p>',
-      '<button type="button" class="afp-ghost" data-close>Cancelar</button><button type="button" class="afp-btn" data-ok>Enviar para conferência</button>', 600);
+      '<button type="button" class="afp-ghost" data-close>Cancelar</button><button type="button" class="afp-btn" data-ok>Salvar</button>', 600);
     var g = function (k) { return d.querySelector("#rg-" + k); };
     d.querySelector("[data-ok]").addEventListener("click", function () {
       var b = this, m = g("msg"), o = { nome: g("nome").value.trim(), conselho: g("conselho").value, conselhoNumero: g("num").value.trim(), uf: g("uf").value };
       function erro(t) { m.className = "afp-msg on"; m.textContent = t; b.disabled = false; }
       if (o.nome.split(/\s+/).length < 2) return erro("Informe o nome completo."); if (!/\d/.test(o.conselhoNumero)) return erro("Informe o número do registro.");
       b.disabled = true;
-      salvaPerfil({ registro: o }).then(function (r) { mudaPerfil({ pendente: r.pendente || o, pendenteRecusado: null }); d.fechar(); render(); toast("Pedido enviado para conferência"); }).catch(function (e) { erro(e && e.error === "igual" ? "Os dados são os mesmos de hoje." : e && e.error === "sem-cadastro" ? "Esta conta é da equipe e não tem cadastro de prescritor." : e && e.status === 400 ? "Confira os dados informados." : "Não foi possível enviar agora. Tente de novo."); });
+      salvaPerfil({ registro: o }).then(function (r) { var n = r.registro || o; mudaPerfil({ nome: n.nome, conselho: n.conselho, registroNumero: n.conselhoNumero, uf: n.uf, registroNovo: !!r.registroNovo }); d.fechar(); render(); toast("Nome e registro atualizados"); }).catch(function (e) { erro(e && e.error === "igual" ? "Os dados são os mesmos de hoje." : e && e.error === "sem-cadastro" ? "Esta conta é da equipe e não tem cadastro de prescritor." : e && e.status === 400 ? "Confira os dados informados." : "Não foi possível enviar agora. Tente de novo."); });
     });
   }
   // foto: enquadra num círculo (arrasta e aproxima) e sai em 320 px
@@ -1796,7 +1811,7 @@
       if (foco) { var i = box.querySelector(foco); if (i) { i.focus(); if (i.type === "search") i.setSelectionRange(q.length, q.length); } }
     }
     box.addEventListener("change", function (e) {
-      if (e.target.name === "afp-dest") { sel = S.destK = e.target.value; pintaFarm(); salvar = false; var st = box.querySelector(".afp-destl").scrollTop; pinta(); box.querySelector(".afp-destl").scrollTop = st; var c = box.querySelector('input[name="afp-dest"]:checked'); if (c) c.focus({ preventScroll: true }); }
+      if (e.target.name === "afp-dest") { sel = S.destK = e.target.value; saveRx(); pintaFarm(); salvar = false; var st = box.querySelector(".afp-destl").scrollTop; pinta(); box.querySelector(".afp-destl").scrollTop = st; var c = box.querySelector('input[name="afp-dest"]:checked'); if (c) c.focus({ preventScroll: true }); }
       else if (e.target.type === "checkbox") { salvar = e.target.checked; favoritar(salvar ? sel : ""); pinta(".afp-favck input"); pintaFarm(); toast(salvar ? "Favorita salva" : "Favorita removida"); }
     });
     box.addEventListener("input", function (e) { if (e.target.type === "search") { q = e.target.value; pinta(".afp-destq input"); } });
@@ -1844,7 +1859,7 @@
     pintaFarm();
     v.querySelector("#afp-farms").addEventListener("change", function (e) {
       if (e.target.name !== "afp-farm") return;
-      S.destK = e.target.value;
+      S.destK = e.target.value; saveRx();
       this.querySelectorAll(".afp-dest").forEach(function (l) { l.classList.toggle("on", l.contains(e.target)); });
     });
     v.querySelectorAll("[data-env]").forEach(function (b) { b.addEventListener("click", function () {
