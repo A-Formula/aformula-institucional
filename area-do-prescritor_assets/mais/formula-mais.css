@@ -823,3 +823,6 @@ body.afp-lock #af-cookie{display:none}
 }
 @media(max-width:350px){.afp-bar-logo .afp-marca{height:26px}.afp-bar .afp-bt{width:40px}}
 .afp-lupa.tem{color:#00747f}.afp-lupa.tem::after{content:"";position:absolute;top:7px;right:7px;width:9px;height:9px;border-radius:50%;background:#008896;box-shadow:0 0 0 2px #edf3f4}
+/* perfil: nome ou e-mail longo quebra em vez de alargar o cartão */
+.afp-pf-g>*{min-width:0}.afp-pf-g .afp-panel{overflow-wrap:anywhere}.afp-pf-h .afp-ghost{flex:none}
+@media(max-width:820px){.afp-pf-g{grid-template-columns:minmax(0,1fr)}}
