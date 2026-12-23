@@ -1192,7 +1192,7 @@ carrossel();
 (function(){var c=mainEl.querySelector(".pl-cta");if(c&&"IntersectionObserver" in window)new IntersectionObserver(function(e){document.documentElement.classList.toggle("pl-acesso",e[0].isIntersecting);}).observe(c);})();
 /* movimento: bullets entram em sequência; a cena do banner carrega depois da página */
 (function(){
-  function cena(){ if(!document.querySelector(".pl-cena"))return; var j=document.createElement("script");j.src="/area-do-prescritor_assets/cena.js?v=6";document.head.appendChild(j); }
+  function cena(){ if(!document.querySelector(".pl-cena"))return; var j=document.createElement("script");j.src="/area-do-prescritor_assets/cena.js?v=7";document.head.appendChild(j); }
   if(document.readyState==="complete")cena();else addEventListener("load",cena,{once:true});
   var ul=mainEl.querySelector(".pl-cards");
   if(!ul||matchMedia("(prefers-reduced-motion: reduce)").matches||!("IntersectionObserver" in window))return;
