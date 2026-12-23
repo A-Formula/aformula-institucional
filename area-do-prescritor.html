@@ -561,9 +561,7 @@ body .pl .pa-sec{font-weight:500;font-size:15px;letter-spacing:.12em}
 @media(max-width:360px){.pl-cta{gap:8px}.pl-cta .pl-btn{flex:1 1 auto;font-size:13.5px;padding:0 6px}}
 /* ===== A Fórmula Mais ===== */
 /* espaço do logo */
-.pl-logo{display:block;height:clamp(68px,6vw,92px);width:auto;margin-bottom:clamp(16px,1.6vw,24px)}
-.pl-logo--ph{aspect-ratio:2.7;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px dashed #008896;border-radius:14px;background:rgba(255,255,255,.55);color:#00606a;text-align:center;line-height:1.25}
-.pl-logo--ph span{font-weight:700;font-size:15px}.pl-logo--ph small{font-size:13px}
+img.pl-logo.pl-logo{display:block;width:clamp(250px,22vw,330px);height:auto;margin:0 0 clamp(18px,1.8vw,28px)}
 /* os dois caminhos */
 .pl-cta>div{display:flex;flex-direction:column;gap:7px}
 .pl-cta p{font-weight:500;font-size:16px;color:#16282b;padding-left:4px}
@@ -598,8 +596,7 @@ main.pl.is-hub[data-dc-tpl="23"]{padding-top:104px!important;background:#f4f8f8}
   .pl-dlg .pa-fld{height:50px}.pl-dlg .pa-btn{height:54px;font-size:17px}
 }
 @media(max-width:780px){
-  .pl-logo{height:62px;margin-bottom:14px}.pl-logo--ph span{font-size:14px}.pl-logo--ph small{font-size:12px}
-  .pl-hero h1{font-size:clamp(33px,10vw,60px);line-height:1}
+  img.pl-logo.pl-logo{width:210px;margin:0 auto 14px}  .pl-hero h1{font-size:clamp(33px,10vw,60px);line-height:1}
   .pl-lead{font-size:clamp(15px,4.3vw,22px);font-weight:400;line-height:1.35;margin-top:10px;max-width:23em}
   .pl-hero .pl-cena{inset:calc(224px + 20vw) 0 0}
   .pl-hero .pl-in{min-height:min(182vw,calc(100svh - 74px + 60px),1000px);padding-bottom:14px}
@@ -717,8 +714,7 @@ html.pl-lock .af-fab{visibility:hidden}
         <img src="area-do-prescritor_assets/hero-prescritor.webp?v=1" alt="" width="2940" height="700" fetchpriority="high" decoding="async">
       </picture></div>
       <div class="pl-in">
-        <!-- LOGO: trocar este bloco por <img class="pl-logo" src="..." alt="A Fórmula Mais"> -->
-        <div class="pl-logo pl-logo--ph" role="img" aria-label="A Fórmula Mais"><span>Logo A Fórmula Mais</span><small>espaço reservado</small></div>
+        <img class="pl-logo" src="/assets/logo-a-formula-mais.svg" alt="A Fórmula Mais" width="904" height="227">
         <h1><span class="pl-sobe"><span>Prescreva fórmulas</span></span><br><em class="pl-sobe"><span>em minutos</span></em></h1>
         <p class="pl-lead">Com A Fórmula Mais, você encontra a fórmula, ajusta as doses e imprime a receita com o seu logo.</p>
         <div class="pl-cta">
@@ -1100,8 +1096,8 @@ function renderHub(user,access){
   var pinta=function(){};
   document.addEventListener("afp-off",semFerramenta,{once:true});
   var M="/area-do-prescritor_assets/mais/formula-mais", css=document.createElement("link"), js=document.createElement("script");
-  css.rel="stylesheet"; css.href=M+".css?v=8"; js.src=M+".js?v=8"; js.async=false;
-  var partes=["regras-ativos","busca"].map(function(n){ var x=document.createElement("script"); x.async=false; x.src="/area-do-prescritor_assets/mais/"+n+".js?v=8"; x.onerror=function(){ document.dispatchEvent(new Event("afp-off")); }; return x; });   /* regras e busca rodam antes da ferramenta */
+  css.rel="stylesheet"; css.href=M+".css?v=9"; js.src=M+".js?v=9"; js.async=false;
+  var partes=["regras-ativos","busca"].map(function(n){ var x=document.createElement("script"); x.async=false; x.src="/area-do-prescritor_assets/mais/"+n+".js?v=9"; x.onerror=function(){ document.dispatchEvent(new Event("afp-off")); }; return x; });   /* regras e busca rodam antes da ferramenta */
   var pre=document.createElement("link"); pre.rel="preload"; pre.as="script"; pre.href=js.src; document.head.appendChild(pre);
   css.onload=function(){ js.onload=function(){ try{ if(!window.AFRegras||!window.AFBusca)throw 0; AFPresc.mount(document.getElementById("afp-root"),function(novo){return user.getIdToken(novo);},Object.assign({},access,{email:user.email})); }catch(e){ semFerramenta(); } }; js.onerror=semFerramenta; document.head.appendChild(js); };
   partes.forEach(function(x){ document.head.appendChild(x); });

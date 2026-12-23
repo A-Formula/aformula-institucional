@@ -351,8 +351,7 @@
     if (S.tab === "inicio" && !S.tourOn && !S.perfil.tutorialVisto && !lsU(LS_TOUR, false)) { marcarTutorial(); setTimeout(tour, 600); }
   }
   /* ---------- barra da plataforma (fica fora do render: a busca nunca perde o foco) ---------- */
-  // LOGO: trocar pelo arquivo definitivo, ex.: '<img src="..." alt="A Fórmula Mais">'
-  var LOGO = '<span class="afp-logo-ph" role="img" aria-label="A Fórmula Mais">Logo A Fórmula Mais</span>';
+  var LOGO = '<img class="afp-marca" src="/assets/logo-a-formula-mais.svg" alt="A Fórmula Mais" width="904" height="227">';
   // volta ao site institucional: texto, sem logo
   var SITE = '<a class="afp-site" href="/">' + ic("voltar", 18) + "<span>Voltar ao site</span></a>";
   function primeiros(n) { var p = (n || "").split(" ").filter(Boolean); return /^dra?\.?$/i.test(p[0] || "") ? p.slice(0, 2).join(" ") : p[0] || ""; }
