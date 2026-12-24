@@ -367,6 +367,26 @@ function approvalPrescriber(nome, resetLink, dados) {
   return { subject, text, html };
 }
 
+// ── NOVA SENHA ("Esqueci minha senha", ver _lib/senha.js) ──
+function novaSenha(nome, link) {
+  const primeiro = firstName(nome), ola = primeiro ? `Olá, ${primeiro}.` : "Olá.";
+  const subject = "Crie uma nova senha para a Área do Prescritor";
+  const text = `${ola}\n\nRecebemos um pedido para trocar a sua senha da Área do Prescritor.\n\n` +
+    `Crie a nova senha neste link:\n${link}\n\nO link vale por pouco tempo e só pode ser usado uma vez.\n\n` +
+    `Se não foi você, ignore este e-mail: a sua senha continua a mesma.`;
+  const html = layout(`
+    <h1 style="margin:0 0 14px;font-size:21px;color:${DARK};">Crie uma nova senha</h1>
+    <p style="margin:0 0 14px;">${esc(ola)}</p>
+    <p style="margin:0 0 4px;">Recebemos um pedido para trocar a sua senha da Área do Prescritor.</p>
+    ${btn(link, "Criar nova senha")}
+    <p style="margin:0 0 18px;font-size:13px;color:#5b7276;">Se o botão não funcionar, copie e cole
+      este endereço no navegador:<br><span style="word-break:break-all;">${esc(link)}</span></p>
+    <p style="margin:0 0 14px;">O link vale por pouco tempo e só pode ser usado uma vez.</p>
+    <p style="margin:0;">Se não foi você, ignore este e-mail: a sua senha continua a mesma.</p>`,
+    { hero: "formula" });
+  return { subject, text, html };
+}
+
 // ── RECEITA EM ANEXO (área do prescritor) ──
 // Sem a casca institucional de propósito: quem recebe pode ser um paciente ou outra farmácia, e a
 // receita não pode vir com promoção de farmácia. Nada de logo, link ou rodapé de cadastro.
@@ -396,7 +416,7 @@ function receitaEmAnexo({ canal, medico, dados, paciente, destinoNome }) {
 }
 
 module.exports = {
-  receitaEmAnexo,
+  receitaEmAnexo, novaSenha,
   welcomeNewsletter, welcomePrescriber, approvalPrescriber,
   // Reaproveitados por _lib/flows.js (os 18 e-mails das réguas) — casca e voz únicas.
   layout, btn, ps, esc, firstName, assinaturaText, assinaturaHtml, addContactHtml,

@@ -59,6 +59,7 @@ module.exports = async (req, res) => {
     if (req.method === "OPTIONS") return res.status(204).end();
     return sistema(req, res);
   }
+  if (req.query && req.query.senha === "1") return require("./_lib/senha")(req, res); // esqueci minha senha
   const body = guard(req, res);
   if (!body) return;
 

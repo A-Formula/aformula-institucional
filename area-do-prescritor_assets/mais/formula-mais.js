@@ -1411,7 +1411,9 @@
   function trocarSenha() {
     var a = window.firebase && firebase.auth && firebase.auth(), m = S.perfil.email;
     if (!a || !m || !confirm("Enviar para " + m + " um link para criar uma nova senha?")) return;
-    a.sendPasswordResetEmail(m).then(function () { toast("Link enviado para " + m); }).catch(function () { toast("Não foi possível enviar agora"); });
+    fetch("/api/prescritor-cadastro?senha=1", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: m }) })
+      .then(function (r) { if (r.status === 429) throw 429; if (!r.ok) throw 0; }).catch(function (e) { if (e === 429) throw e; return a.sendPasswordResetEmail(m); })
+      .then(function () { toast("Link enviado para " + m); }).catch(function (e) { toast(e === 429 ? "Muitas tentativas. Espere alguns minutos." : "Não foi possível enviar agora"); });
   }
   function editarPerfil() {
     var p = S.perfil;

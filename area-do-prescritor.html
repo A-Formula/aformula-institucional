@@ -1013,8 +1013,14 @@ function wireLogin(f){
     if(!v){msg(fb,"err","Digite seu e-mail no campo acima e clique de novo.");em.focus();return;}
     /* mesma resposta com ou sem cadastro: não revela quem tem conta */
     function neutra(){msg(fb,"ok","Se "+v+" tiver cadastro aprovado, o link de redefinição chega em instantes. Confira também o spam.");}
-    auth.sendPasswordResetEmail(v).then(function(){neutra();})
-      .catch(function(e){if(e&&e.code==="auth/user-not-found")return neutra();msg(fb,"err",e&&e.code==="auth/too-many-requests"?"Muitas tentativas. Espere alguns minutos.":"Não foi possível enviar. Confira o e-mail digitado.");});
+    if(this.disabled)return; var bt=this; bt.disabled=true; msg(fb,"ok","Enviando…");
+    /* sai pelo e-mail da A Fórmula; se o servidor falhar, tenta o envio do Firebase */
+    fetch("/api/prescritor-cadastro?senha=1",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:v})})
+      .then(function(r){ if(r.status===400)throw{code:"auth/invalid-email"}; if(r.status===429)throw{code:"auth/too-many-requests"}; if(!r.ok)throw 0; })
+      .catch(function(e){ if(e&&/^auth\//.test(e.code||""))throw e; return auth.sendPasswordResetEmail(v); })
+      .then(neutra)
+      .catch(function(e){if(e&&e.code==="auth/user-not-found")return neutra();msg(fb,"err",e&&e.code==="auth/too-many-requests"?"Muitas tentativas. Espere alguns minutos.":"Não foi possível enviar. Confira o e-mail digitado.");})
+      .then(function(){bt.disabled=false;});
   });
 }
 
@@ -1106,8 +1112,8 @@ function renderHub(user,access){
   var pinta=function(){};
   document.addEventListener("afp-off",semFerramenta,{once:true});
   var M="/area-do-prescritor_assets/mais/formula-mais", css=document.createElement("link"), js=document.createElement("script");
-  css.rel="stylesheet"; css.href=M+".css?v=15"; js.src=M+".js?v=15"; js.async=false;
-  var partes=["regras-ativos","busca"].map(function(n){ var x=document.createElement("script"); x.async=false; x.src="/area-do-prescritor_assets/mais/"+n+".js?v=15"; x.onerror=function(){ document.dispatchEvent(new Event("afp-off")); }; return x; });   /* regras e busca rodam antes da ferramenta */
+  css.rel="stylesheet"; css.href=M+".css?v=16"; js.src=M+".js?v=16"; js.async=false;
+  var partes=["regras-ativos","busca"].map(function(n){ var x=document.createElement("script"); x.async=false; x.src="/area-do-prescritor_assets/mais/"+n+".js?v=16"; x.onerror=function(){ document.dispatchEvent(new Event("afp-off")); }; return x; });   /* regras e busca rodam antes da ferramenta */
   var pre=document.createElement("link"); pre.rel="preload"; pre.as="script"; pre.href=js.src; document.head.appendChild(pre);
   css.onload=function(){ js.onload=function(){ try{ if(!window.AFRegras||!window.AFBusca)throw 0; AFPresc.mount(document.getElementById("afp-root"),function(novo){return user.getIdToken(novo);},Object.assign({},access,{email:user.email})); }catch(e){ semFerramenta(); } }; js.onerror=semFerramenta; document.head.appendChild(js); };
   partes.forEach(function(x){ document.head.appendChild(x); });
