@@ -1,0 +1,18 @@
+{
+  "_leia": "Dados informados pela própria unidade, que valem sobre a coleta do Google. Só entra aqui o que a unidade pediu por escrito (card do Trello ou e-mail), com a data. Lido por scripts/build-lojas.mjs.",
+  "sao-paulo-tatuape": {
+    "informadoEm": "29/12/2026",
+    "origem": "Trello: Atualizacao Site institucional tatuape (https://trello.com/c/gTnJFAW6)",
+    "horarios": {
+      "segunda-feira": "08:00–19:00",
+      "terça-feira": "08:00–19:00",
+      "quarta-feira": "08:00–19:00",
+      "quinta-feira": "08:00–19:00",
+      "sexta-feira": "08:00–19:00",
+      "sábado": "Fechado",
+      "domingo": "Fechado"
+    },
+    "whatsapps": ["(11) 97822-5073", "(11) 96610-6464", "(11) 4508-5888"],
+    "avaliacoesSemContagem": true
+  }
+}

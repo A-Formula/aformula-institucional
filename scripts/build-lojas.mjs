@@ -66,6 +66,12 @@ const DIAS = [
 ];
 
 // Perfil do Google por unidade (coleta de 2026-08-17). Ausente → página sem horário.
+// Dados informados pela própria unidade (horário, WhatsApp extras). Ausente → objeto vazio.
+const INFORMADO = (() => {
+  try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'unidades-informado.json'), 'utf8')); }
+  catch { return {}; }
+})();
+
 function lerColeta(slug) {
   const p = path.join(ROOT, '_coleta-google', `${slug}.json`);
   if (!fs.existsSync(p)) return null;
@@ -353,8 +359,15 @@ function render(u0, todas, parts, coleta) {
     .filter((f) => f && so(f) !== so(tel));
   const irmas = todas.filter((o) => o.cidade === u.cidade && o.slug !== u.slug && aberta(o));
 
-  // Horário REAL do perfil do Google, ou null → a página inteira cala sobre horário.
-  const dias = semana(coleta);
+  // Dado informado pela PRÓPRIA unidade (scripts/unidades-informado.json) vale sobre a coleta.
+  const inf = INFORMADO[u.slug] || null;
+  const zaps = (inf && Array.isArray(inf.whatsapps) && inf.whatsapps.length) ? inf.whatsapps : null;
+  const zapsTxt = zaps ? zaps.slice(0, -1).join(', ') + (zaps.length > 1 ? ' e ' : '') + zaps[zaps.length - 1] : '';
+  // Horário REAL do perfil do Google, ou o informado pela unidade; null → a página cala sobre horário.
+  const dias = (inf && inf.horarios)
+    ? semana({ confere: true, diasCapturados: 7, horarios: inf.horarios })
+    : semana(coleta);
+  const horaInformada = !!(inf && inf.horarios && dias);
   const grupos = dias ? gruposDeHorario(dias) : null;
   const abertos = grupos ? grupos.filter((g) => g.faixas.length) : [];
   // "segunda a sexta, 9h às 22h; sábado, 9h às 22h; domingo, 13h às 21h"
@@ -400,7 +413,14 @@ function render(u0, todas, parts, coleta) {
   const faq = [];
   // Sem horário no perfil do Google → a pergunta não entra. Não existe resposta honesta
   // (o genérico da rede bate em 4 de 56) e inventar manda o cliente pra porta fechada.
-  if (resumoHoras) faq.push({
+  if (resumoHoras && horaInformada) faq.push({
+    q: `Qual o horário de funcionamento da ${nomeCompleto}?`,
+    a: `${nomeCompleto} atende presencialmente de ${resumoHoras}. Aos sábados, domingos e feriados ` +
+       `não há atendimento presencial.` +
+       (zaps ? ` Pelo WhatsApp, a unidade atende todos os dias, incluindo fins de semana e feriados: ${zapsTxt}.` : '') +
+       ` Horário informado pela unidade em ${inf.informadoEm}.`,
+  });
+  else if (resumoHoras) faq.push({
     q: `Qual o horário de funcionamento da ${nomeCompleto}?`,
     a: `${nomeCompleto} atende ${resumoHoras}. ` +
        (fechaDomingo ? 'Não abre no domingo. ' : '') +
@@ -418,7 +438,13 @@ function render(u0, todas, parts, coleta) {
        `É a unidade da A Fórmula que atende quem procura farmácia de manipulação ${
          /^(centro)$/i.test(bairro) ? `no centro de ${u.cidade}` : `no ${bairro} e na região`}.`,
   });
-  if (tel) faq.push({
+  if (zaps) faq.push({
+    q: `Qual o telefone e o WhatsApp da ${nomeCompleto}?`,
+    a: `Os contatos da unidade ${rot} (${u.estado}) são ${zapsTxt}. Todos atendem pelo WhatsApp, ` +
+       `todos os dias, incluindo fins de semana e feriados. Você envia a foto da receita e a equipe ` +
+       `da unidade responde com o orçamento.`,
+  });
+  else if (tel) faq.push({
     q: `Qual o telefone e o WhatsApp da ${nomeCompleto}?`,
     a: `O contato da unidade ${rot} (${u.estado}) é ${tel} — o mesmo número atende ` +
        `no WhatsApp. Você envia a foto da receita e a equipe da unidade responde com o orçamento.`,
@@ -580,24 +606,37 @@ function render(u0, todas, parts, coleta) {
   const linha = (ico, dt, dd) => `<div>${ico}<div><dt>${dt}</dt><dd>${dd}</dd></div></div>`;
   const dados = [
     linha(I.pin, 'Endereço', `${E(u.endereco)}${u.cep ? `<br>CEP ${E(u.cep)}` : ''}`),
-    tel ? linha(I.fone, 'Telefone e WhatsApp', `<a href="tel:+${wa}">${E(tel)}</a>`) : '',
-    fixos.length ? linha(I.fone, fixos.length > 1 ? 'Telefones fixos' : 'Telefone fixo',
+    zaps
+      ? linha(I.fone, 'WhatsApp, todos os dias',
+          zaps.map((z) => `<a href="https://wa.me/${waNumero(z)}?text=${waMsg}" target="_blank" rel="noopener">${E(z)}</a>`).join('<br>') +
+          '<br><small>Incluindo fins de semana e feriados</small>')
+      : tel ? linha(I.fone, 'Telefone e WhatsApp', `<a href="tel:+${wa}">${E(tel)}</a>`) : '',
+    (!zaps && fixos.length) ? linha(I.fone, fixos.length > 1 ? 'Telefones fixos' : 'Telefone fixo',
       fixos.map((f) => `<a href="tel:+55${so(f)}">${E(f)}</a>`).join('<br>')) : '',
     u.email ? linha(I.mail, 'E-mail', `<a href="mailto:${E(u.email)}">${E(u.email)}</a>`) : '',
     abertos.length
       ? linha(I.relogio, 'Horário',
-          abertos.map((g) => `${E(g.rotulo)}, ${E(txtFaixas(g.faixas))}`).join('<br>'))
+          abertos.map((g) => `${E(g.rotulo)}, ${E(txtFaixas(g.faixas))}`).join('<br>') +
+          (horaInformada ? '<br><small>Sábado, domingo e feriados: sem atendimento presencial</small>' : ''))
       : '',
   ].filter(Boolean).join('\n            ');
 
   // Nota do Google com atribuição explícita e link pro perfil. Nunca vira aggregateRating.
   const notaHtml = rating
     ? `<p class="loja-google">${I.estrela}<span><strong>${E(rating.nota)}</strong> no Google ·
-              <a href="${E(rating.url)}" target="_blank" rel="noopener">${rating.avaliacoes} avaliações</a></span></p>`
+              <a href="${E(rating.url)}" target="_blank" rel="noopener">${(inf && inf.avaliacoesSemContagem) ? 'ver avaliações' : `${rating.avaliacoes} avaliações`}</a></span></p>`
     : '';
 
   // Card de horário: só existe quando há dado real. Sem dado, o card inteiro sai.
-  const cardHoras = abertos.length ? `<div class="loja-card">
+  const cardHoras = (abertos.length && horaInformada) ? `<div class="loja-card">
+            <h2>Horário de atendimento</h2>
+            <dl class="loja-horas">
+${abertos.map((g) => `              <div><dt>${E(g.rotulo)}</dt><dd>${E(txtFaixas(g.faixas))}</dd></div>`).join('\n')}
+              <div><dt>Sábado, domingo e feriados</dt><dd class="fechado">Sem atendimento presencial</dd></div>
+            </dl>
+            <p class="loja-nota">Atendimento presencial, informado pela unidade em ${E(inf.informadoEm)}.${zaps ? `
+              Pelo WhatsApp, a unidade atende todos os dias, incluindo fins de semana e feriados.` : ''}</p>
+          </div>` : abertos.length ? `<div class="loja-card">
             <h2>Horário de atendimento</h2>
             <dl class="loja-horas">
 ${grupos.map((g) => `              <div><dt>${E(g.rotulo)}</dt><dd${g.faixas.length ? '' : ' class="fechado"'}>${E(txtFaixas(g.faixas))}</dd></div>`).join('\n')}
