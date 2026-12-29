@@ -705,6 +705,56 @@ img.pl-dlg-logo.pl-dlg-logo{display:block;width:168px;height:auto;margin:4px 0 2
   .pl-dlg .pl-abas{margin-right:52px}
 }
 @media(max-width:361px){#pa-captcha{height:69px;overflow:hidden}#pa-captcha>div{transform:scale(.86);transform-origin:0 0}}
+/* ===== diferenciais na primeira tela: os cards sobem por cima do banner ===== */
+.pl-tit{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.pl-sec{overflow:visible;padding-top:0}
+.pl-sec::before,.pl-sec::after{display:none}
+.pl-cards li{position:relative;overflow:hidden;border-color:transparent;box-shadow:0 22px 44px -20px rgba(0,50,58,.42),0 3px 10px rgba(0,50,58,.08)}
+.pl-cards li::before{content:"";position:absolute;inset:0 0 auto;height:4px;background:linear-gradient(90deg,#008896,#35b6c2);transform:scaleX(0);transform-origin:left;transition:transform .45s var(--ease)}
+.pl-cards li:hover::before{transform:none}
+@media(min-width:861px){
+  img.pl-logo.pl-logo{width:clamp(220px,18vw,330px);margin-bottom:clamp(12px,1.3vw,26px)}
+  .pl-lead{max-width:25em;margin-top:12px}
+  .pl-cta{margin-top:20px}
+  .pl-hero .pl-in{min-height:clamp(470px,calc(100svh - 176px),700px);padding-block:20px 84px}
+  .pl-cards{margin-top:-60px;gap:clamp(12px,1.3vw,20px)}
+  .pl-cards li{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;align-content:center;text-align:left;padding:20px 18px;min-height:118px}
+  .pl-cards .pl-bd{grid-row:1/3;align-self:center;width:52px;height:52px;margin:0;box-shadow:0 0 0 3px #008896,0 8px 18px rgba(0,72,84,.22)}
+  .pl-cards .pl-bd svg{width:26px;height:26px}
+  .pl-cards h3{align-self:end;font-size:15px;line-height:1.25}
+  .pl-cards p{margin-top:4px;font-size:14.5px;line-height:1.38;text-wrap:pretty}
+}
+@media(min-width:861px) and (max-width:1180px){
+  .pl-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.pl-cards li{min-height:92px;padding-block:14px}
+}
+@media(max-width:860px){
+  .pl-cards{margin-top:-6px;padding-top:0}
+  .pl-cards li{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;align-content:center;text-align:left;padding:16px 18px;opacity:.85}
+  .pl-cards .pl-bd{grid-row:1/3;align-self:center;width:50px;height:50px;margin:0}
+  .pl-cards .pl-bd svg{width:25px;height:25px}
+  .pl-cards h3{align-self:end;font-size:15.5px}.pl-cards p{margin-top:3px;font-size:15px;line-height:1.35}
+}
+@media(max-width:780px){
+  img.pl-logo.pl-logo{width:186px;margin-bottom:10px}
+  .pl-lead{margin-top:7px;font-size:clamp(14.5px,4vw,22px)}
+  .pl-hero{padding-top:62px}
+  .pl-hero .pl-cena{inset:calc(172px + 15vw) 0 0}
+  .pl-hero .pl-in{min-height:max(min(128vw,500px),min(182vw,calc(100svh - 134px),1000px));padding-block:10px 16px}
+  .pl-cta{gap:8px}
+  .pl-go{height:62px;font-size:17px;border-radius:18px;padding-left:10px}.pl-go small{font-size:14px;margin-bottom:2px}.pl-go i{width:42px;height:42px;border-radius:12px}.pl-go svg{width:23px;height:23px}
+}
+@media(min-width:561px) and (max-width:860px){
+  .pl-hero .pl-in{min-height:clamp(500px,calc(100svh - 170px),860px)}
+}
+@media(min-width:561px) and (max-width:780px){.pl-cta{flex-direction:row;max-width:none;width:min(100%,600px)}.pl-go{flex:1 1 0;width:auto;height:70px}}
+/* o WhatsApp vira só o ícone para não cobrir o último card */
+@media(min-width:768px) and (max-width:1599px){html .af-fab{width:54px;height:54px;padding:0;justify-content:center}html .af-fab span{display:none}html .af-fab svg{width:27px;height:27px}}
+@media(prefers-reduced-motion:no-preference){
+  /* depois da entrada, a faixa acende um card por vez */
+  .pl-cards.entra li::before{animation:plAcende 10s linear infinite 1.4s}
+  .pl-cards.entra li:nth-child(2)::before{animation-delay:3.9s}.pl-cards.entra li:nth-child(3)::before{animation-delay:6.4s}.pl-cards.entra li:nth-child(4)::before{animation-delay:8.9s}
+  @keyframes plAcende{0%{transform:scaleX(0);transform-origin:left}18%{transform:scaleX(1);transform-origin:left}19%{transform:scaleX(1);transform-origin:right}25%,100%{transform:scaleX(0);transform-origin:right}}
+}
 </style>
 </head>
 <body>
@@ -760,8 +810,9 @@ img.pl-dlg-logo.pl-dlg-logo{display:block;width:168px;height:auto;margin:4px 0 2
 
     <section class="pl-sec"><div class="pl-in pl-body">
       <div class="pl-left">
+      <div class="pl-tit">
       <p class="pl-eb">Conheça</p>
-      <h2>O que você encontra</h2>
+      <h2>O que você encontra</h2></div>
       <ul class="pl-cards">
         <li><span class="pl-bd"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M232,216a8,8,0,0,1-8,8H32a8,8,0,0,1,0-16H181.25A72,72,0,0,0,144,80.46V136a16,16,0,0,1-16,16H80a16,16,0,0,1-16-16V32A16,16,0,0,1,80,16h48a16,16,0,0,1,16,16V64.37A88.05,88.05,0,0,1,203.94,208H224A8,8,0,0,1,232,216Zm-96-32a8,8,0,0,0,0-16H72a8,8,0,0,0,0,16Z"/></svg></span><h3>Conteúdo científico</h3><p>Artigos e materiais técnicos sobre prescrição magistral</p></li>
         <li><span class="pl-bd"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M221.69,199.77,160,96.92V40h8a8,8,0,0,0,0-16H88a8,8,0,0,0,0,16h8V96.92L34.31,199.77A16,16,0,0,0,48,224H208a16,16,0,0,0,13.72-24.23Zm-90.08-42.91c-15.91-8.05-31.05-12.32-45.22-12.81l24.47-40.8A7.93,7.93,0,0,0,112,99.14V40h32V99.14a7.93,7.93,0,0,0,1.14,4.11L183.36,167C171.4,169.34,154.29,168.34,131.61,156.86Z"/></svg></span><h3>Fórmulas sugeridas</h3><p>Sugestões preparadas pela nossa equipe técnica</p></li>

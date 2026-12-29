@@ -11,6 +11,8 @@ const { unsubToken } = require("./_lib/flows");
 
 const TEAL = "#008896";
 const DARK = "#052c32";
+// O e-mail vem do endereço: sem isto, um endereço com HTML dentro viraria código na página.
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 function pagina(titulo, corpo) {
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
@@ -48,7 +50,7 @@ module.exports = async (req, res) => {
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     return res.status(200).send(pagina("Descadastrar", `
       <h1 style="font-size:20px;margin:0 0 12px;">Parar de receber nossos e-mails?</h1>
-      <p style="line-height:1.6;margin:0 0 8px;">Vamos remover <strong>${email}</strong> da lista de
+      <p style="line-height:1.6;margin:0 0 8px;">Vamos remover <strong>${esc(email)}</strong> da lista de
         conteúdos e novidades.</p>
       <p style="line-height:1.6;margin:0 0 22px;color:#5b7276;font-size:14px;">Você continua recebendo
         e-mails sobre pedidos e solicitações que você mesmo fizer — esses não são propaganda.</p>
@@ -88,7 +90,7 @@ module.exports = async (req, res) => {
   return res.status(200).send(pagina("Descadastrado", `
     <h1 style="font-size:20px;margin:0 0 12px;">Pronto, você saiu da lista</h1>
     <p style="line-height:1.6;margin:0 0 14px;">Não vamos mais mandar conteúdos e novidades para
-      <strong>${email}</strong>. Pode levar algumas horas para os envios já em fila pararem.</p>
+      <strong>${esc(email)}</strong>. Pode levar algumas horas para os envios já em fila pararem.</p>
     <p style="line-height:1.6;margin:0;color:#5b7276;font-size:14px;">Mudou de ideia? Assine de novo
       em <a href="https://www.aformulabr.com.br" style="color:${TEAL};">aformulabr.com.br</a>.</p>`));
 };
