@@ -10,7 +10,7 @@ const nodemailer = require("nodemailer");
 
 const NOTIFY_EMAIL = process.env.NOTIFY_EMAIL || "viniciusgayer@aformulabrasil.com.br";
 
-// Destinatário: settings/global.notifyEmail (editável no painel) > env NOTIFY_EMAIL > default.
+// Destinatário: settings_private/avisos.notifyEmail (editável no painel; settings/global é público) > env NOTIFY_EMAIL > default.
 // Cache de 5 min por instância pra não custar uma leitura de Firestore por submissão.
 let notifyCache = { v: null, t: 0 };
 async function notifyTo() {
@@ -18,7 +18,9 @@ async function notifyTo() {
   try {
     const db = getDb();
     if (db) {
-      const d = await db.collection("settings").doc("global").get();
+      let d = await db.collection("settings_private").doc("avisos").get();
+      // Enquanto o valor não foi movido, vale o do documento antigo.
+      if (!d.exists) d = await db.collection("settings").doc("global").get();
       const v = d.exists ? d.data().notifyEmail : null;
       if (isEmail(v)) {
         notifyCache = { v, t: Date.now() };

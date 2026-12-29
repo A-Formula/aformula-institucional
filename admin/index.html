@@ -1910,11 +1910,11 @@ function wireClk(){
 /* ---------- SETTINGS ---------- */
 async function vSettings(){
   const viva=abreTela(), v=$('#view'); v.innerHTML='<div class="topbar"><div><h1 class="page">Configurações</h1><p class="hint">Dados globais usados no site inteiro.</p></div></div><div class="card" style="max-width:720px" id="sx">Carregando…</div>';
-  let d;
-  try{ d=await doServidor(db.collection('settings').doc('global')); }
+  let d,priv;
+  try{ [d,priv]=await Promise.all([doServidor(db.collection('settings').doc('global')),doServidor(db.collection('settings_private').doc('avisos'))]); }
   catch(e){ if(viva()) falhou('#sx','as configurações',vSettings); return; }
   if(!viva()) return;
-  const s=d.data()||{};
+  const s={...d.data(),...priv.data()};
   const f=(k,l,ph)=>`<div><label>${l}</label><input class="fld" id="s-${k}" value="${esc(s[k]||'')}"${ph?` placeholder="${ph}"`:''}></div>`;
   $('#sx').innerHTML=`<div class="row">${f('years','Anos de história','ex.: 38 (só o número)')}${f('notifyEmail','E-mail p/ notificações','nome@dominio.com.br')}</div>
     <div class="row">${f('sacEmail','E-mail SAC','sac@aformulabr.com.br')}${f('petEmail','E-mail Pet','pet@aformulabr.com.br')}</div>
@@ -1928,10 +1928,10 @@ async function vSettings(){
     const m=$('#s-msg');
     const yearsRaw=$('#s-years').value.trim();
     if(yearsRaw && !/^\d{1,3}$/.test(yearsRaw)){ m.className='msg err'; m.textContent='“Anos de história”: digite só o número (ex.: 38).'; return; }
-    const keys=['years','notifyEmail','sacEmail','petEmail','franchiseUrl','instagram','facebook','youtube','linkedin','recaptchaSiteKey'];
+    const keys=['years','sacEmail','petEmail','franchiseUrl','instagram','facebook','youtube','linkedin','recaptchaSiteKey'];
     const upd={}; keys.forEach(k=>{let val=$('#s-'+k).value; if(k==='years')val=parseInt(val)||val; upd[k]=val;});
     m.className='msg';m.textContent='Salvando…';
-    try{ await gravar('settings','global',upd,{criar:true}); }
+    try{ await gravar('settings_private','avisos',{notifyEmail:$('#s-notifyEmail').value.trim()},{criar:true}); await gravar('settings','global',upd,{criar:true}); }
     catch(e){ m.className='msg err'; m.textContent='Não foi possível salvar. '+e.message; return; }
     m.className='msg ok';m.textContent='Salvo.';
   });
