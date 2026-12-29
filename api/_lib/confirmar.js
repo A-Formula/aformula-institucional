@@ -4,7 +4,7 @@
 // Não confirmar NÃO impede a aprovação: é uma informação a mais para quem analisa.
 const crypto = require("crypto");
 const { getDb, sendMail, FieldValue } = require("./backend");
-const { cadastroRecebido, SITE, AREA_URL } = require("./emails");
+const { cadastroRecebido, SITE, AREA_URL, MAIS_REMETENTE } = require("./emails");
 
 const INTERVALO = 60 * 1000; // no máximo um reenvio por minuto
 // As mesmas listas do formulário (area-do-prescritor.html).
@@ -26,7 +26,7 @@ function novoToken() { const t = crypto.randomBytes(32).toString("base64url"); r
 
 function mandarConfirmacao(email, nome, id, token) {
   const m = cadastroRecebido(nome, `${SITE}/api/prescritor-cadastro?confirmar=${id}.${token.t}`);
-  return sendMail(email, m.subject, m.text, m.html, process.env.REPLY_TO_PRESCRITOR, null, { sigilo: true })
+  return sendMail(email, m.subject, m.text, m.html, process.env.REPLY_TO_PRESCRITOR, null, { ...MAIS_REMETENTE, sigilo: true })
     .catch(() => false).then((ok) => { if (!ok) console.error("[cadastro] confirmação não saiu:", id); return !!ok; });
 }
 // O e-mail não saiu: a próxima tentativa não precisa esperar um minuto.
@@ -39,13 +39,13 @@ function pagina(res, code, titulo, texto, acao) {
   res.setHeader("Referrer-Policy", "same-origin"); // o token está no endereço: não vai para outro site
   return res.status(code).end(`<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>${titulo} | A Fórmula</title>
+<title>${titulo} | A Fórmula Mais</title>
 <style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:#f4f8f8;color:#063237;font-family:Avenir,"Segoe UI",system-ui,Arial,sans-serif}
-main{width:100%;max-width:460px;padding:36px 28px;border-radius:24px;background:#fff;box-shadow:0 18px 44px -20px rgba(0,40,48,.35);text-align:center}
-img{display:block;width:190px;height:auto;margin:0 auto 26px}h1{margin:0;font-size:28px;line-height:1.15}p{margin:12px 0 24px;font-size:17px;line-height:1.5;color:#51686c}
+main{width:100%;max-width:460px;overflow:hidden;padding:0 28px 32px;border-radius:24px;background:#fff;box-shadow:0 18px 44px -20px rgba(0,40,48,.35);text-align:center}
+.f{position:relative;overflow:hidden;height:120px;margin:0 -28px 28px;background:linear-gradient(135deg,#063e47,#008896)}.f img{position:absolute;display:block;height:auto}.f .l{left:28px;top:38px;width:170px}.f .c{right:-10px;bottom:-8px;width:190px}h1{margin:0;font-size:28px;line-height:1.15}p{margin:12px 0 24px;font-size:17px;line-height:1.5;color:#51686c}
 button,a{display:block;width:100%;padding:16px;border:0;border-radius:999px;background:#007f8c;color:#fff;font-family:inherit;font-weight:700;font-size:17px;line-height:1.2;text-decoration:none;cursor:pointer}
 :focus-visible{outline:3px solid #35b6c2;outline-offset:3px}</style></head>
-<body><main><img src="/assets/logo-a-formula-mais.svg" alt="A Fórmula Mais" width="904" height="227"><h1>${titulo}</h1><p>${texto}</p>${acao || `<a href="${AREA_URL}">Ir para o A Fórmula Mais</a>`}</main></body></html>`);
+<body><main><div class="f"><img class="c" src="/area-do-prescritor_assets/a27.webp" alt="" width="665" height="472"><img class="l" src="/assets/logo-a-formula-mais-branco.svg" alt="A Fórmula Mais" width="904" height="227"></div><h1>${titulo}</h1><p>${texto.replace(/e-mail/g, '<span style="white-space:nowrap">e-mail</span>')}</p>${acao || `<a href="${AREA_URL}">Ir para A Fórmula Mais</a>`}</main></body></html>`);
 }
 const botao = (t) => `<form method="post"><button type="submit">${t}</button></form>`; // sem action: volta para o mesmo endereço
 

@@ -22,7 +22,7 @@ const AREA_URL = "https://www.aformulabr.com.br/a-formula-mais";
 // par-a-par, e mandar a resposta dele pra central é exatamente o que o Tilt promete não fazer.
 function sendApprovalEmail(to, nome, resetLink, dados) {
   const m = approvalPrescriber(nome, resetLink, dados);
-  return sendMail(to, m.subject, m.text, m.html, process.env.REPLY_TO_PRESCRITOR);
+  return sendMail(to, m.subject, m.text, m.html, process.env.REPLY_TO_PRESCRITOR, null, { fromNome: "A Fórmula Mais" });
 }
 
 async function marcarVisto({ db, ref, em, adminEmail }) {

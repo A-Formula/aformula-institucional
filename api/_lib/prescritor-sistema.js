@@ -168,11 +168,11 @@ async function enviarReceita(q, e) {
   if (vaga === "ja") return { code: 200, em: new Date().toISOString(), copia: false };
   if (vaga) return vaga === "limite" ? nao(429, "limite") : nao(409, "andamento");
 
-  const m = receitaEmAnexo({ canal: para, medico, dados: d, paciente, destinoNome });
+  const m = receitaEmAnexo({ canal: para, medico, dados: d, paciente, destinoNome, unidade: dest.tipo === "unidade" });
   const attachments = [{ filename: `receita-${dia}.pdf`, content: pdf, contentType: "application/pdf" }];
   const saiu = await sendMail(to, m.subject, m.text, m.html, q.email, null, {
     attachments,
-    fromNome: dest.tipo === "unidade" ? null : "Receituário digital", // paciente e outra farmácia: remetente sem marca
+    fromNome: dest.tipo === "unidade" ? "A Fórmula Mais" : "Receituário digital", // paciente e outra farmácia: remetente sem marca
     sigilo: true,
   }).catch(() => false);
   if (!saiu) {
@@ -188,7 +188,7 @@ async function enviarReceita(q, e) {
   let copia = false;
   if (to.toLowerCase() !== q.email.toLowerCase()) {
     const c = receitaEmAnexo({ canal: "copia", medico, dados: d, paciente, destinoNome: para === "paciente" ? "" : destinoNome || to });
-    copia = await sendMail(q.email, c.subject, c.text, c.html, null, null, { attachments, fromNome: "Receituário digital", sigilo: true }).catch(() => false);
+    copia = await sendMail(q.email, c.subject, c.text, c.html, null, null, { attachments, fromNome: "A Fórmula Mais", sigilo: true }).catch(() => false);
   }
   return { code: 200, em: new Date().toISOString(), copia: !!copia };
 }

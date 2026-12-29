@@ -44,6 +44,8 @@ const HEROS = {
   boasvindas: { src: `${IMG}/email-hero-boasvindas.jpg`, alt: "Chá, cápsulas e eucalipto sobre bancada de mármore" },
   formula:    { src: `${IMG}/email-hero-formula.jpg`,    alt: "Cápsulas manipuladas e vidraria de laboratório" },
   receita:    { src: `${IMG}/email-hero-receita.jpg`,    alt: "Cápsulas, água e frutas cítricas sobre mármore" },
+  prescritor: { src: `${IMG}/email-hero-prescritor.jpg`, alt: "Profissional de saúde escrevendo uma receita" },
+  capsulas:   { src: `${IMG}/email-hero-capsulas.jpg`,   alt: "Cápsulas com a folha da A Fórmula" },
   unidade:    { src: `${IMG}/email-hero-unidade.jpg`,    alt: "Prateleiras de uma unidade A Fórmula" },
 };
 
@@ -51,6 +53,9 @@ const HEROS = {
 // Regras de e-mail que o código respeita: tabela em vez de flex/grid, largura em atributo além do
 // CSS, `display:block` na imagem (senão o Outlook deixa um vão embaixo) e ALT descritivo —
 // metade dos clientes bloqueia imagem por padrão, e o e-mail tem que funcionar assim.
+// "e-mail" não pode partir no hífen: vira "e-" no fim da linha no celular.
+const semQuebra = (h) => h.replace(/>[^<]*</g, (s) => s.replace(/e-mails?/g, '<span style="white-space:nowrap;">$&</span>'));
+
 function layout(bodyHtml, opts) {
   const o = opts || {};
   const hero = o.hero && HEROS[o.hero] ? HEROS[o.hero] : null;
@@ -63,9 +68,11 @@ function layout(bodyHtml, opts) {
       <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #e0e8e8;">
 
         <tr><td style="padding:26px 32px 20px;background:#ffffff;">
-          <img src="${IMG}/email-logo.png" width="168" height="43" alt="A Fórmula — Farmácia de Manipulação"
+          ${o.mais ? `<img src="${IMG}/email-logo-mais.png" width="190" height="48" alt="A Fórmula Mais"
+            style="display:block;border:0;outline:none;text-decoration:none;width:190px;height:auto;
+            color:${TEAL};font-size:22px;font-weight:bold;">` : `<img src="${IMG}/email-logo.png" width="168" height="43" alt="A Fórmula — Farmácia de Manipulação"
             style="display:block;border:0;outline:none;text-decoration:none;width:168px;height:auto;
-            color:${TEAL};font-size:20px;font-weight:bold;">
+            color:${TEAL};font-size:20px;font-weight:bold;">`}
         </td></tr>
         <tr><td style="height:3px;background:${TEAL};line-height:3px;font-size:0;">&nbsp;</td></tr>
 
@@ -74,11 +81,11 @@ function layout(bodyHtml, opts) {
             style="display:block;border:0;width:100%;max-width:600px;height:auto;">
         </td></tr>` : ""}
 
-        <tr><td style="padding:32px;color:${DARK};font-size:15px;line-height:1.65;">
-          ${bodyHtml}
+        <tr><td style="padding:32px;color:${DARK};font-size:${o.mais ? 16 : 15}px;line-height:1.65;">
+          ${o.mais ? semQuebra(bodyHtml) : bodyHtml}
         </td></tr>
 
-        ${rodape(o.unsub)}
+        ${o.pe || rodape(o.unsub, o.mais)}
       </table>
     </td></tr>
   </table>
@@ -110,7 +117,7 @@ const REDES = [
   ["linkedin", "https://www.linkedin.com/company/aformulafarmacia/", "LinkedIn"],
 ];
 
-function rodape(unsub) {
+function rodape(unsub, mais) {
   const ico = ([n, href, nome]) =>
     `<td style="padding-right:16px;"><a href="${href}" style="text-decoration:none;">
        <img src="${IMG}/email-ico-${n}.png" width="24" height="24" alt="${nome}"
@@ -136,7 +143,7 @@ function rodape(unsub) {
     </table>
 
     <p style="margin:0;color:${F_LEGAL};font-size:12px;line-height:1.8;">
-      <span style="color:${F_LEGAL};">Você recebeu este e-mail porque se cadastrou em</span>
+      <span style="color:${F_LEGAL};">Você recebeu este e-mail porque ${mais ? "há um cadastro com este endereço" : "se cadastrou"} em</span>
       <a href="${SITE}" style="color:${F_LEGAL};text-decoration:none;">aformulabr.com.br</a><span style="color:${F_LEGAL};">.</span>${unsub ? `
       <a href="${unsub}" style="color:${F_LEGAL};text-decoration:underline;">Não quero mais receber</a><span style="color:${F_LEGAL};">.</span>` : ""}
       <a href="${SITE}/lgpd" style="color:${F_LEGAL};text-decoration:none;">Privacidade</a><span style="color:${F_LEGAL};">.</span><br>
@@ -155,6 +162,15 @@ function btn(href, label) {
     </td></tr>
   </table>`;
 }
+
+// ── A Fórmula Mais (área do prescritor) ── título com a ênfase itálica da marca e botão arredondado, como no site.
+const tit = (a, em) => `<h1 style="margin:0 0 16px;font-size:27px;line-height:1.2;letter-spacing:-.3px;color:${DARK};">${a}
+      <em style="font-family:'Playfair Display',Georgia,'Times New Roman',serif;font-weight:normal;font-style:italic;color:${TEAL};">${em}</em></h1>`;
+const btnMais = (href, label) => btn(href, label).replace("border-radius:8px", "border-radius:999px").replace("padding:14px 28px", "padding:15px 32px").replace("font-size:15px", "font-size:16px");
+const previa = (t) => `<div style="display:none;max-height:0;overflow:hidden;opacity:0;">${esc(t)}</div>`;
+const linkReserva = (l) => `<p style="margin:0 0 20px;font-size:13px;line-height:1.5;color:#5b7276;">Se o botão não funcionar, copie e cole
+      este endereço no navegador:<br><span style="word-break:break-all;">${esc(l)}</span></p>`;
+const MAIS_REMETENTE = { fromNome: "A Fórmula Mais" };
 
 // Bloco reutilizável: instrução de adicionar o remetente aos contatos (anti-spam).
 const addContactHtml = `
@@ -275,7 +291,7 @@ function welcomePrescriber(nome, dados) {
   const subject = "Cadastro em análise";
   const text =
     `Dr(a). ${primeiro},\n\n` +
-    `Recebemos seu cadastro no A Fórmula Mais. Antes de liberar o acesso conferimos o ` +
+    `Recebemos seu cadastro na A Fórmula Mais. Antes de liberar o acesso conferimos o ` +
     `registro no conselho${reg ? ` — ${reg}, no seu caso` : ""}. É por isso que não é automático: ` +
     `o conteúdo de lá é técnico e restrito a quem prescreve.\n\n` +
     `Prazo: até 3 dias úteis. O link pra definir a senha chega neste mesmo e-mail.\n\n` +
@@ -289,9 +305,9 @@ function welcomePrescriber(nome, dados) {
     `PS: Passou de três dias úteis e nada chegou? Responde este e-mail que eu verifico na hora. ` +
     `Quase sempre é divergência de grafia entre o nome do cadastro e o do ${conselho}.`;
   const html = layout(`
-    <h1 style="margin:0 0 14px;font-size:21px;color:${DARK};">Cadastro em análise</h1>
+    ${tit("Cadastro em", "análise")}
     <p style="margin:0 0 14px;">Dr(a). <strong>${esc(primeiro)}</strong>,</p>
-    <p style="margin:0 0 14px;">Recebemos seu cadastro no <strong>A Fórmula Mais</strong>. Antes de
+    <p style="margin:0 0 14px;">Recebemos seu cadastro na <strong>A Fórmula Mais</strong>. Antes de
       liberar o acesso conferimos o registro no conselho${reg ? ` — <strong>${esc(reg)}</strong>, no seu caso` : ""}.
       É por isso que não é automático: o conteúdo de lá é técnico e restrito a quem prescreve.</p>
     <p style="margin:0 0 14px;"><strong>Prazo: até 3 dias úteis.</strong> O link pra definir a senha
@@ -308,7 +324,7 @@ function welcomePrescriber(nome, dados) {
     ${assinaturaHtml()}
     ${ps(`Passou de três dias úteis e nada chegou? Responde este e-mail que eu verifico na hora.
       Quase sempre é divergência de grafia entre o nome do cadastro e o do ${esc(conselho)}.`)}`,
-    { hero: "formula" });
+    { hero: "formula", mais: true });
   return { subject, text, html };
 }
 
@@ -316,66 +332,59 @@ function welcomePrescriber(nome, dados) {
 // 🔴 O resetLink é a FUNÇÃO deste e-mail: vem primeiro, antes de qualquer conteúdo.
 // É daqui que P3–P6 contam o offset (evento de aprovação, não de cadastro).
 function approvalPrescriber(nome, resetLink, dados) {
-  const primeiro = firstName(nome);
-  const reg = registro(dados);
-  const subject = `Acesso liberado, Dr(a). ${primeiro}`;
+  const primeiro = firstName(nome), reg = registro(dados);
+  const subject = "Seu acesso à A Fórmula Mais foi liberado";
+  const itens = [
+    ["Fórmulas prontas por condição", "busque, ajuste as doses e monte a receita."],
+    ["Lâminas técnicas", "o material completo, com as referências."],
+    ["Receita em PDF", "com o seu nome, o seu registro e o seu logo."],
+    ["Envio direto", "a receita segue por e-mail para a farmácia e para o paciente."],
+  ];
   const text =
-    `Dr(a). ${primeiro},\n\n` +
-    `Cadastro aprovado.${reg ? ` Registro conferido: ${reg}.` : ""}\n\n` +
-    `Defina sua senha de acesso neste link:\n${resetLink}\n\n` +
+    `Dr(a). ${primeiro},\n\nSeu cadastro foi aprovado. Boas-vindas à A Fórmula Mais.` +
+    `${reg ? ` Registro conferido: ${reg}.` : ""}\n\n` +
+    `Crie a sua senha neste link:\n${resetLink}\n\n` +
     `Depois é só entrar em ${AREA_URL} com o seu e-mail e a senha que você criar.\n\n` +
-    `O link vale por pouco tempo. Se ele tiver expirado, abra o A Fórmula Mais, informe o seu e-mail e ` +
-    `clique em "Esqueci minha senha" para receber outro.\n\n` +
-    `Prescrever magistral exige saber o que a farmácia consegue executar: faixa de dose viável, ` +
-    `forma farmacêutica compatível com o ativo, o que estabiliza e o que não estabiliza. Essa ` +
-    `informação normalmente fica atrás do balcão. Aqui ela está aberta:\n` +
-    `- ativos com faixas usuais e limites de manipulação;\n` +
-    `- formas farmacêuticas disponíveis e as incompatibilidades comuns;\n` +
-    `- modelo de receituário magistral.\n\n` +
-    assinaturaText();
-  const html = layout(`
-    <h1 style="margin:0 0 14px;font-size:21px;color:${DARK};">Acesso liberado</h1>
+    `O que você encontra lá dentro:\n${itens.map(([a, b]) => `- ${a}: ${b}`).join("\n")}\n\n` +
+    `O link vale por pouco tempo. Se ele expirar, entre em ${AREA_URL}, informe o seu e-mail e clique em ` +
+    `"Esqueceu sua senha?" para receber outro.\n\nEquipe A Fórmula Mais`;
+  const html = layout(`${previa("Cadastro aprovado. Falta só criar a sua senha.")}
+    ${tit("Seu acesso foi", "liberado")}
     <p style="margin:0 0 14px;">Dr(a). <strong>${esc(primeiro)}</strong>,</p>
-    <p style="margin:0 0 14px;">Cadastro aprovado.${reg ? ` Registro conferido: <strong>${esc(reg)}</strong>.` : ""}</p>
-    <p style="margin:0 0 4px;">Defina sua senha de acesso:</p>
-    ${btn(resetLink, "Definir minha senha")}
-    <p style="margin:0 0 18px;font-size:13px;color:#5b7276;">Se o botão não funcionar, copie e cole
-      este endereço no navegador:<br><span style="word-break:break-all;">${esc(resetLink)}</span></p>
-    <p style="margin:0 0 14px;">Depois é só entrar no
-      <a href="${AREA_URL}" style="color:${TEAL};">A Fórmula Mais</a> com o seu e-mail e a
-      senha que você criar.</p>
-    <p style="margin:0 0 14px;">O link vale por pouco tempo. Se ele tiver expirado, abra o A Fórmula Mais,
-      informe o seu e-mail e clique em <strong>Esqueci minha senha</strong> para receber outro.</p>
-    <p style="margin:0 0 14px;">Prescrever magistral exige saber o que a farmácia consegue executar:
-      faixa de dose viável, forma farmacêutica compatível com o ativo, o que estabiliza e o que não
-      estabiliza. Essa informação normalmente fica atrás do balcão. Aqui ela está aberta:</p>
-    <ul style="margin:0 0 14px;padding-left:20px;">
-      <li style="margin-bottom:6px;">ativos com faixas usuais e limites de manipulação;</li>
-      <li style="margin-bottom:6px;">formas farmacêuticas disponíveis e as incompatibilidades comuns;</li>
-      <li>modelo de receituário magistral.</li>
-    </ul>
-    ${assinaturaHtml()}`,
-    { hero: "formula" });
+    <p style="margin:0 0 14px;">Seu cadastro foi aprovado. Boas-vindas à <strong>A Fórmula Mais</strong>.${reg ? ` Registro conferido: <strong>${esc(reg)}</strong>.` : ""}</p>
+    <p style="margin:0;">Falta só criar a sua senha:</p>
+    ${btnMais(resetLink, "Criar minha senha")}
+    ${linkReserva(resetLink)}
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px;background:#eef6f7;border-radius:14px;">
+      <tr><td style="padding:20px 22px 8px;font-size:16px;font-weight:bold;color:${DARK};">O que você encontra lá dentro</td></tr>
+      ${itens.map(([a, b]) => `<tr><td style="padding:6px 22px;font-size:15px;line-height:1.5;color:${DARK};"><strong style="color:#04676f;">${a}:</strong> ${b}</td></tr>`).join("")}
+      <tr><td style="height:14px;line-height:14px;font-size:0;">&nbsp;</td></tr>
+    </table>
+    <p style="margin:0 0 14px;">O link vale por pouco tempo. Se ele expirar, entre na
+      <a href="${AREA_URL}" style="color:${TEAL};">página da A Fórmula Mais</a>, informe o seu e-mail e clique em
+      <strong>Esqueceu sua senha?</strong> para receber outro.</p>
+    <p style="margin:0;"><strong>Equipe A Fórmula Mais</strong></p>`,
+    { hero: "prescritor", mais: true });
   return { subject, text, html };
 }
 
 // ── NOVA SENHA ("Esqueci minha senha", ver _lib/senha.js) ──
 function novaSenha(nome, link) {
   const primeiro = firstName(nome), ola = primeiro ? `Olá, ${primeiro}.` : "Olá.";
-  const subject = "Crie uma nova senha para o A Fórmula Mais";
-  const text = `${ola}\n\nRecebemos um pedido para trocar a sua senha do A Fórmula Mais.\n\n` +
+  const subject = "A Fórmula Mais: crie uma nova senha";
+  const text = `${ola}\n\nRecebemos um pedido para trocar a sua senha da A Fórmula Mais.\n\n` +
     `Crie a nova senha neste link:\n${link}\n\nO link vale por pouco tempo e só pode ser usado uma vez.\n\n` +
     `Se não foi você, ignore este e-mail: a sua senha continua a mesma.`;
   const html = layout(`
-    <h1 style="margin:0 0 14px;font-size:21px;color:${DARK};">Crie uma nova senha</h1>
+    ${previa("O link vale por pouco tempo e só pode ser usado uma vez.")}
+    ${tit("Crie uma nova", "senha")}
     <p style="margin:0 0 14px;">${esc(ola)}</p>
-    <p style="margin:0 0 4px;">Recebemos um pedido para trocar a sua senha do A Fórmula Mais.</p>
-    ${btn(link, "Criar nova senha")}
-    <p style="margin:0 0 18px;font-size:13px;color:#5b7276;">Se o botão não funcionar, copie e cole
-      este endereço no navegador:<br><span style="word-break:break-all;">${esc(link)}</span></p>
+    <p style="margin:0 0 4px;">Recebemos um pedido para trocar a sua senha da A Fórmula Mais.</p>
+    ${btnMais(link, "Criar nova senha")}
+    ${linkReserva(link)}
     <p style="margin:0 0 14px;">O link vale por pouco tempo e só pode ser usado uma vez.</p>
     <p style="margin:0;">Se não foi você, ignore este e-mail: a sua senha continua a mesma.</p>`,
-    { hero: "formula" });
+    { hero: "capsulas", mais: true });
   return { subject, text, html };
 }
 
@@ -395,42 +404,42 @@ function olaCadastro(nome) {
 // ── CADASTRO RECEBIDO (transacional: sai mesmo com as réguas pausadas) ──
 function cadastroRecebido(nome, link) {
   const ola = olaCadastro(nome);
-  const subject = "Recebemos o seu cadastro";
-  const text = `${ola}\n\nRecebemos o seu cadastro no A Fórmula Mais.\n\n` +
+  const subject = "Recebemos o seu cadastro na A Fórmula Mais";
+  const text = `${ola}\n\nRecebemos o seu cadastro na A Fórmula Mais.\n\n` +
     `Confirme o seu e-mail neste link:\n${link}\n\n` +
     `Nossa equipe vai conferir os seus dados profissionais. Quando o cadastro for aprovado, você recebe outro e-mail, com o link para criar a senha.\n\n` +
     `Se não foi você, ignore este e-mail.`;
   const html = layout(`
-    <h1 style="margin:0 0 14px;font-size:21px;color:${DARK};">Recebemos o seu cadastro</h1>
+    ${previa("Falta só confirmar que este e-mail é seu.")}
+    ${tit("Recebemos o seu", "cadastro")}
     <p style="margin:0 0 14px;">${esc(ola)}</p>
-    <p style="margin:0 0 4px;">Recebemos o seu cadastro no A Fórmula Mais. Falta só confirmar que este e-mail é seu:</p>
-    ${btn(link, "Confirmar meu e-mail")}
-    <p style="margin:0 0 18px;font-size:13px;color:#5b7276;">Se o botão não funcionar, copie e cole
-      este endereço no navegador:<br><span style="word-break:break-all;">${esc(link)}</span></p>
+    <p style="margin:0 0 4px;">Recebemos o seu cadastro na A Fórmula Mais. Falta só confirmar que este e-mail é seu:</p>
+    ${btnMais(link, "Confirmar meu e-mail")}
+    ${linkReserva(link)}
     <p style="margin:0 0 14px;">Nossa equipe vai conferir os seus dados profissionais. Quando o cadastro for aprovado,
       você recebe outro e-mail, com o link para criar a senha.</p>
     <p style="margin:0;">Se não foi você, ignore este e-mail.</p>`,
-    { hero: "formula" });
+    { hero: "formula", mais: true });
   return { subject, text, html };
 }
 
 // ── CADASTRO NÃO APROVADO ── pronto, mas DESLIGADO: ninguém chama. Ligar em prescritor-decide.js só com ok do dono.
 function cadastroNaoAprovado(nome) {
   const ola = olaCadastro(nome);
-  const subject = "Sobre o seu cadastro no A Fórmula Mais";
-  const linhas = [ola, "Não conseguimos aprovar o seu cadastro no A Fórmula Mais com os dados enviados.",
+  const subject = "Sobre o seu cadastro na A Fórmula Mais";
+  const linhas = [ola, "Não conseguimos aprovar o seu cadastro na A Fórmula Mais com os dados enviados.",
     "Se algum dado estava errado, você pode fazer o cadastro de novo. Se tiver dúvida, responda este e-mail."];
   const html = layout(`
-    <h1 style="margin:0 0 14px;font-size:21px;color:${DARK};">Sobre o seu cadastro</h1>
-    ${linhas.map((t) => `<p style="margin:0 0 14px;">${esc(t)}</p>`).join("")}`, { hero: "formula" });
+    ${tit("Sobre o seu", "cadastro")}
+    ${linhas.map((t) => `<p style="margin:0 0 14px;">${esc(t)}</p>`).join("")}`, { hero: "capsulas", mais: true });
   return { subject, text: linhas.join("\n\n"), html };
 }
 
 // ── RECEITA EM ANEXO (área do prescritor) ──
-// Sem a casca institucional de propósito: quem recebe pode ser um paciente ou outra farmácia, e a
-// receita não pode vir com promoção de farmácia. Nada de logo, link ou rodapé de cadastro.
+// Unidade da rede e cópia do médico: identidade da A Fórmula Mais. Paciente e outra farmácia: o mesmo desenho, com o nome de quem
+// prescreve no lugar do logo. A receita não pode vir com promoção de farmácia: nesses dois, nada de marca, link ou rodapé de cadastro.
 //   canal: "farmacia" | "paciente" | "copia" (para o próprio médico) · medico/dados vêm SEMPRE do cadastro, nunca do navegador.
-function receitaEmAnexo({ canal, medico, dados, paciente, destinoNome }) {
+function receitaEmAnexo({ canal, medico, dados, paciente, destinoNome, unidade }) {
   const uma = (s) => String(s || "").replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ").replace(/\s+/g, " ").trim();
   const quem = uma(medico), quemReg = `${quem}, ${uma(registro(dados))}`, pac = uma(paciente), dest = uma(destinoNome);
   const aoPaciente = canal === "paciente";
@@ -445,14 +454,41 @@ function receitaEmAnexo({ canal, medico, dados, paciente, destinoNome }) {
        `Quem prescreve: ${quemReg}\nPaciente: ${pac}`,
        "Para falar com quem prescreveu, responda este e-mail."];
   const aviso = "Este e-mail contém dado de saúde. Se você recebeu por engano, apague a mensagem e o anexo.";
-  const p = (t, st) => `<p style="margin:0 0 14px;${st || ""}">${esc(t).replace(/\n/g, "<br>")}</p>`;
+  const marca = copia || (canal === "farmacia" && unidade === true);
+  const p = (t) => `<p style="margin:0 0 14px;">${esc(t)}</p>`;
+  const linha = (a, b, fim) => `<tr><td style="padding:12px 20px;font-size:14px;color:#5b7276;width:110px;vertical-align:top;${fim ? "" : "border-bottom:1px solid #dbe8ea;"}">${a}</td>
+        <td style="padding:12px 20px 12px 0;font-size:16px;font-weight:bold;color:${DARK};${fim ? "" : "border-bottom:1px solid #dbe8ea;"}">${esc(b)}</td></tr>`;
+  const ficha = [["Paciente", pac], ["Prescrito por", quemReg], ...(copia ? [["Enviada para", para]] : []), ["Receita", "PDF em anexo"]];
+  const corpo = `
+    ${copia ? tit("Cópia da", "receita") : tit("Receita em", "anexo")}
+    ${p(linhas[0])}
+    ${p(copia ? "A receita foi enviada agora. Esta é a sua cópia: guarde com o prontuário." : aoPaciente ? "Sua receita está no PDF anexado a este e-mail." : "A receita está no PDF anexado a este e-mail.")}
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 20px;background:#eef6f7;border-radius:14px;">
+      ${ficha.map(([a, b], i) => linha(a, b, i === ficha.length - 1)).join("")}
+    </table>
+    ${copia ? "" : p(linhas[linhas.length - 1])}
+    <p style="margin:0;font-size:13px;line-height:1.5;color:#5b7276;">${aviso}</p>`;
+  if (marca) return { subject, text: [...linhas, aviso].join("\n\n"), html: layout(corpo, { mais: true, pe: PE_MAIS }) };
   return {
     subject, text: [...linhas, aviso].join("\n\n"),
-    html: `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"></head>
-<body style="margin:0;padding:24px;background:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#222222;">
-<div style="max-width:560px;">${linhas.map((t) => p(t)).join("")}${p(aviso, "font-size:12px;color:#666666;")}</div></body></html>`,
+    html: `<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"></head>
+<body style="margin:0;padding:0;background:#eef2f2;font-family:Arial,Helvetica,sans-serif;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef2f2;padding:24px 12px;"><tr><td align="center">
+    <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #e0e8e8;">
+      <tr><td style="padding:26px 32px;background:${FOOT_BG};color:#ffffff;">
+        <span style="display:block;font-size:22px;line-height:1.25;font-weight:bold;color:#ffffff;">${esc(quem)}</span>
+        <span style="display:block;margin-top:4px;font-size:14px;color:${F_CLARO};">${esc(uma(registro(dados)))}</span></td></tr>
+      <tr><td style="padding:32px;color:${DARK};font-size:16px;line-height:1.65;">${semQuebra(corpo)}</td></tr>
+    </table></td></tr></table>
+</body></html>`,
   };
 }
+// Rodapé curto dos e-mails de receita com marca.
+const PE_MAIS = `<tr><td style="padding:22px 32px;background:${FOOT_BG};font-size:13px;line-height:1.6;color:${F_CLARO};">
+      <span style="color:${F_CLARO};">Enviado pela A Fórmula Mais</span> &nbsp;·&nbsp;
+      <a href="${AREA_URL}" style="color:#ffffff;text-decoration:none;font-weight:bold;">aformulabr.com.br/a-formula-mais</a></td></tr>`;
 
 module.exports = {
   receitaEmAnexo, novaSenha, linkNovaSenha, cadastroRecebido, cadastroNaoAprovado,
@@ -460,5 +496,5 @@ module.exports = {
   // Reaproveitados por _lib/flows.js (os 18 e-mails das réguas) — casca e voz únicas.
   layout, btn, ps, esc, firstName, assinaturaText, assinaturaHtml, addContactHtml,
   unsubToken, unsubUrl, unsubHtml, unsubText,
-  SENDER, SAC, SITE, AREA_URL, TEAL, DARK,
+  SENDER, SAC, SITE, AREA_URL, TEAL, DARK, MAIS_REMETENTE,
 };

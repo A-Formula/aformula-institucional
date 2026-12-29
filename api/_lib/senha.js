@@ -3,7 +3,7 @@
 // usa remetente firebaseapp.com e assunto com o id do projeto, e some no spam de muito provedor.
 // Resposta igual com ou sem cadastro: não revela quem tem conta. Falha de verdade → 502, e a tela tenta o Firebase.
 const { getDb, admin, sendMail, guard, isEmail } = require("./backend");
-const { novaSenha, linkNovaSenha, AREA_URL } = require("./emails");
+const { novaSenha, linkNovaSenha, AREA_URL, MAIS_REMETENTE } = require("./emails");
 
 const INTERVALO = 60 * 1000, POR_DIA = 10;
 
@@ -39,7 +39,7 @@ module.exports = async (req, res) => {
         link = await admin.auth().generatePasswordResetLink(email);
       }
       const m = novaSenha((acc.exists && acc.data().nome) || "", linkNovaSenha(link));
-      if (!(await sendMail(email, m.subject, m.text, m.html, undefined, null, { sigilo: true }))) throw new Error("sendMail");
+      if (!(await sendMail(email, m.subject, m.text, m.html, undefined, null, { ...MAIS_REMETENTE, sigilo: true }))) throw new Error("sendMail");
     } catch (e) {
       // Não saiu: libera, para a pessoa poder tentar de novo na hora.
       await db.runTransaction(async (tx) => {

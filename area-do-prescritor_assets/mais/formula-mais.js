@@ -136,7 +136,7 @@
         // acesso cortado com a tela aberta: avisa, sai e limpa. Só vale o 403 da nossa API: o de proxy ou firewall não apaga nada.
         if (r.status === 403) r.clone().json().then(function (x) {
           var b = document.getElementById("pa-sair"); if (!x || x.error !== "auth" || !b) return;
-          alert("O seu acesso ao A Fórmula Mais foi encerrado. Se foi engano, fale com a nossa equipe."); b.click();
+          alert("O seu acesso à A Fórmula Mais foi encerrado. Se foi engano, fale com a nossa equipe."); b.click();
         }).catch(function () {});
         return r;
       });
@@ -336,7 +336,7 @@
     var m0 = document.querySelector(".afp-modal"); if (m0) { if (m0.fechar) m0.fechar(); else m0.remove(); document.body.classList.remove("afp-lock"); }
     var rxAntes = S.rx.length, simulou = false;
     var steps = [
-      { sel: ".afp-bar", t: "Bem-vindo ao A Fórmula Mais", d: "Conheça o essencial em menos de um minuto. Pule quando quiser." },
+      { sel: ".afp-bar", t: "Boas-vindas à A Fórmula Mais", d: "Conheça o essencial em menos de um minuto. Pule quando quiser." },
       { sel: ".afp-side nav", alt: '[data-pop="ferr"]', t: "Tudo fica neste menu", d: "Formulações, Meu receituário, Lâminas técnicas, Prescrever, Pacientes, Farmácias e Modelo da receita." },
       { go: "formulas", sel: ".afp-busca", alt: "[data-lupa]", t: "Busque uma fórmula", d: "Por ativo, condição ou nome, de qualquer tela. " + (innerWidth > 900 ? "O botão ao lado mostra os filtros de forma e via." : "Os filtros de forma e via ficam acima da lista.") },
       { act: function () { var c = document.querySelector("#afp-view [data-det]"); if (c) c.click(); }, sel: ".afp-dlg #afp-rows", t: "Ajuste à vontade", d: "Ativos, doses e forma são editáveis. A via de uso é a da lâmina e não muda." },
