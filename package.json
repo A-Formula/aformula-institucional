@@ -6,9 +6,9 @@
     "node": ">=18"
   },
   "dependencies": {
-    "@vercel/blob": "^0.27.3",
-    "firebase-admin": "^12.7.0",
-    "google-auth-library": "^9.15.0",
-    "nodemailer": "^9.0.3"
+    "@vercel/blob": "^3.0.1",
+    "firebase-admin": "^13.10.0",
+    "google-auth-library": "^9.15.1",
+    "nodemailer": "^11.4.1"
   }
 }
