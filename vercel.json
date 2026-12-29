@@ -11,6 +11,11 @@
   ],
   "redirects": [
     {
+      "source": "/a-formula-mais/",
+      "destination": "/a-formula-mais",
+      "permanent": true
+    },
+    {
       "source": "/area-do-prescritor",
       "destination": "/a-formula-mais",
       "permanent": true
