@@ -64,7 +64,7 @@ const INST = [
   ['Sobre nós', `${BASE}/sobre-nos`, 'História, propósito e diferenciais da rede.'],
   ['Manipule sua receita', `${BASE}/receita`, 'Como enviar sua receita para manipulação.'],
   ['Encontre uma loja', `${BASE}/encontre-uma-loja`, 'Localizador das unidades A Fórmula por cidade.'],
-  ['Área do prescritor', `${BASE}/area-do-prescritor`, 'Espaço para médicos e prescritores.'],
+  ['A Fórmula Mais (área do prescritor)', `${BASE}/a-formula-mais`, 'Espaço para médicos e prescritores.'],
   ['A Fórmula Pet', `${BASE}/pet`, 'Manipulados veterinários para animais.'],
   ['Contato', `${BASE}/contato`, 'Fale com a A Fórmula.'],
   ['Blog', `${BASE}/blog`, 'Artigos sobre saúde, manipulação e bem-estar.'],

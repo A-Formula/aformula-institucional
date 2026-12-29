@@ -9,7 +9,7 @@
 const SENDER = "no_reply@aformulabrasil.com.br";
 const SAC = "sac@aformulabr.com.br";
 const SITE = "https://www.aformulabr.com.br";
-const AREA_URL = `${SITE}/area-do-prescritor`;
+const AREA_URL = `${SITE}/a-formula-mais`;
 const TEAL = "#008896";
 const DARK = "#052c32";
 
@@ -275,15 +275,14 @@ function welcomePrescriber(nome, dados) {
   const subject = "Cadastro em análise";
   const text =
     `Dr(a). ${primeiro},\n\n` +
-    `Recebemos seu cadastro na Área do Prescritor. Antes de liberar o acesso conferimos o ` +
+    `Recebemos seu cadastro no A Fórmula Mais. Antes de liberar o acesso conferimos o ` +
     `registro no conselho${reg ? ` — ${reg}, no seu caso` : ""}. É por isso que não é automático: ` +
     `o conteúdo de lá é técnico e restrito a quem prescreve.\n\n` +
     `Prazo: até 3 dias úteis. O link pra definir a senha chega neste mesmo e-mail.\n\n` +
     `O que fica disponível depois da aprovação:\n` +
     `- ativos com faixas de dose usuais e limites de manipulação;\n` +
     `- formas farmacêuticas disponíveis: cápsula, sachê, gel, creme, solução, cápsula de liberação modificada;\n` +
-    `- modelo de receituário magistral;\n` +
-    `- contato direto do farmacêutico responsável, sem central no meio.\n\n` +
+    `- modelo de receituário magistral.\n\n` +
     `Um pedido prático: adicione ${SENDER} aos seus contatos. O e-mail de aprovação é o que ` +
     `carrega o link de acesso, e ele não pode cair em spam.\n\n` +
     `${assinaturaText()}\n\n` +
@@ -292,7 +291,7 @@ function welcomePrescriber(nome, dados) {
   const html = layout(`
     <h1 style="margin:0 0 14px;font-size:21px;color:${DARK};">Cadastro em análise</h1>
     <p style="margin:0 0 14px;">Dr(a). <strong>${esc(primeiro)}</strong>,</p>
-    <p style="margin:0 0 14px;">Recebemos seu cadastro na <strong>Área do Prescritor</strong>. Antes de
+    <p style="margin:0 0 14px;">Recebemos seu cadastro no <strong>A Fórmula Mais</strong>. Antes de
       liberar o acesso conferimos o registro no conselho${reg ? ` — <strong>${esc(reg)}</strong>, no seu caso` : ""}.
       É por isso que não é automático: o conteúdo de lá é técnico e restrito a quem prescreve.</p>
     <p style="margin:0 0 14px;"><strong>Prazo: até 3 dias úteis.</strong> O link pra definir a senha
@@ -301,8 +300,7 @@ function welcomePrescriber(nome, dados) {
     <ul style="margin:0 0 14px;padding-left:20px;">
       <li style="margin-bottom:6px;">ativos com faixas de dose usuais e limites de manipulação;</li>
       <li style="margin-bottom:6px;">formas farmacêuticas disponíveis — cápsula, sachê, gel, creme, solução, cápsula de liberação modificada;</li>
-      <li style="margin-bottom:6px;">modelo de receituário magistral;</li>
-      <li>contato direto do farmacêutico responsável, sem central no meio.</li>
+      <li>modelo de receituário magistral.</li>
     </ul>
     ${addContactHtml}
     <p style="margin:0;">O e-mail de aprovação é o que carrega o link de acesso — é o único que você
@@ -326,18 +324,15 @@ function approvalPrescriber(nome, resetLink, dados) {
     `Cadastro aprovado.${reg ? ` Registro conferido: ${reg}.` : ""}\n\n` +
     `Defina sua senha de acesso neste link:\n${resetLink}\n\n` +
     `Depois é só entrar em ${AREA_URL} com o seu e-mail e a senha que você criar.\n\n` +
-    `O link vale por pouco tempo. Se ele tiver expirado, abra a Área do Prescritor, informe o seu e-mail e ` +
+    `O link vale por pouco tempo. Se ele tiver expirado, abra o A Fórmula Mais, informe o seu e-mail e ` +
     `clique em "Esqueci minha senha" para receber outro.\n\n` +
     `Prescrever magistral exige saber o que a farmácia consegue executar: faixa de dose viável, ` +
     `forma farmacêutica compatível com o ativo, o que estabiliza e o que não estabiliza. Essa ` +
     `informação normalmente fica atrás do balcão. Aqui ela está aberta:\n` +
     `- ativos com faixas usuais e limites de manipulação;\n` +
     `- formas farmacêuticas disponíveis e as incompatibilidades comuns;\n` +
-    `- modelo de receituário magistral;\n` +
-    `- telefone direto do farmacêutico responsável.\n\n` +
-    `${assinaturaText()}\n\n` +
-    `PS: O telefone que está lá dentro não é 0800. É o ramal do farmacêutico. Se precisar discutir ` +
-    `a viabilidade de uma fórmula antes de prescrever, é pra lá que se liga.`;
+    `- modelo de receituário magistral.\n\n` +
+    assinaturaText();
   const html = layout(`
     <h1 style="margin:0 0 14px;font-size:21px;color:${DARK};">Acesso liberado</h1>
     <p style="margin:0 0 14px;">Dr(a). <strong>${esc(primeiro)}</strong>,</p>
@@ -346,10 +341,10 @@ function approvalPrescriber(nome, resetLink, dados) {
     ${btn(resetLink, "Definir minha senha")}
     <p style="margin:0 0 18px;font-size:13px;color:#5b7276;">Se o botão não funcionar, copie e cole
       este endereço no navegador:<br><span style="word-break:break-all;">${esc(resetLink)}</span></p>
-    <p style="margin:0 0 14px;">Depois é só entrar na
-      <a href="${AREA_URL}" style="color:${TEAL};">Área do Prescritor</a> com o seu e-mail e a
+    <p style="margin:0 0 14px;">Depois é só entrar no
+      <a href="${AREA_URL}" style="color:${TEAL};">A Fórmula Mais</a> com o seu e-mail e a
       senha que você criar.</p>
-    <p style="margin:0 0 14px;">O link vale por pouco tempo. Se ele tiver expirado, abra a Área do Prescritor,
+    <p style="margin:0 0 14px;">O link vale por pouco tempo. Se ele tiver expirado, abra o A Fórmula Mais,
       informe o seu e-mail e clique em <strong>Esqueci minha senha</strong> para receber outro.</p>
     <p style="margin:0 0 14px;">Prescrever magistral exige saber o que a farmácia consegue executar:
       faixa de dose viável, forma farmacêutica compatível com o ativo, o que estabiliza e o que não
@@ -357,12 +352,9 @@ function approvalPrescriber(nome, resetLink, dados) {
     <ul style="margin:0 0 14px;padding-left:20px;">
       <li style="margin-bottom:6px;">ativos com faixas usuais e limites de manipulação;</li>
       <li style="margin-bottom:6px;">formas farmacêuticas disponíveis e as incompatibilidades comuns;</li>
-      <li style="margin-bottom:6px;">modelo de receituário magistral;</li>
-      <li>telefone direto do farmacêutico responsável.</li>
+      <li>modelo de receituário magistral.</li>
     </ul>
-    ${assinaturaHtml()}
-    ${ps(`O telefone que está lá dentro não é 0800. É o ramal do farmacêutico. Se precisar discutir
-      a viabilidade de uma fórmula antes de prescrever, é pra lá que se liga.`)}`,
+    ${assinaturaHtml()}`,
     { hero: "formula" });
   return { subject, text, html };
 }
@@ -370,14 +362,14 @@ function approvalPrescriber(nome, resetLink, dados) {
 // ── NOVA SENHA ("Esqueci minha senha", ver _lib/senha.js) ──
 function novaSenha(nome, link) {
   const primeiro = firstName(nome), ola = primeiro ? `Olá, ${primeiro}.` : "Olá.";
-  const subject = "Crie uma nova senha para a Área do Prescritor";
-  const text = `${ola}\n\nRecebemos um pedido para trocar a sua senha da Área do Prescritor.\n\n` +
+  const subject = "Crie uma nova senha para o A Fórmula Mais";
+  const text = `${ola}\n\nRecebemos um pedido para trocar a sua senha do A Fórmula Mais.\n\n` +
     `Crie a nova senha neste link:\n${link}\n\nO link vale por pouco tempo e só pode ser usado uma vez.\n\n` +
     `Se não foi você, ignore este e-mail: a sua senha continua a mesma.`;
   const html = layout(`
     <h1 style="margin:0 0 14px;font-size:21px;color:${DARK};">Crie uma nova senha</h1>
     <p style="margin:0 0 14px;">${esc(ola)}</p>
-    <p style="margin:0 0 4px;">Recebemos um pedido para trocar a sua senha da Área do Prescritor.</p>
+    <p style="margin:0 0 4px;">Recebemos um pedido para trocar a sua senha do A Fórmula Mais.</p>
     ${btn(link, "Criar nova senha")}
     <p style="margin:0 0 18px;font-size:13px;color:#5b7276;">Se o botão não funcionar, copie e cole
       este endereço no navegador:<br><span style="word-break:break-all;">${esc(link)}</span></p>
@@ -404,14 +396,14 @@ function olaCadastro(nome) {
 function cadastroRecebido(nome, link) {
   const ola = olaCadastro(nome);
   const subject = "Recebemos o seu cadastro";
-  const text = `${ola}\n\nRecebemos o seu cadastro na Área do Prescritor.\n\n` +
+  const text = `${ola}\n\nRecebemos o seu cadastro no A Fórmula Mais.\n\n` +
     `Confirme o seu e-mail neste link:\n${link}\n\n` +
     `Nossa equipe vai conferir os seus dados profissionais. Quando o cadastro for aprovado, você recebe outro e-mail, com o link para criar a senha.\n\n` +
     `Se não foi você, ignore este e-mail.`;
   const html = layout(`
     <h1 style="margin:0 0 14px;font-size:21px;color:${DARK};">Recebemos o seu cadastro</h1>
     <p style="margin:0 0 14px;">${esc(ola)}</p>
-    <p style="margin:0 0 4px;">Recebemos o seu cadastro na Área do Prescritor. Falta só confirmar que este e-mail é seu:</p>
+    <p style="margin:0 0 4px;">Recebemos o seu cadastro no A Fórmula Mais. Falta só confirmar que este e-mail é seu:</p>
     ${btn(link, "Confirmar meu e-mail")}
     <p style="margin:0 0 18px;font-size:13px;color:#5b7276;">Se o botão não funcionar, copie e cole
       este endereço no navegador:<br><span style="word-break:break-all;">${esc(link)}</span></p>
@@ -425,8 +417,8 @@ function cadastroRecebido(nome, link) {
 // ── CADASTRO NÃO APROVADO ── pronto, mas DESLIGADO: ninguém chama. Ligar em prescritor-decide.js só com ok do dono.
 function cadastroNaoAprovado(nome) {
   const ola = olaCadastro(nome);
-  const subject = "Sobre o seu cadastro na Área do Prescritor";
-  const linhas = [ola, "Não conseguimos aprovar o seu cadastro na Área do Prescritor com os dados enviados.",
+  const subject = "Sobre o seu cadastro no A Fórmula Mais";
+  const linhas = [ola, "Não conseguimos aprovar o seu cadastro no A Fórmula Mais com os dados enviados.",
     "Se algum dado estava errado, você pode fazer o cadastro de novo. Se tiver dúvida, responda este e-mail."];
   const html = layout(`
     <h1 style="margin:0 0 14px;font-size:21px;color:${DARK};">Sobre o seu cadastro</h1>

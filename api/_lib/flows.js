@@ -309,7 +309,7 @@ function P4(d) {
     blocks: [
       { p: `Dr(a). ${firstName(d.nome)},` },
       { p: `Material genérico de farmácia não ajuda ninguém: metade não se aplica à sua prática e a outra metade você já sabe.` },
-      { p: `Então separei o que é da sua área. Na Área do Prescritor estão as formulações mais prescritas em **${esp}** entre os prescritores que atendemos, com faixa de dose usual, forma farmacêutica sugerida e as observações de manipulação que costumam aparecer.` },
+      { p: `Então separei o que é da sua área. No A Fórmula Mais estão as formulações mais prescritas em **${esp}** entre os prescritores que atendemos, com faixa de dose usual, forma farmacêutica sugerida e as observações de manipulação que costumam aparecer.` },
       { p: `Duas ressalvas honestas: faixa usual é referência de **viabilidade**, não recomendação de dose; e o que aparece ali reflete o que passa pelo nosso laboratório, não literatura.` },
       { cta: { href: AREA_URL, label: `Ver as formulações de ${esp}` } },
     ],

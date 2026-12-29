@@ -136,7 +136,7 @@
         // acesso cortado com a tela aberta: avisa, sai e limpa. Só vale o 403 da nossa API: o de proxy ou firewall não apaga nada.
         if (r.status === 403) r.clone().json().then(function (x) {
           var b = document.getElementById("pa-sair"); if (!x || x.error !== "auth" || !b) return;
-          alert("O seu acesso à Área do Prescritor foi encerrado. Se foi engano, fale com a nossa equipe."); b.click();
+          alert("O seu acesso ao A Fórmula Mais foi encerrado. Se foi engano, fale com a nossa equipe."); b.click();
         }).catch(function () {});
         return r;
       });

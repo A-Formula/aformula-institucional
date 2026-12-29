@@ -391,7 +391,7 @@ async function main() {
   // as paginas de unidade sao filhas dele e moram no sitemap-unidades.xml.
   // /salvador = pagina-CIDADE (pai das 4 unidades de Salvador). Entra explicita:
   // nao ha rollout automatico de cidade — cada uma entra por decisao do operador.
-  const urlsInst = ['/','/sobre-nos','/blog','/area-do-prescritor','/encontre-uma-loja','/contato','/pet','/receita','/salvador','/maceio','/sao-paulo','/belem','/feira-de-santana','/fortaleza','/petrolina','/recife']
+  const urlsInst = ['/','/sobre-nos','/blog','/a-formula-mais','/encontre-uma-loja','/contato','/pet','/receita','/salvador','/maceio','/sao-paulo','/belem','/feira-de-santana','/fortaleza','/petrolina','/recife']
     .map(pg=>`<url><loc>${BASE}${pg}</loc></url>`);
 
   const SM_NS = 'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"';
@@ -443,7 +443,7 @@ ${rssItems}
 </rss>`);
 
   // 5) llms.txt (mapa p/ LLMs — páginas fixas + posts recentes)
-  const INST = [['Início','/','Farmácia de manipulação A Fórmula — visão geral da rede.'],['Sobre nós','/sobre-nos','História, propósito e diferenciais.'],['Manipule sua receita','/receita','Como enviar sua receita para manipulação.'],['Encontre uma loja','/encontre-uma-loja','Localizador das unidades por cidade.'],['Área do prescritor','/area-do-prescritor','Espaço para médicos e prescritores.'],['A Fórmula Pet','/pet','Manipulados veterinários.'],['Contato','/contato','Fale com a A Fórmula.'],['Blog','/blog','Artigos sobre saúde e manipulação.']];
+  const INST = [['Início','/','Farmácia de manipulação A Fórmula — visão geral da rede.'],['Sobre nós','/sobre-nos','História, propósito e diferenciais.'],['Manipule sua receita','/receita','Como enviar sua receita para manipulação.'],['Encontre uma loja','/encontre-uma-loja','Localizador das unidades por cidade.'],['A Fórmula Mais (área do prescritor)','/a-formula-mais','Espaço para médicos e prescritores.'],['A Fórmula Pet','/pet','Manipulados veterinários.'],['Contato','/contato','Fale com a A Fórmula.'],['Blog','/blog','Artigos sobre saúde e manipulação.']];
   fs.writeFileSync(path.join(ROOT,'llms.txt'), `# A Fórmula — Farmácia de Manipulação
 
 > Rede de farmácias de manipulação A Fórmula: medicamentos manipulados, dermocosméticos, suplementos e linha pet, com unidades em todo o Brasil. Este arquivo orienta modelos de linguagem sobre o conteúdo do site.

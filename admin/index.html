@@ -1586,7 +1586,7 @@ async function vPreContent(){
     v.querySelectorAll('[data-edit]').forEach(b=>b.addEventListener('click',()=>editPreContent(items.find(p=>p.id===b.dataset.edit))));
     v.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',async()=>{
       const p=items.find(x=>x.id===b.dataset.del);
-      if(confirm(`Excluir “${p.title}”? Some da área do prescritor imediatamente.`)){
+      if(confirm(`Excluir “${p.title}”? Some do A Fórmula Mais imediatamente.`)){
         try{ await rest('DELETE','/prescriber_content/'+encodeURIComponent(p.id)); }
         catch(err){ alert('Não foi possível excluir: '+err.message); return; }
         if(viva()) vPreContent();

@@ -45,7 +45,7 @@ main{width:100%;max-width:460px;padding:36px 28px;border-radius:24px;background:
 img{display:block;width:190px;height:auto;margin:0 auto 26px}h1{margin:0;font-size:28px;line-height:1.15}p{margin:12px 0 24px;font-size:17px;line-height:1.5;color:#51686c}
 button,a{display:block;width:100%;padding:16px;border:0;border-radius:999px;background:#007f8c;color:#fff;font-family:inherit;font-weight:700;font-size:17px;line-height:1.2;text-decoration:none;cursor:pointer}
 :focus-visible{outline:3px solid #35b6c2;outline-offset:3px}</style></head>
-<body><main><img src="/assets/logo-a-formula-mais.svg" alt="A Fórmula Mais" width="904" height="227"><h1>${titulo}</h1><p>${texto}</p>${acao || `<a href="${AREA_URL}">Ir para a Área do Prescritor</a>`}</main></body></html>`);
+<body><main><img src="/assets/logo-a-formula-mais.svg" alt="A Fórmula Mais" width="904" height="227"><h1>${titulo}</h1><p>${texto}</p>${acao || `<a href="${AREA_URL}">Ir para o A Fórmula Mais</a>`}</main></body></html>`);
 }
 const botao = (t) => `<form method="post"><button type="submit">${t}</button></form>`; // sem action: volta para o mesmo endereço
 

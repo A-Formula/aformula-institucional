@@ -15,7 +15,7 @@ const { approvalPrescriber, linkNovaSenha } = require("./_lib/emails");
 const { FLOWS } = require("./_lib/flows");
 const { enqueueFlow, cancelFlow } = require("./_lib/queue");
 
-const AREA_URL = "https://www.aformulabr.com.br/area-do-prescritor";
+const AREA_URL = "https://www.aformulabr.com.br/a-formula-mais";
 
 // P2 da régua institucional. O resetLink é a função do e-mail — vem antes de qualquer conteúdo.
 // Reply-To no farmacêutico responsável (REPLY_TO_PRESCRITOR), não no SAC: régua de prescritor é

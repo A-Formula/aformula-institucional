@@ -11,6 +11,21 @@
   ],
   "redirects": [
     {
+      "source": "/area-do-prescritor",
+      "destination": "/a-formula-mais",
+      "permanent": true
+    },
+    {
+      "source": "/area-do-prescritor/",
+      "destination": "/a-formula-mais",
+      "permanent": true
+    },
+    {
+      "source": "/area-do-prescritor.html",
+      "destination": "/a-formula-mais",
+      "permanent": true
+    },
+    {
       "source": "/qrcode/:path+",
       "destination": "https://admin.aformulabr.com.br/qrcode/:path+",
       "permanent": true
@@ -172,12 +187,12 @@
     },
     {
       "source": "/login",
-      "destination": "/area-do-prescritor",
+      "destination": "/a-formula-mais",
       "permanent": true
     },
     {
       "source": "/login/",
-      "destination": "/area-do-prescritor",
+      "destination": "/a-formula-mais",
       "permanent": true
     },
     {
@@ -442,6 +457,10 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/a-formula-mais",
+      "destination": "/area-do-prescritor"
+    },
     {
       "source": "/blog/saude/como-perder-peso-com-ajuda-de-suplementos-naturais",
       "destination": "/api/gone"
