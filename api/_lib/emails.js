@@ -65,13 +65,16 @@ function layout(bodyHtml, opts) {
     <tr><td align="center">
       <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #e0e8e8;">
 
-        <tr><td style="padding:${o.mais ? "36px 32px 34px" : "26px 32px 20px"};background:${o.mais ? TEAL : "#ffffff"};">
-          ${o.mais ? `<img src="${IMG}/email-logo-mais-branco.png" width="220" height="55" alt="A Fórmula Mais"
-            style="display:block;border:0;outline:none;text-decoration:none;width:220px;height:auto;
-            color:#ffffff;font-size:24px;font-weight:bold;">` : `<img src="${IMG}/email-logo.png" width="168" height="43" alt="A Fórmula — Farmácia de Manipulação"
+        ${o.mais ? `<!-- Faixa branca inteira dentro da imagem: no modo escuro o cliente de e-mail troca a cor do fundo, mas não mexe em imagem. -->
+        <tr><td align="center" style="padding:0;background:#ffffff;text-align:center;">
+          <img src="${IMG}/email-topo-mais.png" width="600" height="150" alt="A Fórmula Mais"
+            style="display:block;border:0;outline:none;text-decoration:none;width:100%;max-width:600px;height:auto;
+            color:${TEAL};font-size:24px;font-weight:bold;text-align:center;">
+        </td></tr>` : `<tr><td style="padding:26px 32px 20px;background:#ffffff;">
+          <img src="${IMG}/email-logo.png" width="168" height="43" alt="A Fórmula — Farmácia de Manipulação"
             style="display:block;border:0;outline:none;text-decoration:none;width:168px;height:auto;
-            color:${TEAL};font-size:20px;font-weight:bold;">`}
-        </td></tr>
+            color:${TEAL};font-size:20px;font-weight:bold;">
+        </td></tr>`}
         <tr><td style="height:3px;background:${TEAL};line-height:3px;font-size:0;">&nbsp;</td></tr>
 
         ${hero ? `<tr><td style="padding:0;">
@@ -475,9 +478,10 @@ function receitaEmAnexo({ canal, medico, dados, paciente, destinoNome, unidade }
 <body style="margin:0;padding:0;background:#eef2f2;font-family:Arial,Helvetica,sans-serif;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef2f2;padding:24px 12px;"><tr><td align="center">
     <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #e0e8e8;">
-      <tr><td style="padding:26px 32px;background:${FOOT_BG};color:#ffffff;">
-        <span style="display:block;font-size:22px;line-height:1.25;font-weight:bold;color:#ffffff;">${esc(quem)}</span>
-        <span style="display:block;margin-top:4px;font-size:14px;color:${F_CLARO};">${esc(uma(registro(dados)))}</span></td></tr>
+      <tr><td align="center" style="padding:30px 32px 26px;background:#ffffff;text-align:center;">
+        <span style="display:block;font-size:24px;line-height:1.25;font-weight:bold;color:#04676f;">${esc(quem)}</span>
+        <span style="display:block;margin-top:4px;font-size:15px;color:#5b7276;">${esc(uma(registro(dados)))}</span></td></tr>
+      <tr><td style="height:3px;background:${TEAL};line-height:3px;font-size:0;">&nbsp;</td></tr>
       <tr><td style="padding:32px;color:${DARK};font-size:16px;line-height:1.65;">${semQuebra(corpo)}</td></tr>
     </table></td></tr></table>
 </body></html>`,
