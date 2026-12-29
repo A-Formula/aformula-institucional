@@ -429,19 +429,21 @@ function cadastroNaoAprovado(nome) {
 }
 
 // ── RECEITA EM ANEXO (área do prescritor) ──
-// Unidade da rede e cópia do médico: identidade da A Fórmula Mais. Paciente e outra farmácia: o mesmo desenho, com o nome de quem
-// prescreve no lugar do logo. A receita não pode vir com promoção de farmácia: nesses dois, nada de marca, link ou rodapé de cadastro.
+// Todos saem como A Fórmula Mais (decisão do dono, 29/12/2026), com "Receituário digital", nome e data no assunto.
+// O PDF da receita segue sem marca de farmácia. Paciente e outra farmácia: rodapé sem link nem convite.
 //   canal: "farmacia" | "paciente" | "copia" (para o próprio médico) · medico/dados vêm SEMPRE do cadastro, nunca do navegador.
 function receitaEmAnexo({ canal, medico, dados, paciente, destinoNome, unidade }) {
   const uma = (s) => String(s || "").replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ").replace(/\s+/g, " ").trim();
   const quem = uma(medico), quemReg = `${quem}, ${uma(registro(dados))}`, pac = uma(paciente), dest = uma(destinoNome);
   const aoPaciente = canal === "paciente";
   const copia = canal === "copia", para = dest || "o paciente";
-  const subject = copia ? `Cópia da receita: ${pac}` : aoPaciente ? `Receita em anexo: ${quem}` : `Receita em anexo: ${pac} (${quem})`;
+  const hoje = new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+  const subject = `Receituário digital | ${copia ? `Cópia: ${pac}` : aoPaciente ? quem : pac} | ${hoje}`;
   const linhas = copia
     ? [`Olá, ${quem}.`, `Esta é a sua cópia da receita de ${pac}, enviada agora para ${para}.`, "O PDF está em anexo. Guarde com o prontuário."]
     : aoPaciente
     ? [`Olá, ${pac}.`, `Segue em anexo a receita prescrita por ${quemReg}.`,
+       "Você pode usar a receita na farmácia da sua preferência.",
        "Em caso de dúvida, responda este e-mail: a resposta vai direto para quem prescreveu."]
     : [dest ? `Olá, equipe ${dest}.` : "Olá.", "Segue receita em anexo.",
        `Quem prescreve: ${quemReg}\nPaciente: ${pac}`,
@@ -451,38 +453,24 @@ function receitaEmAnexo({ canal, medico, dados, paciente, destinoNome, unidade }
   const p = (t) => `<p style="margin:0 0 14px;">${esc(t)}</p>`;
   const linha = (a, b, fim) => `<tr><td style="padding:12px 20px;font-size:14px;color:#5b7276;width:110px;vertical-align:top;${fim ? "" : "border-bottom:1px solid #dbe8ea;"}">${a}</td>
         <td style="padding:12px 20px 12px 0;font-size:16px;font-weight:bold;color:${DARK};${fim ? "" : "border-bottom:1px solid #dbe8ea;"}">${esc(b)}</td></tr>`;
-  const ficha = [["Paciente", pac], ["Prescrito por", quemReg], ...(copia ? [["Enviada para", para]] : []), ["Receita", "PDF em anexo"]];
+  const ficha = [["Paciente", pac], ["Prescrito por", quemReg], ...(copia ? [["Enviada para", para]] : []), ["Data", hoje], ["Receita", "PDF em anexo"]];
   const corpo = `
     ${copia ? tit("Cópia da", "receita") : tit("Receita em", "anexo")}
     ${p(linhas[0])}
-    ${p(copia ? "A receita foi enviada agora. Esta é a sua cópia: guarde com o prontuário." : aoPaciente ? "Sua receita está no PDF anexado a este e-mail." : "A receita está no PDF anexado a este e-mail.")}
+    ${p(copia ? "A receita foi enviada agora. Esta é a sua cópia: guarde com o prontuário." : aoPaciente ? "Sua receita está no PDF anexado a este e-mail. Você pode usá-la na farmácia da sua preferência." : "A receita está no PDF anexado a este e-mail.")}
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 20px;background:#eef6f7;border-radius:14px;">
       ${ficha.map(([a, b], i) => linha(a, b, i === ficha.length - 1)).join("")}
     </table>
     ${copia ? "" : p(linhas[linhas.length - 1])}
     <p style="margin:0;font-size:13px;line-height:1.5;color:#5b7276;">${aviso}</p>`;
-  if (marca) return { subject, text: [...linhas, aviso].join("\n\n"), html: layout(corpo, { mais: true, pe: PE_MAIS }) };
-  return {
-    subject, text: [...linhas, aviso].join("\n\n"),
-    html: `<!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"></head>
-<body style="margin:0;padding:0;background:#eef2f2;font-family:Arial,Helvetica,sans-serif;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef2f2;padding:24px 12px;"><tr><td align="center">
-    <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #e0e8e8;">
-      <tr><td align="center" style="padding:30px 32px 26px;background:#ffffff;text-align:center;">
-        <span style="display:block;font-size:24px;line-height:1.25;font-weight:bold;color:#04676f;">${esc(quem)}</span>
-        <span style="display:block;margin-top:4px;font-size:15px;color:#5b7276;">${esc(uma(registro(dados)))}</span></td></tr>
-      <tr><td style="height:3px;background:${TEAL};line-height:3px;font-size:0;">&nbsp;</td></tr>
-      <tr><td style="padding:32px;color:${DARK};font-size:16px;line-height:1.65;">${semQuebra(corpo)}</td></tr>
-    </table></td></tr></table>
-</body></html>`,
-  };
+  return { subject, text: [...linhas, aviso, "Enviado pela A Fórmula Mais"].join("\n\n"), html: layout(corpo, { mais: true, pe: marca ? PE_MAIS : PE_MAIS_SEM_LINK }) };
 }
 // Rodapé curto dos e-mails de receita com marca.
 const PE_MAIS = `<tr><td style="padding:22px 32px;background:${FOOT_BG};font-size:13px;line-height:1.6;color:${F_CLARO};">
       <span style="color:${F_CLARO};">Enviado pela A Fórmula Mais</span> &nbsp;·&nbsp;
       <a href="${AREA_URL}" style="color:#ffffff;text-decoration:none;font-weight:bold;">aformulabr.com.br/a-formula-mais</a></td></tr>`;
+const PE_MAIS_SEM_LINK = `<tr><td style="padding:22px 32px;background:${FOOT_BG};font-size:13px;line-height:1.6;color:${F_CLARO};">
+      <span style="color:${F_CLARO};">Enviado pela A Fórmula Mais</span></td></tr>`;
 
 module.exports = {
   receitaEmAnexo, novaSenha, linkNovaSenha, cadastroRecebido, cadastroNaoAprovado,

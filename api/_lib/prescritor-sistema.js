@@ -172,7 +172,7 @@ async function enviarReceita(q, e) {
   const attachments = [{ filename: `receita-${dia}.pdf`, content: pdf, contentType: "application/pdf" }];
   const saiu = await sendMail(to, m.subject, m.text, m.html, q.email, null, {
     attachments,
-    fromNome: dest.tipo === "unidade" ? "A Fórmula Mais" : "Receituário digital", // paciente e outra farmácia: remetente sem marca
+    fromNome: "A Fórmula Mais",
     sigilo: true,
   }).catch(() => false);
   if (!saiu) {
