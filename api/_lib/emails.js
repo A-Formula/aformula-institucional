@@ -335,18 +335,14 @@ function welcomePrescriber(nome, dados) {
 function approvalPrescriber(nome, resetLink, dados) {
   const primeiro = firstName(nome), reg = registro(dados);
   const subject = "Seu acesso à A Fórmula Mais foi liberado";
-  const itens = [
-    ["Fórmulas prontas por condição", "busque, ajuste as doses e monte a receita."],
-    ["Lâminas técnicas", "o material completo, com as referências."],
-    ["Receita em PDF", "com o seu nome, o seu registro e o seu logo."],
-    ["Envio direto", "a receita segue por e-mail para a farmácia e para o paciente."],
-  ];
+  // Este e-mail só libera o acesso: não lista recursos.
+  const dentro = "Os materiais técnicos e as ferramentas ficam disponíveis assim que você entrar.";
   const text =
     `Dr(a). ${primeiro},\n\nSeu cadastro foi aprovado. Boas-vindas à A Fórmula Mais.` +
     `${reg ? ` Registro conferido: ${reg}.` : ""}\n\n` +
     `Crie a sua senha neste link:\n${resetLink}\n\n` +
     `Depois é só entrar em ${AREA_URL} com o seu e-mail e a senha que você criar.\n\n` +
-    `O que você encontra lá dentro:\n${itens.map(([a, b]) => `- ${a}: ${b}`).join("\n")}\n\n` +
+    `${dentro}\n\n` +
     `O link vale por pouco tempo. Se ele expirar, entre em ${AREA_URL}, informe o seu e-mail e clique em ` +
     `"Esqueceu sua senha?" para receber outro.\n\nEquipe A Fórmula Mais`;
   const html = layout(`${previa("Cadastro aprovado. Falta só criar a sua senha.")}
@@ -356,11 +352,7 @@ function approvalPrescriber(nome, resetLink, dados) {
     <p style="margin:0;">Falta só criar a sua senha:</p>
     ${btnMais(resetLink, "Criar minha senha")}
     ${linkReserva(resetLink)}
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px;background:#eef6f7;border-radius:14px;">
-      <tr><td style="padding:20px 22px 8px;font-size:16px;font-weight:bold;color:${DARK};">O que você encontra lá dentro</td></tr>
-      ${itens.map(([a, b]) => `<tr><td style="padding:6px 22px;font-size:15px;line-height:1.5;color:${DARK};"><strong style="color:#04676f;">${a}:</strong> ${b}</td></tr>`).join("")}
-      <tr><td style="height:14px;line-height:14px;font-size:0;">&nbsp;</td></tr>
-    </table>
+    <p style="margin:0 0 14px;">${dentro}</p>
     <p style="margin:0 0 14px;">O link vale por pouco tempo. Se ele expirar, entre na
       <a href="${AREA_URL}" style="color:${TEAL};">página da A Fórmula Mais</a>, informe o seu e-mail e clique em
       <strong>Esqueceu sua senha?</strong> para receber outro.</p>
