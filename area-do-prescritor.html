@@ -424,7 +424,7 @@ main.pl.is-hub[data-dc-tpl="23"]{padding:clamp(120px,16vh,168px) clamp(20px,5vw,
 .pl-ok input{flex:0 0 22px;width:22px;height:22px;accent-color:#008896;cursor:pointer}
 .pl-ok input.pa-invalid{outline:2px solid #e0603f;outline-offset:2px;border-radius:3px}
 .pl-ok a{color:#007480;text-decoration:underline;text-underline-offset:3px}
-.pl .pa-msg,.pl-dlg .pa-msg{font-family:var(--sans);font-size:15px}
+.pl .pa-msg,.pl-dlg .pa-msg{font-family:var(--sans);font-size:15px;overflow-wrap:anywhere}
 .pl-alt{margin-top:16px;text-align:center;font-size:16px;color:var(--muted)}
 .pl .pa-link,.pl-dlg .pa-link{font-family:var(--sans);font-weight:700;font-size:16px;color:#007480}
 .pl-done{text-align:center;padding:clamp(40px,10vw,150px) 10px}
@@ -1193,12 +1193,12 @@ function renderHub(user,access){
   });
   /* A Fórmula Mais: só carrega depois do login; se falhar, a área segue com o conteúdo de sempre */
   var ligado=true;
-  function semFerramenta(){ ligado=false; document.documentElement.classList.remove("pl-app"); var r=document.getElementById("afp-root"); if(r)r.remove(); mainEl.querySelector(".pa-hub-top").hidden=false; if(!mainEl.querySelector(".pl-fora"))mainEl.querySelector(".pa-hub-top").insertAdjacentHTML("afterend",'<p class="pl-fora">Não foi possível abrir o A Fórmula Mais agora. <button type="button" class="pa-link" onclick="location.reload()">Tentar de novo</button></p>'); if(!mainEl.querySelector("#pa-content").innerHTML)pinta(); }
+  function semFerramenta(){ ligado=false; document.documentElement.classList.remove("pl-app"); var r=document.getElementById("afp-root"); if(r)r.remove(); mainEl.querySelector(".pa-hub-top").hidden=false; if(!mainEl.querySelector(".pl-fora"))mainEl.querySelector(".pa-hub-top").insertAdjacentHTML("afterend",'<p class="pl-fora">Não foi possível abrir o A Fórmula Mais agora. <button type="button" class="pa-link" onclick="location.reload()">Tentar de novo</button></p>'); if(!mainEl.querySelector("#pa-content").innerHTML)pinta();  /* volta sozinha: até 4 tentativas, espaçadas, para não pesar no banco */ try{var q=+(sessionStorage.getItem("afp-volta")||0);if(q<4){sessionStorage.setItem("afp-volta",q+1);setTimeout(function(){location.reload();},[15,30,60,120][q]*1000);}}catch(_){} }
   var pinta=function(){};
   document.addEventListener("afp-off",semFerramenta,{once:true});
   var M="/area-do-prescritor_assets/mais/formula-mais", css=document.createElement("link"), js=document.createElement("script");
-  css.rel="stylesheet"; css.href=M+".css?v=17"; js.src=M+".js?v=17"; js.async=false;
-  var partes=["regras-ativos","busca"].map(function(n){ var x=document.createElement("script"); x.async=false; x.src="/area-do-prescritor_assets/mais/"+n+".js?v=17"; x.onerror=function(){ document.dispatchEvent(new Event("afp-off")); }; return x; });   /* regras e busca rodam antes da ferramenta */
+  css.rel="stylesheet"; css.href=M+".css?v=18"; js.src=M+".js?v=18"; js.async=false;
+  var partes=["regras-ativos","busca"].map(function(n){ var x=document.createElement("script"); x.async=false; x.src="/area-do-prescritor_assets/mais/"+n+".js?v=18"; x.onerror=function(){ document.dispatchEvent(new Event("afp-off")); }; return x; });   /* regras e busca rodam antes da ferramenta */
   var pre=document.createElement("link"); pre.rel="preload"; pre.as="script"; pre.href=js.src; document.head.appendChild(pre);
   css.onload=function(){ js.onload=function(){ try{ if(!window.AFRegras||!window.AFBusca)throw 0; AFPresc.mount(document.getElementById("afp-root"),function(novo){return user.getIdToken(novo);},Object.assign({},access,{email:user.email})); }catch(e){ semFerramenta(); } }; js.onerror=semFerramenta; document.head.appendChild(js); };
   partes.forEach(function(x){ document.head.appendChild(x); });
@@ -1261,7 +1261,7 @@ function confere(user){
     return le("admins",user.email).then(function(a){ return a.exists?{}:null; });   /* administrador do site entra sem cadastro de prescritor */
   }).then(function(acesso){
     if(minha!==vez)return; paraEspera(); btTentar.hidden=true; btTentar.disabled=false;
-    if(acesso)renderHub(user,acesso);
+    if(acesso){document.querySelectorAll('input[type=password],#pl-senha-nova').forEach(function(i){i.value="";});renderHub(user,acesso);}
     else semAcesso(user,"Seu cadastro ainda não foi aprovado. Você receberá um e-mail quando for liberado.");
   },function(){
     if(minha!==vez)return; lendo=null; btTentar.disabled=false; btTentar.hidden=false;

@@ -156,6 +156,7 @@
         .catch(function (e) { if (vez || /api 4/.test(e && e.message)) throw e; return new Promise(function (ok) { setTimeout(ok, 2000); }).then(function () { return busca(1); }); });
     }
     busca().then(function (x) {
+      try { sessionStorage.removeItem("afp-volta"); } catch (_) {}   // abriu: zera as voltas automáticas da página
       if (x.laminasIguais && guarda) x.laminas = guarda.laminas;
       if ((x.midiaFalhou || (x.perfil || {}).midiaFalhou) && guarda) { x.perfil.foto = guarda.perfil.foto; x.perfil.logo = guarda.perfil.logo; }
       if (dono) lsSet(chave, { versao: x.versao || "", laminas: x.laminas, perfil: x.perfil, minhas: x.minhas, minhasRev: x.minhasRev });
@@ -223,7 +224,8 @@
       '<p class="afp-msg" id="c-msg"></p>' +
       '<button class="afp-btn afp-btn-lg" type="submit">' + ic("ok", 18) + (editando ? " Salvar" : " Concluir cadastro e entrar") + "</button></form></div></div>";
     var cepAntes = p.endereco ? (p.cep || "").replace(/\D/g, "") : "", f = el.querySelector("#afp-cons"), msgEl = el.querySelector("#c-msg"), g = function (id) { return el.querySelector("#" + id); };
-    var vb = el.querySelector("[data-voltar]"); if (vb) vb.addEventListener("click", function () { S.tab = S.tab === "receituario" ? "receituario" : "perfil"; render(); });
+    function val() { return [].map.call(f.querySelectorAll("input,select"), function (i) { return i.value; }).join("\u0001"); }
+    var val0 = val(), vb = el.querySelector("[data-voltar]"); if (vb) vb.addEventListener("click", function () { if (val() !== val0 && !confirm(SEM_SALVAR)) return; S.tab = S.tab === "receituario" ? "receituario" : "perfil"; render(); });
     // CEP → preenche endereço (ViaCEP; só o CEP sai do navegador)
     g("c-cep").addEventListener("input", function () {
       mascara(this, cepFmt); var d = soDig(this.value), rua = g("c-end").value, bai = g("c-bai").value, num = g("c-num").value, comp = g("c-comp").value, cid = g("c-cid").value;
@@ -684,7 +686,7 @@
       box.querySelectorAll("[data-fo]").forEach(function (b) { b.addEventListener("click", function () {
         var it = FORMA_LIST.filter(function (x) { return x.id === b.getAttribute("data-fo"); })[0];
         if (!grupoVia(f.via)) f.via = it.via;
-        f.forma = it.nome.replace(/\s*\(.*?\)/, ""); if (["vaginal", "nasal"].indexOf(grupoVia(f.via)) > -1 && !/vaginal/.test(f.forma)) f.forma += it.id === "gotas" ? " nasais" : " " + grupoVia(f.via); aberto = false; formaUI(); posUI();
+        f.forma = it.nome.replace(/\s*\(.*?\)/, ""); if (["vaginal", "nasal"].indexOf(grupoVia(f.via)) > -1 && !/vaginal/.test(f.forma)) f.forma += it.id === "gotas" ? " nasais" : " " + grupoVia(f.via); aberto = false; box.classList.remove("afp-bad"); formaUI(); posUI();
       }); });
     }
     formaUI();
@@ -907,7 +909,7 @@
       '<div class="afp-grid">' + (vis.map(card).join("") ||
         (soMinhas && !nMinhas
           ? '<div class="afp-emptybox">' + ic("editar", 32) + "<b>Você ainda não criou fórmulas</b><p>Crie do zero ou abra uma fórmula das lâminas, ajuste e use “Salvar no meu receituário”.</p>" + '<button class="afp-btn" data-nova>' + ic("mais", 18) + " Nova fórmula</button></div>"
-          : '<div class="afp-emptybox">' + ic("busca", 30) + "<b>Nenhuma fórmula com esses critérios</b><p>Tente menos palavras, outro termo (ex.: o ativo ou a condição) ou limpe os filtros.</p>" + sugestoes() + (ativosF.length ? '<button class="afp-ghost" data-limpatudo>Limpar filtros</button>' : "") + "</div>")) + "</div>" +
+          : '<div class="afp-emptybox">' + ic("busca", 30) + (S.f.origem === "minhas" && !nMinhas ? "<b>Você ainda não criou fórmulas</b><p>Abra uma fórmula, ajuste e use “Salvar no meu receituário”.</p>" : "<b>Nenhuma fórmula com esses critérios</b><p>Tente menos palavras, outro termo (ex.: o ativo ou a condição) ou limpe os filtros.</p>") + sugestoes() + (ativosF.length ? '<button class="afp-ghost" data-limpatudo>Limpar filtros</button>' : "") + "</div>")) + "</div>" +
       (itens.length > vis.length ? '<div class="afp-mais"><button class="afp-ghost" data-mais>Mostrar mais ' + Math.min(48, itens.length - vis.length) + " de " + (itens.length - vis.length) + "</button></div>" : "");
     function on(sel2, fn) { v.querySelectorAll(sel2).forEach(function (b) { b.addEventListener("click", fn.bind(null, b)); }); }
     on("[data-e]", function (b) { S.f.esp = b.getAttribute("data-e") || null; S.lim = 48; render(); });
@@ -1006,7 +1008,7 @@
       '<div class="afp-lcards">' + S.laminas.map(function (l) {
         return '<button class="afp-lcard" data-l="' + esc(l.n) + '"><figure data-thumb="' + l.n + '"></figure><span class="afp-tag">' + esc(l.especialidade || "") + "</span><b>" + esc(l.titulo) + "</b><small>" + (l.formulas || []).length + " fórmulas · " + (l.paginas || 0) + " páginas</small></button>";
       }).join("") + "</div>";
-    v.querySelectorAll("[data-l]").forEach(function (b) { b.addEventListener("click", function () { S.open = b.getAttribute("data-l"); render(); }); });
+    v.querySelectorAll("[data-l]").forEach(function (b) { b.addEventListener("click", function () { S.open = b.getAttribute("data-l"); render(); window.scrollTo({ top: 0, behavior: "instant" }); }); });
     var io = new IntersectionObserver(function (es) { es.forEach(function (e) {   // miniatura só baixa quando chega perto da tela
       if (!e.isIntersecting) return; io.unobserve(e.target); var fig = e.target;
       pagina(fig.getAttribute("data-thumb"), 1).then(function (u) { fig.innerHTML = '<img alt="" src="' + u + '">'; }).catch(function () {});
@@ -1100,6 +1102,7 @@
   }
   function alertasOk(btn) {
     var l = []; S.rx.forEach(function (f, i) { regrasAtivo(f, "alerta").forEach(function (r) { l.push([i + 1, f.nome, r]); }); });
+    AFRegras.cruzar(S.rx).forEach(function (r) { l.push([(r.de + 1) + " e " + (r.com + 1), "Fórmulas juntas", r]); });
     var marca = JSON.stringify([S.rx, S.pacId, S.paciente]); if (!l.length || S.visto === marca) return true;
     var d = modal("Confira antes de emitir", '<ul class="afp-als">' + l.map(function (x) { return "<li><b>" + x[0] + ". " + esc(x[1]) + "</b><p>" + esc(x[2].texto) + "<small>" + esc(x[2].fonte) + "</small></p></li>"; }).join("") + "</ul>", '<button type="button" class="afp-ghost" data-close>Voltar e corrigir</button><button type="button" class="afp-btn" data-ok>Revisei, continuar</button>', 600);
     d.querySelector("[data-ok]").addEventListener("click", function () { S.visto = marca; d.fechar(); if (btn && btn.isConnected) btn.click(); });
@@ -1161,7 +1164,7 @@
         return '<li><button class="afp-cart-main" data-edit="' + i + '"><b>' + esc(f.nome) + "</b><small>" + esc(ativos(f).slice(0, 3).join(" · ")) + (ds ? " — " + esc(ds) : "") + "</small></button>" +
           '<button class="afp-icbtn" data-edit="' + i + '" aria-label="Editar">' + ic("editar", 17) + '</button><button class="afp-icbtn" data-rm="' + i + '" aria-label="Remover">' + ic("lixo", 17) + "</button>" +
           regrasAtivo(f).map(function (r) { return '<p class="afp-al' + (r.nivel === "bloqueia" ? " no" : "") + '">' + ic(r.nivel === "bloqueia" ? "x" : "alerta", 17) + "<span>" + esc(r.texto) + "<small>" + esc(r.fonte) + "</small></span></p>"; }).join("") + "</li>";
-      }).join("") + '</ul><button class="afp-ghost" data-more>' + ic("mais", 16) + " Adicionar fórmula</button></section>" +
+      }).join("") + "</ul>" + AFRegras.cruzar(S.rx).map(function (r) { return '<p class="afp-al afp-al-x">' + ic("alerta", 17) + "<span><b>Fórmulas " + (r.de + 1) + " e " + (r.com + 1) + " juntas:</b> " + esc(r.texto) + "<small>" + esc(r.fonte) + "</small></span></p>"; }).join("") + '<button class="afp-ghost" data-more>' + ic("mais", 16) + " Adicionar fórmula</button></section>" +
       '<p class="afp-hint">Os avisos ajudam, mas não cobrem tudo: sem aviso não quer dizer fórmula segura. Controle especial exige receituário próprio (Portaria SVS/MS 344/98).</p>' +
       '<button class="afp-btn afp-btn-lg" id="afp-pdf">' + ic("laminas", 18) + " Emitir receita em PDF</button>" +
       '<div class="afp-envbt afp-emite2"><button class="afp-ghost" id="afp-print">' + ic("print", 16) + ' Imprimir</button><button class="afp-ghost" id="afp-copy">' + ic("copia", 16) + " Copiar texto</button></div>" +
@@ -1977,7 +1980,7 @@
       '<button class="afp-btn" data-cgo>Ver receita →</button></div>';
     document.body.appendChild(b);
     b.querySelector("[data-ctog]").addEventListener("click", function () { S.cartOpen = !S.cartOpen; carrinho(); });
-    b.querySelector("[data-cgo]").addEventListener("click", function () { S.cartOpen = false; irPara("prescrever"); });
+    b.querySelector("[data-cgo]").addEventListener("click", function () { S.cartOpen = false; S.q = ""; irPara("prescrever"); });   // a busca já cumpriu o papel
     b.querySelectorAll("[data-crm]").forEach(function (x) { x.addEventListener("click", function () { S.rx.splice(+x.getAttribute("data-crm"), 1); saveRx(); render(); }); });
   }
 

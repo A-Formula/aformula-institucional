@@ -502,7 +502,9 @@ cmsxDiag();
 /* ---------- AUTH ---------- */
 const LOGIN_MSGS={'auth/invalid-credential':'E-mail ou senha incorretos.','auth/wrong-password':'E-mail ou senha incorretos.','auth/user-not-found':'E-mail ou senha incorretos.','auth/invalid-email':'E-mail em formato inválido.','auth/too-many-requests':'Muitas tentativas. Aguarde alguns minutos e tente de novo.','auth/network-request-failed':'Falha de rede ao autenticar. Se você usa Opera GX/Brave ou bloqueador de anúncios, desative o escudo/ad-blocker para este site (ícone na barra de endereço) ou use o Chrome — eles bloqueiam o login do Firebase.','auth/user-disabled':'Esta conta foi desativada.'};
 $('#loginForm').addEventListener('submit', async e=>{
-  e.preventDefault(); const m=$('#lg-msg'); m.className='msg'; m.textContent='Entrando…';
+  e.preventDefault(); const m=$('#lg-msg');
+  if(!$('#lg-email').value.trim() || !$('#lg-pass').value){ m.className='msg err'; m.textContent='Preencha o e-mail e a senha.'; return; }
+  m.className='msg'; m.textContent='Entrando…';
   try{ await persistenceReady; await auth.signInWithEmailAndPassword($('#lg-email').value.trim(), $('#lg-pass').value); }
   catch(err){ m.className='msg err'; m.textContent = LOGIN_MSGS[err.code] || err.message; }
 });

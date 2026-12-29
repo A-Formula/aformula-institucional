@@ -61,7 +61,7 @@ module.exports = async (req, res) => {
   }
   if (req.query && req.query.senha === "1") return require("./_lib/senha")(req, res); // esqueci minha senha
   if (req.query && req.query.confirmar !== undefined) return paginaConfirmar(req, res); // link do e-mail "Recebemos o seu cadastro"
-  const body = guard(req, res);
+  const body = guard(req, res, 20); // clínica inteira se cadastrando na mesma internet
   if (!body) return;
 
   const registro = sistema.limparRegistro(body);

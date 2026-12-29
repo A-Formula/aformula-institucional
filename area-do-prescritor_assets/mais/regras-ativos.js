@@ -138,7 +138,7 @@ function tem(nome, ts) {
 }
 /* nome para comparar: "sem cafeína" não é cafeína; levodopa da mucuna e bisabolol não são medicamento */
 function chave(a) {
- var s = n(a).replace(/\bvit /, "vitamina ").replace(/\b(sem|livre de) [a-z0-9]+/g, "").replace(/\b(mucuna\b).*/, "$1").replace(/\bbisabolol\b/g, ""), i, p;
+ var s = n(a).replace(/^d ?3$/, "vitamina d3").replace(/\bvit /, "vitamina ").replace(/\b(sem|livre de) [a-z0-9]+/g, "").replace(/\b(mucuna\b).*/, "$1").replace(/\bbisabolol\b/g, ""), i, p;
  for (i = 0; i < MARCA.length; i++) if (tem(s, (p = MARCA[i])[1]) && !tem(s, p[0])) return { n: s + " " + p[0][0], de: p[0][0] };
  return { n: s };
 }
@@ -246,6 +246,7 @@ function avaliar(f, ctx) {
  if (vezes && fo && !solida(f)) vezes = 1; /* a dose pode ser por mL */
  for (i = 0; i < cs.length; i++) {
   c = cs[i]; d = c.d; x = false;
+  if ((k = parecido(c.n))) out.push({ nivel: "alerta", codigo: "GRAFIA", ativo: c.a, texto: c.a + ": confira a grafia. Parece " + k + ", que tem regra própria de receita.", fonte: "Conferência de nome" });
   for (j = S.length - 1; j >= 0; j--) { /* NUT vem antes e cala o receituário */
    r = S[j];
    if (/^NUT/.test(r.cod) && !nutri || x && /^(CTL|IDX)/.test(r.cod) || !cabe(r) || r.a && !tem(c.n, r.a) || SE[r.cod] && !SE[r.cod](d, f, g)) continue;
@@ -281,5 +282,35 @@ function avaliar(f, ctx) {
  if (cs.length && cabe(ESTERIL)) add(ESTERIL, "");
  return out.sort(function (a, b) { return (a.nivel === "alerta") - (b.nivel === "alerta"); });
 }
-return { versao: "2026-12-29", avaliar: avaliar, regras: REGRAS };
+/* grafia: "clonazepan" não casa com nada e passaria sem aviso. Nome a uma letra de um controlado ou antimicrobiano pede conferência */
+var CTL = null;
+function perto(a, b) { /* no máximo uma letra trocada, a mais ou a menos */
+ if (Math.abs(a.length - b.length) > 1 || a.charAt(0) !== b.charAt(0)) return false;
+ for (var i = 0; i < a.length && a.charAt(i) === b.charAt(i); i++);
+ return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i);
+}
+function parecido(nome) {
+ var i, k, p = nome.split(" ");
+ if (!CTL) { CTL = ativos("@a|@a2|@b1|@c1|@anorex|@anab|@antim|@retin"); for (i = 0; i < MARCA.length; i++) if (tem(MARCA[i][0][0], CTL)) CTL = CTL.concat(MARCA[i][1]); CTL = CTL.filter(function (x) { return x.length > 6 && x !== "tacrina" && x !== "metixeno" && /^[a-z]+$/.test(x); }); } /* tacrina e metixeno ficam a uma letra de taurina e metileno */
+ if (tem(nome, CTL)) return "";
+ for (i = 0; i < p.length; i++) if (p[i].length > 6) for (k = 0; k < CTL.length; k++) if (p[i] !== CTL[k] && perto(p[i], CTL[k])) return CTL[k];
+ return "";
+}
+/* A mesma pessoa toma tudo: as associações por via sistêmica também valem entre fórmulas diferentes da receita. É sempre
+   alerta (o que é proibido "na mesma fórmula" continua só dentro de cada uma). Devolve {de, com, texto, fonte}, de/com = posição. */
+function cruzar(lista) {
+ var fs = (lista || []).map(function (f) {
+  var g = via(f || {}); if (!g || "OSDJ".indexOf(g) < 0) return [];
+  return ((f && f.componentes) || []).filter(function (c) { return c && c.ativo && !homeo(c) && (!base(c) || ativoNaBase(c)); }).map(function (c) { return { a: String(c.ativo).trim(), n: chave(c.ativo).n }; });
+ }), out = [], visto = {}, i, k, j, r;
+ function olha(x, y, p, q) {
+  if (x.n === y.n || !tem(x.n, r.a) || !tem(y.n, r.b || r.a)) return;
+  var id = r.cod + "|" + [x.n, y.n].sort().join("|"); if (visto[id]) return; visto[id] = 1;
+  out.push({ nivel: "alerta", codigo: r.cod, de: Math.min(p, q), com: Math.max(p, q), texto: r.tx.replace(/\{([ab])\}/g, function (_, z) { return z === "a" ? x.a : y.a; }), fonte: r.fo });
+ }
+ for (i = 0; i < fs.length; i++) for (k = i + 1; k < fs.length; k++) for (j = 0; j < A.length; j++) if ((r = A[j]).vias === "OSDJ")
+  fs[i].forEach(function (x) { fs[k].forEach(function (y) { olha(x, y, i, k); if (r.b) olha(y, x, k, i); }); });
+ return out;
+}
+return { versao: "2026-12-29b", avaliar: avaliar, cruzar: cruzar, regras: REGRAS };
 })());

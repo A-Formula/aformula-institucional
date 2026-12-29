@@ -9,7 +9,7 @@ const INTERVALO = 60 * 1000, POR_DIA = 10;
 
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "private, no-store");
-  const body = guard(req, res);
+  const body = guard(req, res, 30); // já há 1 por minuto e 10 por dia para cada e-mail
   if (!body) return;
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase().slice(0, 200) : "";
   if (!isEmail(email) || email.includes("/")) return res.status(400).json({ ok: false, error: "validation" });

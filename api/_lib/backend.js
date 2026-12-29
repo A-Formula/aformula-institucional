@@ -189,7 +189,8 @@ function rateLimited(ip, max = 5, windowMs = 10 * 60 * 1000) {
   return arr.length > max;
 }
 
-function guard(req, res) {
+// max = envios por conexão em 10 min. Clínica e hospital dividem o mesmo IP: rota com outra trava própria pode subir o teto.
+function guard(req, res, max = 5) {
   if (req.method !== "POST") {
     res.status(405).json({ ok: false, error: "method" });
     return null;
@@ -202,7 +203,7 @@ function guard(req, res) {
     return null;
   }
   const ip = (req.headers["x-forwarded-for"] || "").split(",")[0].trim() || "?";
-  if (rateLimited(ip)) {
+  if (rateLimited(ip, max)) {
     res.status(429).json({ ok: false, error: "rate" });
     return null;
   }
