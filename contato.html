@@ -1240,6 +1240,12 @@ ol,ul{margin:0;padding:0;list-style:none}
     set(msg,"ok","Mensagem recebida com sucesso!");
   }
 
+  var envio=null,tentativa=0;
+  function novaChave(){
+    if(window.crypto&&crypto.randomUUID)return crypto.randomUUID();
+    var a=new Uint8Array(16);crypto.getRandomValues(a);
+    return Array.prototype.map.call(a,function(b){return ("0"+b.toString(16)).slice(-2);}).join("");
+  }
   f.addEventListener("submit",function(e){
     e.preventDefault();
     var nome=val("c-nome"),email=val("c-email"),assunto=val("c-assunto"),mensagem=val("c-msg"),tel=val("c-tel"),cep=val("c-cep");
@@ -1254,26 +1260,44 @@ ol,ul{margin:0;padding:0;list-style:none}
     var btn=f.querySelector('button[type="submit"]');
     if(btn)btn.disabled=true;
     set(msg,"ok","Enviando…");
+    var dados={nome:nome,telefone:tel,email:email,assunto:assunto,mensagem:mensagem,cep:cep,marketing:marketing};
+    /* Uma chave por preenchimento: tentar de novo com os mesmos dados repete a chave, e o servidor
+       não grava nem avisa a equipe duas vezes. Mudou algum campo, é outra mensagem, outra chave. */
+    var retrato=JSON.stringify(dados), nova=!envio||envio.retrato!==retrato;
+    if(nova)envio={retrato:retrato,chave:novaChave()};
+    var vez=++tentativa; dados.chave=envio.chave;
     /* O REGISTRO DO LEAD É OBRIGATÓRIO (regra do negócio, 12/08/2026): NENHUM redirect
        acontece antes de o servidor confirmar a gravação — o `ok:true` do /api/contato só é
        devolvido DEPOIS do add no banco. Falhou ou estourou o teto → erro na tela, dados do
        formulário preservados pra tentar de novo. Nunca seguir pro WhatsApp com lead perdido. */
     var enviar=fetch("/api/contato",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({nome:nome,telefone:tel,email:email,assunto:assunto,mensagem:mensagem,cep:cep,marketing:marketing})})
-      .then(function(r){return r.ok?r.json():null;}).catch(function(){return null;});
-    if(window.gtag)gtag('event','generate_lead',{form_name:'contato',form_location:'contato'});
+      body:JSON.stringify(dados)})
+      .then(function(r){return r.ok?r.json():{ok:false,status:r.status};}).catch(function(){return null;});
+    if(nova&&window.gtag)gtag('event','generate_lead',{form_name:'contato',form_location:'contato'});
     var ident={nome:nome,email:email,telefone:tel,mensagem:mensagem};
     /* Reserva pré-aquecida: o cálculo local começa JÁ, em paralelo com o servidor. Se a
        confirmação vier sem rota (CEP que o servidor não geocodificou), o destino local
        costuma estar pronto e o redirect sai na hora. */
     if(VIA_UNIDADE[assunto])ident.localP=nearest(cep);
-    Promise.race([enviar,new Promise(function(ok){setTimeout(function(){ok(null);},12000);})])
-      .then(function(j){
+    /* Aos 12 s sem resposta libera o botão, mas continua esperando: a mensagem pode ter chegado.
+       Se a confirmação vier depois, a página segue sozinha, desde que ninguém tenha reenviado. */
+    var demora=setTimeout(function(){
+      if(vez!==tentativa)return;
+      if(btn)btn.disabled=false;
+      set(msg,"err","Está demorando mais que o normal e ainda não temos a confirmação. Aguarde ou clique em Enviar de novo: sua mensagem não será duplicada.");
+    },12000);
+    enviar.then(function(j){
+        clearTimeout(demora);
+        if(vez!==tentativa)return;
         if(btn)btn.disabled=false;
         if(!j||!j.ok){
-          set(msg,"err","Não foi possível enviar sua mensagem agora. Tente de novo em instantes.");
+          set(msg,"err",!j?"A conexão caiu antes da confirmação. Clique em Enviar de novo: sua mensagem não será duplicada."
+            :j.status===429?"Muitas tentativas em pouco tempo. Aguarde 10 minutos e envie de novo."
+            :j.status===400?"Confira os campos e tente de novo."
+            :"Não foi possível enviar sua mensagem agora. Tente de novo em instantes: ela não será duplicada.");
           return;   // dados intactos no formulário — a pessoa só clica Enviar de novo
         }
+        envio=null;
         ident.rota=j.rota||null;
         if(assunto!=="Trabalhe conosco")f.reset();
         route(assunto,cep,ident);

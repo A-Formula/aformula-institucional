@@ -11,7 +11,7 @@
 //          estava na tela): se o médico trocou de novo nesse meio-tempo, 409.
 const crypto = require("crypto");
 const { getDb, verifyAdmin, sendMail, admin, FieldValue } = require("./_lib/backend");
-const { approvalPrescriber } = require("./_lib/emails");
+const { approvalPrescriber, linkNovaSenha } = require("./_lib/emails");
 const { FLOWS } = require("./_lib/flows");
 const { enqueueFlow, cancelFlow } = require("./_lib/queue");
 
@@ -38,6 +38,7 @@ async function marcarVisto({ db, ref, em, adminEmail }) {
 module.exports = async (req, res) => {
   if (req.method !== "POST") return res.status(405).json({ ok: false, error: "method" });
   const adminEmail = await verifyAdmin(req);
+  if (!adminEmail && req.adminIndisponivel) return res.status(503).json({ ok: false, error: "unavailable" }); // banco fora não é falta de acesso
   if (!adminEmail) return res.status(403).json({ ok: false, error: "not-admin" });
 
   let body;
@@ -155,8 +156,7 @@ module.exports = async (req, res) => {
       return res.status(500).json({ ok: false, error: "o acesso está liberado, mas o link de senha não pôde ser gerado; use Reenviar link de senha" });
     }
   }
-  // O Firebase gera o link com lang=en; a página de criar senha tem que abrir em português.
-  if (resetLink) resetLink = resetLink.replace(/([?&])lang=[^&]*/, "$1lang=pt-BR");
+  if (resetLink) resetLink = linkNovaSenha(resetLink); // página própria de criar senha
   const emailSent = await sendApprovalEmail(p.email, p.nome, resetLink, {
     conselho: p.conselho, conselhoNumero: p.conselhoNumero, uf: p.uf,
   }).catch(() => false);

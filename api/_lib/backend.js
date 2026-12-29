@@ -254,19 +254,28 @@ async function verifyCaptcha(token, ip) {
 }
 
 // Verifica ID token do Firebase e allowlist admins/{email}. Retorna e-mail do admin ou null.
+// null SEMPRE nega. Quando a causa foi o banco ou o Firebase fora do ar (não deu para conferir), marca
+// também req.adminIndisponivel, só para quem chama responder 503 em vez de "sem acesso".
+const TOKEN_RUIM = /^auth\/(id-token-expired|id-token-revoked|invalid-id-token|argument-error|user-disabled|user-not-found)$/;
 async function verifyAdmin(req) {
   const authz = req.headers.authorization || "";
   const token = authz.startsWith("Bearer ") ? authz.slice(7) : null;
   if (!token) return null;
   try {
     const db = getDb();
-    if (!db) return null;
+    if (!db) { req.adminIndisponivel = true; return null; }
     const decoded = await admin.auth().verifyIdToken(token);
     if (decoded.email_verified !== true) return null; // e-mail não confirmado pode ser de quem se cadastrou no lugar do dono
     const email = (decoded.email || "").toLowerCase();
     const snap = await db.collection("admins").doc(email).get();
     return snap.exists ? email : null;
-  } catch (_) { return null; }
+  } catch (e) {
+    if (!TOKEN_RUIM.test((e && e.code) || "")) {
+      req.adminIndisponivel = true;
+      console.error("[verifyAdmin] não foi possível conferir:", e && e.code);
+    }
+    return null;
+  }
 }
 
 module.exports = {

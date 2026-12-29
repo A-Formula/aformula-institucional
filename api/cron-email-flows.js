@@ -59,6 +59,7 @@ module.exports = async (req, res) => {
     // Falha barulhenta no lugar do fallback inseguro: se o cron da Vercel bater aqui e a env não
     // existir, o log diz exatamente o que configurar.
     if (!process.env.CRON_SECRET) console.error("[cron-email-flows] CRON_SECRET não configurada — chamada recusada");
+    if (req.adminIndisponivel) return res.status(503).json({ ok: false, error: "unavailable" });
     return res.status(403).json({ ok: false, error: "not-authorized" });
   }
 

@@ -61,7 +61,12 @@ async function loadFirestore() {
     db.collection('pages').doc('sobre').get(),
     db.collection('pages').doc('home').get(),
   ]);
-  let posts = postsSnap.docs.map(d => ({ id: d.id, ...d.data() })).filter(p => p.status !== 'draft');
+  // Artigo retirado (vercel.json manda a URL para /api/gone) sai de tudo: home, listagem, sitemap e feeds.
+  // Nem a página pode ser gerada: na Vercel o arquivo em disco vence a regra e o artigo voltaria ao ar.
+  const retirados = new Set(JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8')).rewrites
+    .filter(r => r.destination === '/api/gone').map(r => r.source.replace(/\/$/, '')));
+  let posts = postsSnap.docs.map(d => ({ id: d.id, ...d.data() }))
+    .filter(p => p.status !== 'draft' && !retirados.has(String(p.path || '').replace(/\/$/, '')));
   posts.sort((a,b)=> (b.publishedAt||'').localeCompare(a.publishedAt||''));
   const cats = catsSnap.docs.map(d => ({ slug: d.id, ...d.data() })).sort((a,b)=>(a.order||0)-(b.order||0));
   const settings = settingsSnap.exists ? settingsSnap.data() : {};

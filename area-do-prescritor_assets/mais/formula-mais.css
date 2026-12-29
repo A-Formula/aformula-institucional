@@ -537,7 +537,7 @@ span.afp-poschip.minha>button:first-child{font:inherit;color:var(--p-d);backgrou
 .afp-page{position:relative;cursor:zoom-in}
 .afp-zbt{position:absolute;right:10px;bottom:10px;display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:12.5px;font-weight:700;color:#fff;background:rgba(15,23,42,.72);border:0;border-radius:999px;padding:7px 12px;pointer-events:none}
 .afp-zoom{overflow:auto;max-height:70vh;border-radius:12px;background:var(--bg)}
-.afp-zoom img{display:block;width:100%;max-width:none;transition:width .15s}
+.afp-zoom img{display:block;width:100%;max-width:none;height:auto;transition:width .15s}
 @media print{
   #afp-print-root .afp-lamprint img{display:block;width:210mm;height:297mm;object-fit:contain;break-after:page;page-break-after:always}
   #afp-print-root .afp-lamprint img:last-child{break-after:auto;page-break-after:auto}
@@ -779,7 +779,7 @@ body:has(.afp-modal) .afp-toast{top:18px;bottom:auto}
 .afp-pf-ed{display:flex;align-items:center;gap:18px}.afp-pf-ed .afp-eu{width:84px;height:84px;margin:0;font-size:30px;cursor:default;box-shadow:none}.afp-pf-ed>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
 .afp-pf-2,.afp-pf-3{display:grid;grid-template-columns:1fr 1fr;gap:14px}.afp-pf-3{grid-template-columns:1.5fr 1fr .6fr}.afp-pf-n{align-self:flex-end;font-size:13px;color:#50636a}
 .afp-corte{display:grid;place-items:center;padding:14px;border-radius:16px;background:#e8eff0}.afp-corte canvas{width:280px;height:280px;max-width:100%;border-radius:50%;cursor:grab;touch-action:none;box-shadow:0 0 0 4px #fff}.afp-corte canvas:active{cursor:grabbing}
-.afp-zoom{display:flex;align-items:center;gap:14px;font-weight:700;color:var(--ink-2)}.afp-zoom input{flex:1;height:32px;accent-color:#008896}
+.afp-zoomf{display:flex;align-items:center;gap:14px;font-weight:700;color:var(--ink-2)}.afp-zoomf input{flex:1;height:32px;accent-color:#008896}
 @media(max-width:820px){.afp-pf-g{grid-template-columns:1fr}}
 @media(max-width:620px){.afp-pf-capa{height:104px}.afp-pf-topo{flex-direction:column;align-items:center;gap:0;padding:0 18px;text-align:center}.afp-pf-foto .afp-eu{width:116px;height:116px;font-size:40px}.afp-pf-id{padding:14px 0 16px}#afp-root .afp-pf-id h2{font-size:25px}.afp-pf-reg,.afp-pf-redes{justify-content:center}.afp-pf-bio{margin:16px 18px 0;text-align:center;font-size:16px}.afp-pf-redes{margin:10px 18px 0}.afp-pf-topo>.afp-btn{width:100%}.afp-pf-falta{padding:16px 18px}.afp-pf-falta>div{width:100%;margin:0}.afp-pf-bar{width:100%}.afp-pf-pend{flex-wrap:wrap}.afp-pf-2,.afp-pf-3{grid-template-columns:1fr}}
 .afp-dlg{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}
@@ -828,3 +828,8 @@ body.afp-lock #af-cookie{display:none}
 @media(max-width:820px){.afp-pf-g{grid-template-columns:minmax(0,1fr)}}
 /* janela da fórmula: botão não achata nem desalinha */
 .afp-dlg-b>.afp-ghost{flex:none;min-height:42px}.afp-dlg-fa .afp-ghost{justify-content:center}
+/* janelas no celular: a altura segue o que está à vista (barra do navegador incluída) e o X nunca sai da tela */
+@media(max-width:900px){.afp-modal{height:100vh;height:100dvh}.afp-dlg{justify-self:center;max-height:92dvh}}
+@media(max-height:700px) and (max-width:900px){.afp-dlg{max-height:97dvh}.afp-dlg-h{position:sticky;top:0;z-index:3;background:#fff;border-radius:22px 22px 0 0}}
+.afp-paraq{font-size:14px;font-weight:500;color:var(--mute)}.afp-paraq b{color:var(--ink)}
+.rx-cont{margin:0 0 20px;font-size:13px;color:#475569}

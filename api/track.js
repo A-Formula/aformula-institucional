@@ -50,8 +50,9 @@ function diaSP() {
   }).format(new Date());   // en-CA já formata YYYY-MM-DD
 }
 
-// Chave de mapa do Firestore: sem ponto, barra ou colchete, e curta.
-const chave = (s) => (String(s || "—").trim().replace(/[.\/\[\]~*`]/g, "-").slice(0, 60) || "—");
+// Chave de mapa do Firestore: sem ponto, barra ou colchete, e curta. < > & e aspas saem porque o
+// rótulo vem do navegador de qualquer visitante e é exibido no painel.
+const chave = (s) => (String(s || "—").replace(/[<>&"'\u0000-\u001f]/g, "").trim().replace(/[.\/\[\]~*`]/g, "-").slice(0, 60) || "—");
 
 module.exports = async (req, res) => {
   // Responde 204 em QUALQUER cenário de recusa. O cliente usa sendBeacon e ignora a resposta;

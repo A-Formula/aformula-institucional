@@ -61,7 +61,7 @@
   tr:last-child td{border-bottom:none}
   tr:hover td{background:#fafcfc}
   .tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
-  .tag.new{background:#fff2d6;color:#8a5a00} .tag.done{background:#d8f3e6;color:#0a6b45}
+  .tag.alerta{background:#fbe3c2;color:#7a4300} .tag.new{background:#fff2d6;color:#8a5a00} .tag.done{background:#d8f3e6;color:#0a6b45}
   .tag.pending{background:#fff2d6;color:#8a5a00} .tag.approved{background:#d8f3e6;color:#0a6b45} .tag.rejected{background:#f7dcd7;color:#a02b1a}
   .empty{padding:40px;text-align:center;color:var(--mut);background:#fff;border:1px dashed var(--line);border-radius:12px}
   .toolbar{display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
@@ -69,7 +69,27 @@
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
   @media(max-width:1100px){.grid2{grid-template-columns:1fr}}
   @media(max-width:760px){#app{grid-template-columns:1fr}aside{flex-direction:row;flex-wrap:wrap;max-height:none}main{max-height:none}
-    #rows table{min-width:720px}}
+    #rows table{min-width:720px}
+    /* Celular: menu e barra de publicar compactos, para a lista aparecer na primeira tela. */
+    #app{grid-template-rows:auto 1fr}
+    aside{padding:10px 12px;gap:4px 6px;align-items:center}
+    aside .brand{font-size:15px;padding:0 6px;margin:0}
+    .nav-item{width:auto;padding:6px 9px;font-size:12.5px;gap:6px}
+    aside .foot{margin:0 0 0 auto;padding:0;border:0} aside .foot .who{display:none}
+    main{padding:14px 14px 30px}
+    .pubbar{padding:8px 12px;margin-bottom:14px;gap:10px;font-size:13px} .pubbar .hint{display:none}
+    .pubbar .btn{padding:8px 12px;font-size:12.5px}
+    .topbar{margin-bottom:12px;flex-wrap:wrap;gap:8px} h1.page{font-size:20px}
+    .toolbar{gap:8px;margin-bottom:12px} .toolbar select.fld{flex:1 1 40%;max-width:none!important;padding:8px 10px}
+    .toolbar .search{max-width:none;padding:8px 10px}
+    /* Prescritores: cada linha vira um cartão, com os botões sempre à vista. */
+    #rows table.cartoes{min-width:0;display:block;border:0;background:none;overflow:visible}
+    .cartoes thead{display:none} .cartoes tbody{display:block}
+    .cartoes tr{display:block;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+    .cartoes td{display:block;border:0;padding:2px 0} .cartoes tr:hover td{background:none}
+    .cartoes td:last-child{display:flex;gap:8px;flex-wrap:wrap;padding-top:8px}}
+  .acoes{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .mais{text-align:center;padding:14px 0;color:var(--mut);font-size:12.5px} .mais .btn{margin-left:10px}
   /* Quem rola horizontalmente é a TABELA, nunca o painel. Sem largura mínima aqui: antes esta
      regra só valia abaixo de 760px, e entre 761 e ~1150px a tabela empurrava o <main> (que tem
      overflow:auto) — o conteúdo ia pra fora da tela sem nada indicar que havia mais à direita.
@@ -322,10 +342,11 @@
 <script src="/admin/vendor/firebase-auth-compat.js"></script>
 <script src="/admin/vendor/firebase-firestore-compat.js"></script>
 <script>
+const PROJETO='aformula-institucional';
 firebase.initializeApp({
   apiKey: "AIzaSyAeag91E__CL4f-4pRnKgezvwEasEUnUOY",
   authDomain: "aformula-institucional.firebaseapp.com",
-  projectId: "aformula-institucional",
+  projectId: PROJETO,
   appId: "1:139838701463:web:9938229ebeed4c545c8ed2"
 });
 const auth = firebase.auth();
@@ -365,6 +386,13 @@ const csvSafe = v => { const s=(v==null?'':String(v)); return /^[=+\-@\t\r]/.tes
 const RAIO_MAX_KM = 150;   // idem servidor: acima disto "a unidade mais próxima" não atende
 const UF_FAIXAS=[[1000,19999,'SP'],[20000,28999,'RJ'],[29000,29999,'ES'],[30000,39999,'MG'],[40000,48999,'BA'],[49000,49999,'SE'],[50000,56999,'PE'],[57000,57999,'AL'],[58000,58999,'PB'],[59000,59999,'RN'],[60000,63999,'CE'],[64000,64999,'PI'],[65000,65999,'MA'],[66000,68899,'PA'],[68900,68999,'AP'],[69000,69299,'AM'],[69300,69399,'RR'],[69400,69899,'AM'],[69900,69999,'AC'],[70000,72799,'DF'],[72800,72999,'GO'],[73000,73699,'DF'],[73700,76799,'GO'],[76800,76999,'RO'],[77000,77999,'TO'],[78000,78899,'MT'],[78900,78999,'RO'],[79000,79999,'MS'],[80000,87999,'PR'],[88000,89999,'SC'],[90000,99999,'RS']];
 const digits = s => String(s==null?'':s).replace(/\D/g,'');
+// Busca: ignora acento e caixa; telefone, CEP e registro também são comparados só pelos números.
+const norm = s => String(s==null?'':s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function achou(q, textos, numeros){
+  const t=norm(q).trim(); if(!t||textos.some(x=>norm(x).includes(t))) return true;
+  const d=digits(t.replace(/^\+55/,'')).replace(/^0+/,'').replace(/^55(?=\d{10,11}$)/,'');
+  return d.length>=3 && !/[a-z@]/.test(t) && numeros.some(x=>digits(x).includes(d));
+}
 function ufDoCep(cep){ const c=digits(cep); if(c.length!==8) return null; const p=+c.slice(0,5);
   for(const [i,f,uf] of UF_FAIXAS) if(p>=i&&p<=f) return uf; return null; }
 function haversine(a,b,c,d){ const R=6371,p=Math.PI/180,dLat=(c-a)*p,dLon=(d-b)*p;
@@ -431,11 +459,16 @@ async function analisarCep(cep){
 /* ---------- TOOLTIP (um só, reaproveitado) ----------
    Realça, nunca esconde: todo valor que aparece aqui também está na barra, no eixo ou na tabela.
    Responde a foco de teclado além do mouse — quem navega por Tab lê a mesma coisa. */
+const dica=(titulo,linha,ajuda)=>`data-tip="${esc(titulo)}"${linha?` data-tip-l="${esc(linha)}"`:''}${ajuda?` data-tip-k="${esc(ajuda)}"`:''}`;
 function wireTips(raiz){
   let el=$('#ttip');
   if(!el){ el=document.createElement('div'); el.id='ttip'; document.body.appendChild(el); }
-  const mostra=(t,alvo)=>{
-    el.innerHTML=t; el.style.opacity='1';
+  // Só textContent: o nome vem do visitante (cidade, unidade, página) e nunca pode virar marcação.
+  const mostra=alvo=>{
+    const {tip,tipL,tipK}=alvo.dataset; el.textContent='';
+    [['b',tip],['div',tipL],['div',tipK]].forEach(([t,x],i)=>{ if(!x) return;
+      const n=document.createElement(t); n.textContent=x; if(i===2) n.className='k'; el.appendChild(n); });
+    el.style.opacity='1';
     const r=alvo.getBoundingClientRect(), b=el.getBoundingClientRect();
     // clampeado na viewport: tooltip de barra na borda direita não pode sair da tela
     el.style.left=Math.max(8,Math.min(window.innerWidth-b.width-8,r.left+r.width/2-b.width/2))+'px';
@@ -443,7 +476,7 @@ function wireTips(raiz){
   };
   const esconde=()=>{ el.style.opacity='0'; };
   raiz.querySelectorAll('[data-tip]').forEach(n=>{
-    const on=()=>{ mostra(n.dataset.tip,n); n.classList.add('on'); };
+    const on=()=>{ mostra(n); n.classList.add('on'); };
     const off=()=>{ esconde(); n.classList.remove('on'); };
     n.addEventListener('mouseenter',on); n.addEventListener('mouseleave',off);
     n.addEventListener('focus',on);      n.addEventListener('blur',off);
@@ -451,7 +484,7 @@ function wireTips(raiz){
 }
 
 /* ---------- DIAGNÓSTICO (versão no ar + motivo do último logout) ---------- */
-const CMSX_VER='2026-07-20-e';
+const CMSX_VER='2026-12-29-a';
 let cmsxWasIn=false, cmsxHandled=false, cmsxLastEmail='';   // cmsxHandled = o logout foi causado por nós (Sair ou negação)
 const CMSX_REASONS={ 'clicou-sair':'você clicou em Sair', 'nao-admin':'conta sem acesso (fora da allowlist)', 'firebase-encerrou':'a sessão do Firebase encerrou sozinha (token/segurança)', 'sessao-nao-restaurada':'a sessão não foi restaurada ao reabrir (armazenamento do navegador bloqueado?)' };
 function cmsxNote(reason){ try{ localStorage.setItem('cmsx_logout', JSON.stringify({reason, at:new Date().toISOString(), email:(auth.currentUser&&auth.currentUser.email)||cmsxLastEmail||''})); }catch(_){} }
@@ -495,7 +528,7 @@ auth.onAuthStateChanged(async user=>{
     else if(!cmsxWasIn && !cmsxHandled){ // página nova: havia sessão gravada e não restaurou? (bug clássico Opera GX)
       try{ if(localStorage.getItem('cmsx_hadSession')==='1') cmsxNote('sessao-nao-restaurada'); }catch(_){}
     }
-    cmsxWasIn=false; cmsxHandled=false;
+    cmsxWasIn=false; cmsxHandled=false; esqueceListas();
     try{ localStorage.removeItem('cmsx_hadSession'); }catch(_){}
     $('#login').classList.remove('hidden'); $('#app').classList.add('hidden'); cmsxDiag(); return;
   }
@@ -531,14 +564,175 @@ auth.onAuthStateChanged(async user=>{
   loadCounts(); router('inbox');
 });
 
+/* ---------- BANCO: leitura, contagem e gravação ----------
+   Três regras: (1) ler sempre do servidor, porque sem ele o SDK devolve lista VAZIA e o painel
+   pareceria sem dados; (2) número que não precisa da lista sai por contagem agregada (1 leitura a
+   cada 1.000 registros); (3) gravar por REST com teto de tempo, porque o SDK guarda a gravação e a
+   envia quando a conexão volta, mesmo depois de a pessoa ter cancelado. */
+const SEM_BANCO='Não foi possível falar com o banco agora. Tente de novo em instantes.';
+const TETO_MS=15000;
+const doServidor=q=>Promise.race([q.get({source:'server'}),new Promise((_,x)=>setTimeout(()=>x(new Error(SEM_BANCO)),TETO_MS))]);
+async function rest(metodo,caminho,corpo,sinal){
+  if(!auth.currentUser) throw new Error('Sessão expirou. Recarregue a página e entre de novo.');
+  const corta=new AbortController(), t=setTimeout(()=>corta.abort(),TETO_MS);
+  if(sinal) sinal.addEventListener('abort',()=>corta.abort());
+  let r,j;
+  try{
+    const token=await auth.currentUser.getIdToken();
+    r=await fetch(`https://firestore.googleapis.com/v1/projects/${PROJETO}/databases/(default)/documents${caminho}`,
+      {method:metodo,signal:corta.signal,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:corpo?JSON.stringify(corpo):undefined});
+    j=await r.json();
+  }catch(_){ throw new Error(SEM_BANCO); }
+  finally{ clearTimeout(t); }
+  if(!r.ok) throw new Error(r.status===404?'Este item não existe mais. Clique em Atualizar.':r.status===403?'Sem permissão para fazer isso com esta conta.':SEM_BANCO);
+  return j;
+}
+const paraRest=v=>v==null?{nullValue:null}:v instanceof Date?{timestampValue:v.toISOString()}:typeof v==='boolean'?{booleanValue:v}
+  :typeof v==='number'?(Number.isInteger(v)?{integerValue:String(v)}:{doubleValue:v}):{stringValue:String(v)};
+// Grava só os campos informados. Sem `criar`, um registro apagado não volta a existir.
+function gravar(col,id,dados,{criar,sinal}={}){
+  const q=Object.keys(dados).map(k=>'updateMask.fieldPaths='+encodeURIComponent(k)); if(!criar) q.push('currentDocument.exists=true');
+  return rest('PATCH',`/${col}/${encodeURIComponent(id)}?${q.join('&')}`,{fields:Object.fromEntries(Object.entries(dados).map(([k,v])=>[k,paraRest(v)]))},sinal);
+}
+async function contar(col,filtros=[]){
+  const f=filtros.map(([c,op,v])=>({fieldFilter:{field:{fieldPath:c},op,value:paraRest(v)}}));
+  const j=await rest('POST',':runAggregationQuery',{structuredAggregationQuery:{structuredQuery:{from:[{collectionId:col}],
+    ...(f.length?{where:f.length>1?{compositeFilter:{op:'AND',filters:f}}:f[0]}:{})},aggregations:[{alias:'n',count:{}}]}});
+  return +(Array.isArray(j)?j[0]:j).result.aggregateFields.n.integerValue;
+}
+
+/* Listas em memória: cada coleção é lida da mais recente para trás, em partes, e fica guardada na
+   sessão. Trocar de aba não relê; "Atualizar" descarta tudo. */
+const POR_VEZ=100, VALIDADE=10*60*1000;
+const msDe=m=>{ const t=m.createdAt; if(!t) return 0; const n=(t.toDate?t.toDate():new Date(t)).getTime(); return isNaN(n)?0:n; };
+let listas={};
+const lista=col=>listas[col]||(listas[col]={col,porId:new Map(),cursor:null,ate:Infinity,completo:false,em:0,n:null,series:{},fila:Promise.resolve()});
+const guarda=(L,docs)=>docs.forEach(d=>L.porId.set(d.id,Object.assign(L.porId.get(d.id)||{},{id:d.id},d.data())));
+const ordenada=L=>[...L.porId.values()].sort((a,b)=>msDe(b)-msDe(a));
+// {n} = mais n registros · {desde: Date} = tudo até essa data · {} = a coleção inteira. Em fila, para dois cliques não lerem duas vezes.
+function carregar(L,{n,desde}={}){
+  const p=L.fila.then(async()=>{
+    if(L.completo||(desde&&L.ate<=desde.getTime())) return;
+    let q=db.collection(L.col).orderBy('createdAt','desc');
+    if(desde) q=q.where('createdAt','>=',desde);
+    if(L.cursor) q=q.startAfter(L.cursor);
+    if(n) q=q.limit(n);
+    const s=await doServidor(q);
+    guarda(L,s.docs);
+    if(s.docs.length){ L.cursor=s.docs[s.docs.length-1]; L.ate=msDe(L.cursor.data()); }
+    if(desde) L.ate=desde.getTime(); else L.completo=!n||s.docs.length<n;
+    L.em=L.em||Date.now();
+  });
+  L.fila=p.catch(()=>{});
+  return p;
+}
+async function abreLista(col,{tudo,status}={}){
+  if(lista(col).em&&Date.now()-lista(col).em>VALIDADE) delete listas[col];
+  const L=lista(col);
+  if(!L.em){
+    await carregar(L,tudo?{}:{n:POR_VEZ});
+    if(!L.completo) L.n=await Promise.all([contar(col),status?contar(col,[['status','EQUAL','new']]):0]).then(([total,novas])=>({total,novas})).catch(()=>null);
+  }
+  return L;
+}
+function esqueceListas(){ if(unsubMsgs) unsubMsgs(); unsubMsgs=null; abertura=null; listas={}; cliques={desde:null,docs:[]}; }
+
+/* Mensagens: as 100 mais recentes ficam ao vivo a sessão inteira (só o que muda é lido de novo). */
+let unsubMsgs=null, abertura=null, aoMudarMsgs=null;
+function abrirMsgs(){
+  if(abertura) return abertura;
+  if(unsubMsgs) unsubMsgs();
+  const L=lista('contact_messages');
+  let pronto=false, falhou=false, topo=0;
+  return abertura=new Promise((ok,nao)=>{
+    const falha=()=>{ if(pronto||falhou) return; falhou=true; if(lista(L.col)===L) abertura=null; clearTimeout(t); nao(new Error(SEM_BANCO)); };
+    const t=setTimeout(falha,TETO_MS);
+    const para=db.collection(L.col).orderBy('createdAt','desc').limit(POR_VEZ).onSnapshot({includeMetadataChanges:true},snap=>{
+      if(!pronto){
+        if(snap.metadata.fromCache){ if(snap.empty) falha(); return; }   // vazio sem servidor não é "nenhuma mensagem"
+        pronto=true; clearTimeout(t);
+        guarda(L,snap.docs); L.em=Date.now(); L.completo=snap.docs.length<POR_VEZ;
+        if(snap.docs.length){ L.cursor=snap.docs[snap.docs.length-1]; L.ate=msDe(L.cursor.data()); topo=msDe(snap.docs[0].data()); }
+        if(falhou){ abertura=Promise.resolve(); if(aoMudarMsgs) aoMudarMsgs(); }   // o banco voltou sozinho
+        ok(); return;
+      }
+      // 'removed' não apaga: numa consulta com limite ele também dispara quando a mensagem só sai da janela das 100.
+      const mud=snap.docChanges().filter(c=>c.type!=='removed'); if(!mud.length) return;
+      mud.forEach(({doc})=>{
+        const antes=L.porId.get(doc.id), m=doc.data();
+        if(antes) mudaStatus(L,antes,m.status);
+        else if(msDe(m)>=topo){ topo=msDe(m); somaMsg(L,m,1); }
+        guarda(L,[doc]);
+      });
+      seloMsgs(); if(aoMudarMsgs) aoMudarMsgs();
+    },err=>{ console.error('[mensagens] ao vivo',err&&err.message); falha(); });
+    unsubMsgs=()=>{ clearTimeout(t); para(); };
+  });
+}
+// Números do topo quando só parte da lista está na memória. Depois de contados, acompanham o que muda aqui sem recontar.
+const DIA_MS=864e5;
+const contaMsgs=L=>L.contando||(L.contando=contaTudo(L).catch(e=>{ L.contando=null; throw e; }));
+async function contaTudo(L){
+  if(L.n||L.completo) return;
+  const c=L.col, ha=d=>new Date(Date.now()-d*DIA_MS), d30=ha(30);
+  const [total,feitas,j30,j60,optin,fora]=await Promise.all([contar(c),contar(c,[['status','EQUAL','done']]),contar(c,[['createdAt','GREATER_THAN_OR_EQUAL',d30]]),
+    contar(c,[['createdAt','GREATER_THAN_OR_EQUAL',ha(60)],['createdAt','LESS_THAN',d30]]),contar(c,[['marketing','EQUAL',true]]),contar(c,[['foraDeRaio','EQUAL',true]])]);
+  L.n={total,novas:total-feitas,j30,j60,optin,fora};
+  if(total<=L.porId.size) L.completo=true;
+}
+function somaMsg(L,m,s){
+  const n=L.n, t=msDe(m), idade=Date.now()-t; if(!n) return;
+  n.total+=s; if(m.status!=='done') n.novas+=s; if(m.marketing) n.optin+=s; if(m.foraDeRaio===true) n.fora+=s;
+  if(idade<=30*DIA_MS) n.j30+=s; else if(idade<=60*DIA_MS) n.j60+=s;
+  Object.values(L.series).forEach(b=>{ const x=b.filter(k=>k.ini.getTime()<=t).pop(); if(x) x.n+=s; });
+}
+function mudaStatus(L,m,st){
+  if(L.n&&(m.status==='done')!==(st==='done')) L.n.novas+=st==='done'?-1:1;
+  m.status=st;
+}
+const novasDe=L=>!L.em?null:L.completo?[...L.porId.values()].filter(m=>(m.status||'new')==='new').length:L.n?L.n.novas:null;
+// null = não deu para contar: "?" em vez de sumir, que pareceria zero.
+function selo(sel,n){ const b=$(sel); if(!b) return; b.textContent=n==null?'?':n; b.title=n==null?'Não foi possível contar agora':''; b.classList.toggle('hidden',n===0); }
+const seloMsgs=()=>selo('#badge-inbox',novasDe(lista('contact_messages')));
+
+function falhou(alvo,oque,tentar){
+  const el=$(alvo); if(!el) return;
+  el.innerHTML=`<div class="empty"><p style="margin:0 0 12px">Não foi possível carregar ${oque} agora.</p><button class="btn btn--sm">Tentar de novo</button></div>`;
+  el.querySelector('button').addEventListener('click',()=>{ loadCounts(); tentar(); });
+}
+// Fim da lista: quantas linhas estão na tela e o botão para ver mais.
+// total null = há mais, mas não deu para contar.
+function mais(vis,qtd,total,pedir){
+  if(total!=null&&vis>=qtd&&qtd>=total) return;
+  const d=document.createElement('div'); d.className='mais'; d.textContent=`Mostrando ${Math.min(vis,qtd)}${total==null?'':' de '+total}.`;
+  const b=document.createElement('button'); b.className='btn btn--ghost btn--sm'; b.textContent='Carregar mais';
+  b.addEventListener('click',()=>{ b.disabled=true; b.textContent='Carregando…'; pedir(); }); d.appendChild(b); $('#rows').appendChild(d);
+}
+const ATUALIZAR=()=>`<button class="btn btn--ghost" data-atualizar title="Ler tudo de novo do banco">Atualizar</button>`;
+const hora=ms=>{ const d=new Date(ms||Date.now()); return `Atualizado às ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}.`; };
+
+/* A API nega também quando não conseguiu consultar a lista de administradores. Antes de dizer que
+   falta acesso, confere aqui; na dúvida é instabilidade, e nada foi alterado de qualquer forma. */
+const SEM_CONFIRMAR='O banco não respondeu e não deu para confirmar o seu acesso. Nada foi alterado. Tente de novo em instantes.';
+async function porqueNegou(){
+  try{ const s=await doServidor(db.collection('admins').doc((auth.currentUser.email||'').toLowerCase())); return s.exists?SEM_CONFIRMAR:'Este usuário não tem acesso ao painel.'; }
+  catch(_){ return SEM_CONFIRMAR; }
+}
+async function erroDaApi(r,j){
+  if(r.status===401||r.status===403) return porqueNegou();
+  if(['unavailable','backend-offline','database-error'].includes(j.error)) return SEM_CONFIRMAR;
+  return j.error||'o servidor não respondeu direito (HTTP '+r.status+')';
+}
+
 /* ---------- NAV ---------- */
 document.querySelectorAll('.nav-item').forEach(b=>b.addEventListener('click',()=>{
   document.querySelectorAll('.nav-item').forEach(x=>x.classList.remove('active'));
   b.classList.add('active'); router(b.dataset.view);
 }));
-// Listener ao vivo da inbox. Cancelado ao trocar de aba — sem isso, ir e voltar em "Mensagens"
-// empilha listeners e cada lead novo dispararia N re-renders.
-let unsubInbox=null;
+// Cada tela pega um número ao abrir. Resposta que chega depois de a pessoa trocar de aba (ou clicar
+// duas vezes na mesma) é descartada; sem isso ela seria desenhada na tela errada.
+let telaN=0, telaAtual='inbox', filtrosGuardados=null;
+const abreTela=()=>{ const n=++telaN; return ()=>n===telaN; };
 /* Filtro que a Inbox deve aplicar assim que abrir. Existe pro funil poder dizer "estes 14 leads"
    e o operador CHEGAR neles em um clique — número sem caminho de volta pros dados é slide, não
    painel. Consumido uma única vez (vInbox → consumirPreset) pra não grudar no filtro. */
@@ -549,8 +743,20 @@ function irParaInbox(preset){
   router('inbox');
 }
 function router(v){
-  if(unsubInbox){ unsubInbox(); unsubInbox=null; }
+  aoMudarMsgs=null; telaAtual=v;
   ({inbox:vInbox,prescritores:vPresc,career:vCareer,cliques:vCliques,newsletter:vNews,preContent:vPreContent,settings:vSettings}[v]||vInbox)();
+}
+// "Atualizar": descarta o que está na memória e relê, mantendo os filtros da tela.
+$('#view').addEventListener('click',e=>{
+  if(!e.target.closest('[data-atualizar]')) return;
+  filtrosGuardados=[...document.querySelectorAll('.toolbar select,.toolbar input')].map(x=>[x.id,x.value]).filter(x=>x[1]);
+  esqueceListas(); loadCounts(); router(telaAtual);
+});
+function restauraFiltros(){
+  const f=filtrosGuardados; filtrosGuardados=null;
+  (f||[]).forEach(([id,val])=>{ const el=document.getElementById(id); if(!el) return;
+    if(el.tagName==='SELECT'&&![...el.options].some(o=>o.value===val)) el.add(new Option(val,val));
+    el.value=val; });
 }
 
 /* Upload de mídia (Vercel Blob via /api/upload, gated por admin) — usado pelo Conteúdo do prescritor (PDF) */
@@ -561,6 +767,7 @@ async function uploadFile(file){
   const r=await fetch('/api/upload?filename='+encodeURIComponent(file.name)+'&type='+encodeURIComponent(file.type||'application/octet-stream'),
     {method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/octet-stream'},body:file});
   const j=await r.json().catch(()=>({}));
+  if(!j.ok&&(r.status===401||r.status===403||j.error==='unavailable')) throw new Error(await erroDaApi(r,j));
   if(!j.ok) throw new Error(j.error==='type'?'Formato não permitido (use imagem ou PDF).':'Falha no upload — tente de novo.');
   return j.url;
 }
@@ -570,23 +777,18 @@ async function adminDelete(collection, id){
   try{
     const token=await auth.currentUser.getIdToken();
     const r=await fetch('/api/admin-delete',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({collection,id})});
-    if(!r.ok) throw new Error('HTTP '+r.status);
+    if(!r.ok) throw new Error(await erroDaApi(r,await r.json().catch(()=>({}))));
     return true;
   }catch(e){ alert('Não foi possível excluir: '+e.message); return false; }
 }
 
 async function loadCounts(){
-  try{
-    const c1 = await db.collection('contact_messages').where('status','==','new').get();
-    const b1=$('#badge-inbox'); if(c1.size){b1.textContent=c1.size;b1.classList.remove('hidden');}else b1.classList.add('hidden');
-    const c2 = await db.collection('prescribers').where('status','==','pending').get();
-    // Troca de registro feita pelo médico: "em" só existe enquanto ninguém marcou como vista.
-    const cr = await db.collection('prescribers').where('trocaRegistro.em','>','').get();
-    const nP=c2.size+cr.docs.filter(d=>trocaDe(d.data())).length;
-    const b2=$('#badge-presc'); if(nP){b2.textContent=nP;b2.classList.remove('hidden');}else b2.classList.add('hidden');
-    const c3 = await db.collection('career_applications').where('status','==','new').get();
-    const b3=$('#badge-career'); if(b3){if(c3.size){b3.textContent=c3.size;b3.classList.remove('hidden');}else b3.classList.add('hidden');}
-  }catch(e){ console.error('loadCounts', e); }
+  const mostra=(sel,p)=>p.then(n=>selo(sel,n)).catch(e=>{ console.error('loadCounts',sel,e.message); selo(sel,null); });
+  mostra('#badge-inbox',abrirMsgs().then(()=>{ const L=lista('contact_messages'); return contaMsgs(L).then(()=>novasDe(L)); }));
+  // Troca de registro feita pelo médico: "em" só existe enquanto ninguém marcou como vista.
+  mostra('#badge-presc',Promise.all([contar('prescribers',[['status','EQUAL','pending']]),doServidor(db.collection('prescribers').where('trocaRegistro.em','>',''))])
+    .then(([n,cr])=>n+cr.docs.filter(d=>trocaDe(d.data())).length));
+  mostra('#badge-career',contar('career_applications',[['status','EQUAL','new']]));
 }
 
 /* ---------- INBOX (contatos) + DASHBOARD DE LEADS ----------
@@ -608,9 +810,14 @@ const pracaDe = m => (m.cepCidade ? m.cepCidade+(ufDe(m)?'/'+ufDe(m):'') : (ufDe
 // significa "já tentamos, não deu" — retestar pra sempre seria loop. `geoAt` marca a tentativa.
 const pendenteGeo = m => m.cepLat===undefined && !m.geoAt && digits(m.cep).length===8;
 
+// Opções fixas dos filtros enquanto só parte das mensagens está na memória: assim dá para filtrar por
+// qualquer assunto, estado ou loja, mesmo que ele não apareça entre as mais recentes.
+const ASSUNTOS_SITE=['Orçamento','Dúvida sobre manipulação','Acompanhamento de pedido','Área do prescritor','Seja um franqueado','Trabalhe conosco','Imprensa / parcerias','Outro assunto'];
+const UFS=[...new Set(UF_FAIXAS.map(f=>f[2]))];
+
 async function vInbox(){
-  const v=$('#view');
-  v.innerHTML=`<div class="topbar"><div><h1 class="page">Mensagens de contato</h1><p class="hint" id="i-count"></p></div><button class="btn" id="i-csv">⬇ Exportar CSV</button></div>
+  const viva=abreTela(), L=lista('contact_messages'), v=$('#view');
+  v.innerHTML=`<div class="topbar"><div><h1 class="page">Mensagens de contato</h1><p class="hint" id="i-count"></p></div><div class="acoes">${ATUALIZAR()}<button class="btn" id="i-csv">⬇ Exportar CSV</button></div></div>
   <div id="bfwrap" style="margin-bottom:16px"></div>
   <div class="toolbar">
     <select class="fld" id="if-status" style="max-width:160px"><option value="">Status: todos</option><option value="new">Novos</option><option value="done">Resolvidos</option></select>
@@ -623,17 +830,12 @@ async function vInbox(){
   </div>
   <div class="dash" id="dash"></div>
   <div id="rows">Carregando…</div>`;
-  let all=[], current=[], silenciar=false;
-  /* Sem teto de 500: o dashboard precisa do TOTAL real. Duas fontes mescladas por id —
-     (1) carga única da coleção inteira ao abrir a aba; (2) o listener ao vivo segue nos 500
-     mais recentes (lead novo entra na hora; o histórico já está na memória pela carga única).
-     NUNCA deletar via docChanges 'removed': num query com limit ele também dispara quando um
-     doc sai da janela dos 500 (chegou lead novo), e apagar por ele sumiria com lead vivo.
-     Apagar nesta sessão remove do mapa local; apagado em OUTRA sessão só some ao recarregar. */
-  const porId=new Map();
-  const tsDe=m=>{ const t=m.createdAt; if(!t) return 0; const d=t.toDate?t.toDate():new Date(t); const n=d.getTime(); return isNaN(n)?0:n; };
-  const absorver=docs=>docs.forEach(d=>porId.set(d.id,Object.assign(porId.get(d.id)||{},{id:d.id},d.data())));
-  function reconstruir(){ all=[...porId.values()].sort((a,b)=>tsDe(b)-tsDe(a)); }
+  /* `all` = o que está na memória. Sem filtro, a tela abre com as 100 mais recentes e os totais vêm
+     de contagem no banco. Buscar, filtrar ou exportar lê o restante uma vez e guarda na sessão. */
+  let all=[], current=[], silenciar=false, vis=POR_VEZ, nomesLojas=[];
+  const CAMPOS=['#if-status','#if-assunto','#if-unidade','#if-uf','#if-mkt','#if-q'];
+  const temFiltro=()=>CAMPOS.some(c=>$(c).value.trim());
+  const totalDe=()=>L.completo?all.length:L.n?L.n.total:null;
   /* Depois de sincronizarFiltros (que já criou as <option>) e antes do apply: o preset precisa
      das opções existindo pra o value pegar. */
   function consumirPreset(){
@@ -649,16 +851,17 @@ async function vInbox(){
     if(p.unidade!==undefined) $('#if-unidade').value=p.unidade;
     if(p.uf!==undefined)      $('#if-uf').value=p.uf;
   }
-  function refletir(){ if(silenciar) return; sincronizarFiltros(); consumirPreset(); badgeInbox(); apply(); }
+  function refletir(){ if(silenciar||!viva()) return; all=ordenada(L); sincronizarFiltros(); consumirPreset(); restauraFiltros(); seloMsgs(); apply(); }
 
   const fill=(sel,vals)=>{const s=$(sel);[...new Set(vals.filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt')).forEach(x=>{const o=document.createElement('option');o.value=x;o.textContent=x;s.appendChild(o);});};
   // Idempotente: roda a cada atualização ao vivo. Preserva a seleção do operador — um lead novo
   // não pode zerar o filtro que ele acabou de aplicar. Se o valor selecionado deixar de existir
   // na lista, ele é MANTIDO como opção órfã em vez de sumir (sumir mudaria a tabela sem aviso).
   function sincronizarFiltros(){
-    [['#if-assunto',all.map(m=>m.assunto),null],
-     ['#if-uf',all.map(ufDe),null],
-     ['#if-unidade',all.map(unidadeDe),`<option value="${F_FORA}">⚠ sem loja em 150 km</option><option value="${F_NONE}">sem localização</option>`]
+    const fixo=x=>L.completo?[]:x;
+    [['#if-assunto',all.map(m=>m.assunto).concat(fixo(ASSUNTOS_SITE)),null],
+     ['#if-uf',all.map(ufDe).concat(fixo(UFS)),null],
+     ['#if-unidade',all.map(unidadeDe).concat(fixo(nomesLojas)),`<option value="${F_FORA}">⚠ sem loja em 150 km</option><option value="${F_NONE}">sem localização</option>`]
     ].forEach(([sel,vals,extra])=>{
       const el=$(sel), escolhido=el.value, primeira=el.querySelector('option').outerHTML;
       el.innerHTML=primeira; fill(sel,vals);
@@ -669,49 +872,53 @@ async function vInbox(){
       el.value=escolhido;
     });
   }
-  function badgeInbox(){
-    const n=all.filter(m=>(m.status||'new')==='new').length, b=$('#badge-inbox');
-    if(!b) return;
-    if(n){ b.textContent=n; b.classList.remove('hidden'); } else b.classList.add('hidden');
+  async function abrir(){
+    $('#rows').textContent='Carregando…';
+    try{ await abrirMsgs(); }
+    catch(_){ if(viva()&&!all.length) falhou('#rows','as mensagens',abrir); return; }
+    // Contagem fora do ar não impede ler as mensagens: a tela diz "últimas N" e segue.
+    await contaMsgs(L).catch(e=>console.error('[inbox] contagem',e.message));
+    if(!L.completo) nomesLojas=await getLojas().then(l=>l.map(x=>x.nome),()=>[]);
+    refletir();
   }
-
-  // Carga única do histórico completo — o que estiver além dos 500 do listener vem daqui.
-  db.collection('contact_messages').orderBy('createdAt','desc').get()
-    .then(snap=>{ absorver(snap.docs); reconstruir(); refletir(); })
-    .catch(e=>console.error('[inbox] carga completa', e));
-  // Tempo real: lead novo entra na tabela e recalcula o dashboard sem recarregar a página.
-  unsubInbox = db.collection('contact_messages').orderBy('createdAt','desc').limit(500)
-    .onSnapshot(snap=>{
-      absorver(snap.docs); reconstruir();
-      // O backfill grava centenas de docs em sequência; cada um voltaria como evento aqui e
-      // re-renderizaria a tela no meio do loop. Ele re-renderiza uma vez, no fim (refletir
-      // respeita o `silenciar`).
-      refletir();
-    }, err=>{
-      console.error('[inbox] listener', err);
-      // Erro depois do primeiro carregamento: mantém o que está na tela em vez de apagar tudo.
-      if(!all.length) $('#rows').innerHTML='<div class="empty">Não foi possível carregar as mensagens. Recarregue a página.</div>';
-    });
+  // Lê o que falta para a busca, o filtro ou a planilha alcançarem tudo.
+  let lendo=null;
+  function lerTudo(){
+    if(lendo) return;
+    const t=totalDe();
+    $('#i-count').textContent='Procurando em todas as mensagens'+(t?` (${t})`:'')+'…';
+    $('#dash').innerHTML=''; $('#rows').innerHTML='<div class="empty">Procurando em todas as mensagens…</div>';
+    lendo=carregar(L).then(()=>{ lendo=null; refletir(); },()=>{ lendo=null; if(!viva()) return;
+      if(!temFiltro()) return refletir();
+      $('#i-count').textContent=''; falhou('#rows','todas as mensagens',apply); });
+  }
   function apply(){
     const st=$('#if-status').value, as=$('#if-assunto').value, un=$('#if-unidade').value,
-          uf=$('#if-uf').value, mk=$('#if-mkt').value, q=$('#if-q').value.trim().toLowerCase();
+          uf=$('#if-uf').value, mk=$('#if-mkt').value, q=$('#if-q').value;
+    if(!L.em) return;   // ainda sem resposta do banco: nada a filtrar, e lista vazia seria mentira
+    if(temFiltro()&&!L.completo) return lerTudo();
     current=all.filter(m=>(!st||(m.status||'new')===st)&&(!as||m.assunto===as)
       &&(!uf||ufDe(m)===uf)
       &&(!un|| (un===F_FORA ? m.foraDeRaio===true : un===F_NONE ? (!m.unidade&&!m.foraDeRaio) : unidadeDe(m)===un))
       &&(mk===''||(mk==='1'?!!m.marketing:!m.marketing))
-      &&(!q||[m.nome,m.email,m.telefone,m.mensagem,m.cep,m.cepCidade,m.unidade].some(x=>String(x||'').toLowerCase().includes(q))));
+      &&achou(q,[m.nome,m.email,m.telefone,m.mensagem,m.cep,m.cepCidade,m.unidade],[m.telefone,m.cep]));
     // Base vazia é estado diferente de "filtro sem resultado" — o dashboard não tem o que mostrar.
-    if(!all.length){
+    if(!all.length&&L.completo){
       $('#i-count').textContent='Nenhuma mensagem ainda.';
       $('#dash').innerHTML=''; $('#bfwrap').innerHTML='';
       $('#rows').innerHTML='<div class="empty">Nenhuma mensagem ainda.</div>';
       return;
     }
-    const nNew=all.filter(m=>(m.status||'new')==='new').length;
-    $('#i-count').textContent=`${current.length} de ${all.length} mensagem(ns) · ${nNew} nova(s).`;
-    renderDash(current, all.length);
+    contagem();
+    renderDash(current);
     renderBackfill();
     render(current);
+  }
+  function contagem(){
+    const n=novasDe(L);
+    $('#i-count').textContent=(L.completo?`${current.length} de ${all.length} mensagem(ns)`
+        :L.n?`Últimas ${all.length} de ${L.n.total} mensagens`:`Últimas ${all.length} mensagens (não foi possível contar o total agora)`)
+      +(n==null?'':` · ${n} nova(s)`)+'. '+hora(L.em);
   }
 
   /* ----- dashboard ----- */
@@ -730,7 +937,7 @@ async function vInbox(){
     const linha=([nome,n,val])=>{
       const pc=total?Math.round(n*100/total):0;
       return `<button class="bar${ativo===(val===undefined?nome:val)?' on':''}" data-f="${filtro}" data-v="${esc(val===undefined?nome:val)}"
-        data-tip="<b>${esc(nome)}</b><br>${n} lead(s) · ${pc}% do total filtrado<br><span class='k'>clique para filtrar</span>">
+        ${dica(nome,`${n} lead(s) · ${pc}% do total filtrado`,'clique para filtrar')}>
         <span class="nm">${esc(nome)}</span>
         <span class="tr"><span class="fl" style="width:${Math.max(2,Math.round(n*100/max))}%"></span></span>
         <span class="vl">${n}</span></button>`;
@@ -776,6 +983,7 @@ async function vInbox(){
     const sx=lon=>((lon-BB.minX)/(BB.maxX-BB.minX))*W;
     const sy=lat=>((BB.maxY-mercY(lat))/(BB.maxY-BB.minY))*H;
     const cidades=agruparPorCidade(list);
+    if(!viva()) return;
     const semCoord=list.length-cidades.reduce((s,c)=>s+c.n,0);
     const max=Math.max(...cidades.map(c=>c.n),1);
     const R_MAX=W*0.055, R_MIN=W*0.009;
@@ -785,7 +993,7 @@ async function vInbox(){
     const bolhas=[...cidades].sort((a,b)=>b.n-a.n).map(c=>
       `<circle class="bub${ufAtivo&&ufAtivo===c.uf?' on':''}" cx="${sx(c.lng).toFixed(1)}" cy="${sy(c.lat).toFixed(1)}"
         r="${raio(c.n).toFixed(1)}" data-uf="${esc(c.uf)}" tabindex="0" role="button"
-        data-tip="<b>${esc(c.cidade)}${c.uf?'/'+esc(c.uf):''}</b><br>${c.n} lead(s)<br><span class='k'>clique para filtrar ${esc(c.uf||'')}</span>"></circle>`).join('');
+        ${dica(c.cidade+(c.uf?'/'+c.uf:''),`${c.n} lead(s)`,'clique para filtrar '+(c.uf||''))}></circle>`).join('');
     // A legenda é medida em PIXEL da tela, não em % do seu contêiner: `raio` está em unidades do
     // viewBox (1000), então precisa da escala real do SVG renderizado — senão os círculos saem
     // como pontinhos que não correspondem a bolha nenhuma.
@@ -809,7 +1017,7 @@ async function vInbox(){
         all.filter(pendenteGeo).length?' — o botão acima resolve isso.':'.'}</p>`:''}`;
     wireTips(alvo);
     alvo.querySelectorAll('.bub').forEach(b=>{
-      const acionar=()=>{ const s=$('#if-uf'); s.value = s.value===b.dataset.uf ? '' : b.dataset.uf; apply(); };
+      const acionar=()=>{ const s=$('#if-uf'); s.value = s.value===b.dataset.uf ? '' : b.dataset.uf; filtrar(); };
       b.addEventListener('click',acionar);
       b.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); acionar(); } });
     });
@@ -875,7 +1083,7 @@ async function vInbox(){
       </svg>
       ${pico}<span class="dot" style="left:${pct(ult[0],W)};top:${pct(ult[1],H)}"></span>
       <div class="hit">${buckets.map(b=>`<span
-        data-tip="<b>${b.n} lead(s)</b><br><span class='k'>${leg(b)}</span>"></span>`).join('')}</div>
+        ${dica(b.n+' lead(s)','',leg(b))}></span>`).join('')}</div>
     </div>
     <div class="axis"><span>${fmt(buckets[0].ini)}</span><span>${P.rot}</span><span>${fmt(buckets[buckets.length-1].ini)}</span></div>`;
   }
@@ -885,21 +1093,29 @@ async function vInbox(){
     list.forEach(x=>{ const k=keyFn(x); if(!k) return; m.set(k,(m.get(k)||0)+1); });   // '' e null ficam fora: rótulo vazio não é categoria
     return [...m.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'pt'));
   }
-  function renderDash(list, totalGeral){
+  // Gráfico com a lista incompleta: uma contagem por barra, guardada por período.
+  async function serieContada(){
+    const p=periodo; if(L.series[p]) return L.series[p];
+    const b=serie([]);
+    await Promise.all(b.map(async(x,i)=>{ x.n=await contar(L.col,[['createdAt','GREATER_THAN_OR_EQUAL',x.ini],...(b[i+1]?[['createdAt','LESS_THAN',b[i+1].ini]]:[])]); }));
+    return L.series[p]=b;
+  }
+  function renderDash(list){
+    const parcial=!L.completo, N=parcial?L.n:null;   // N = números contados no banco; sem ele, os da lista
     const DIA=864e5, agora=Date.now();
     const ts=m=>{ const t=m.createdAt; if(!t) return null; const d=t.toDate?t.toDate():new Date(t); const n=d.getTime(); return isNaN(n)?null:n; };
-    const j30=list.filter(m=>{const t=ts(m); return t!=null&&agora-t<=30*DIA;}).length;
-    const j60=list.filter(m=>{const t=ts(m); return t!=null&&agora-t>30*DIA&&agora-t<=60*DIA;}).length;
+    const j30=N?N.j30:list.filter(m=>{const t=ts(m); return t!=null&&agora-t<=30*DIA;}).length;
+    const j60=N?N.j60:parcial?0:list.filter(m=>{const t=ts(m); return t!=null&&agora-t>30*DIA&&agora-t<=60*DIA;}).length;
     // Sem base anterior, "variação" não existe — mostrar "+100%" seria inventar tendência.
     const delta = j60>0 ? Math.round((j30-j60)*100/j60) : null;
     // "não respondidas" NÃO entra no dashboard: a equipe não responde pelo painel, então o número
     // mediria uma fila que não existe. O status da linha e o filtro continuam na tabela.
-    const optin=list.filter(m=>m.marketing).length;
+    const optin=N?N.optin:list.filter(m=>m.marketing).length, qtd=N?N.total:list.length;
     const semUnid=list.filter(m=>!m.unidade&&!m.foraDeRaio).length;
     const fora=list.filter(m=>m.foraDeRaio===true);
     const porUnidade=conta(list,unidadeDe), porUf=conta(list,ufDe),
           porAssunto=conta(list,m=>m.assunto||null), porPraca=conta(fora,pracaDe);
-    const cobertos=list.length-semUnid-fora.length;
+    const cobertos=list.length-semUnid-fora.length, nFora=N?N.fora:fora.length;
     const mini=(n,l)=>`<div><div class="mn">${n}</div><div class="ml">${l}</div></div>`;
     // Uma figura-herói por vista, os secundários na MESMA faixa dela em corpo menor. Antes eram
     // cartões separados numa linha própria — hierarquia igual e uma faixa de altura desperdiçada.
@@ -911,15 +1127,17 @@ async function vInbox(){
             `<button data-per="${k}" class="${periodo===k?'on':''}">${l}</button>`).join('')}</div>
         </div>
         <div class="hero-stats">
-          <div><div class="n">${list.length}</div><div class="l">leads no filtro</div></div>
+          <div><div class="n">${qtd}</div><div class="l">${parcial&&!N?'últimas mensagens':'leads no filtro'}</div></div>
           ${mini(delta===null?'<span class="chip">sem base</span>'
                   :`<span class="chip ${delta>=0?'up':'down'}">${delta>=0?'▲':'▼'} ${delta>=0?'+':''}${delta}%</span>`,
                  delta===null?'30 dias · sem comparação':`${j30} em 30 dias<br>contra ${j60} nos 30 anteriores`)}
-          ${mini(list.length?Math.round(optin*100/list.length)+'%':'—',`aceitam marketing<br>${optin} na base de e-mail`)}
-          ${mini(fora.length,fora.length?`sem loja em 150 km<br>${porPraca.length} praça(s) descoberta(s)`:'sem loja em 150 km<br>rede cobre a demanda ✓')}
+          ${mini(qtd?Math.round(optin*100/qtd)+'%':'—',`aceitam marketing<br>${optin} na base de e-mail`)}
+          ${mini(nFora,nFora?'sem loja em 150 km'+(parcial?'':`<br>${porPraca.length} praça(s) descoberta(s)`):parcial&&!N?'sem loja em 150 km':'sem loja em 150 km<br>rede cobre a demanda ✓')}
         </div>
-        ${areaChart(serie(list))}
+        <div id="graf">${!parcial?areaChart(serie(list)):L.series[periodo]?areaChart(L.series[periodo]):'<p class="dash-empty">Carregando o gráfico…</p>'}</div>
       </div>
+      ${parcial?`<div class="bfbar"><div class="t">O mapa e as listas abaixo mostram só as <strong>últimas ${list.length}</strong>${N?` de ${N.total}`:''} mensagens.</div>
+        <button class="btn btn--ghost btn--sm" id="ler-tudo">Calcular com todas</button></div>`:''}
       <div class="panels">
         <div class="panel"><h3>Mapa de leads <span class="cnt">${porUf.length} UF(s) · ${cidadesN(list)} cidade(s)</span></h3>
           <p class="ph">Cada bolha é uma cidade; o tamanho é o volume. Clique numa bolha ou numa barra para filtrar o estado.</p>
@@ -940,16 +1158,21 @@ async function vInbox(){
         <div class="panel warn span2"><h3>⚠ Demanda sem loja perto ${fora.length?`<span class="cnt">${fora.length} lead(s)</span>`:''}</h3>
           <p class="ph">${fora.length
             ? `A mais de 150 km da unidade mais próxima — foram pro localizador, não pra uma loja. É o mapa de expansão.`
-            : 'Nenhum lead fora do raio de 150 km. A rede cobre toda a demanda que chegou.'}</p>
+            : parcial?'Nenhum entre as últimas mensagens.':'Nenhum lead fora do raio de 150 km. A rede cobre toda a demanda que chegou.'}</p>
           ${fora.length?bars(porPraca,list.length,'praca',null,'praca'):''}</div>
       </div>`;
+    if(parcial){
+      $('#ler-tudo').addEventListener('click',lerTudo);
+      if(!L.series[periodo]) serieContada().then(b=>{ const g=$('#graf'); if(viva()&&g&&!L.completo&&L.series[periodo]===b){ g.innerHTML=areaChart(b); wireTips(g); } },
+        ()=>{ const g=$('#graf'); if(viva()&&g) g.innerHTML='<p class="dash-empty">Não foi possível carregar o gráfico agora.</p>'; });
+    }
     wireTips($('#dash'));
     renderMapa(list, $('#if-uf').value);   // assíncrono: o mapa preenche o vão quando a geometria chega
     $('#dash').querySelectorAll('[data-exp]').forEach(b=>b.addEventListener('click',()=>{
-      const k=b.dataset.exp; expandido[k]=!expandido[k]; renderDash(list,totalGeral);
+      const k=b.dataset.exp; expandido[k]=!expandido[k]; renderDash(list);
     }));
     $('#dash').querySelectorAll('[data-per]').forEach(b=>b.addEventListener('click',()=>{
-      periodo=b.dataset.per; renderDash(list,totalGeral);
+      periodo=b.dataset.per; renderDash(list);
     }));
     $('#dash').querySelectorAll('.bar').forEach(b=>b.addEventListener('click',()=>{
       const f=b.dataset.f, val=b.dataset.v;
@@ -960,7 +1183,7 @@ async function vInbox(){
         const sel=$('#'+f);
         sel.value = sel.value===val ? '' : val;   // clicar de novo no mesmo desliga o filtro
       }
-      apply();
+      filtrar();
     }));
   }
 
@@ -968,11 +1191,12 @@ async function vInbox(){
   // Leads gravados antes de 11/08/2026 têm CEP mas não têm unidade. Sem isto o mapa começaria
   // vazio, ignorando todo o histórico já coletado. Sequencial e com pausa: as APIs de CEP são
   // públicas e gratuitas — rajada de 500 chamadas leva rate-limit e devolve nada.
+  let resumoBf='';
   function renderBackfill(){
     const pend=all.filter(pendenteGeo);
     const w=$('#bfwrap');
-    if(!pend.length){ w.innerHTML=''; return; }
-    w.innerHTML=`<div class="bfbar"><div class="t">${pend.length} lead(s) antigo(s) têm CEP mas ainda não têm a loja identificada.</div>
+    if(!pend.length){ w.innerHTML=resumoBf; return; }
+    w.innerHTML=resumoBf+`<div class="bfbar"><div class="t">${pend.length} lead(s) antigo(s) têm CEP mas ainda não têm a loja identificada.</div>
       <button class="btn btn--ghost btn--sm" id="bf-run">Identificar as unidades (${pend.length})</button></div>`;
     $('#bf-run').addEventListener('click',async()=>{
       const btn=$('#bf-run'), box=btn.closest('.bfbar'), t=box.querySelector('.t');
@@ -981,14 +1205,15 @@ async function vInbox(){
       let ok=0, fail=0;
       for(let i=0;i<pend.length;i++){
         const m=pend[i];
-        t.innerHTML=`<strong>Identificando ${i+1} de ${pend.length}…</strong> ${ok} resolvido(s)${fail?`, ${fail} sem resultado`:''}. Pode continuar usando o painel.`;
+        t.innerHTML=`<strong>Identificando ${i+1} de ${pend.length}…</strong> ${ok} resolvido(s)${fail?`, ${fail} sem resultado`:''}. Fique nesta tela até terminar.`;
         let a;
         try{ a=await analisarCep(m.cep); }catch(_){ a=null; }
+        if(!viva()) return;   // saiu da tela: para aqui, o que falta continua marcado como pendente
         const semRede=!!(a&&a._offline);
         const upd = a ? {...a, geoAt:new Date().toISOString()} : {geoAt:new Date().toISOString()};
         delete upd._offline;               // flag de controle local — não polui o documento
         try{
-          await db.collection('contact_messages').doc(m.id).update(upd);
+          await gravar('contact_messages',m.id,upd);
           Object.assign(m,upd);            // mantém o array local em sincronia com o banco
           if(a&&a.unidade) ok++; else fail++;
         }catch(_){ fail++; }
@@ -997,19 +1222,17 @@ async function vInbox(){
         if(!semRede) await new Promise(r=>setTimeout(r,350));
       }
       // Volta a ouvir e re-renderiza UMA vez, já com as unidades e UFs que o backfill acabou de criar.
+      // O resumo fica acima da barra: se alguma gravação falhou, os pendentes reaparecem embaixo dele.
+      resumoBf=`<div class="bfbar"><div class="t"><strong>Pronto: ${ok} unidade(s) identificada(s)${fail?`, ${fail} CEP(s) sem resultado`:''}.</strong></div></div>`;
       silenciar=false;
-      sincronizarFiltros(); badgeInbox(); apply();
-      // O resumo entra DEPOIS do apply e como linha extra: se alguma escrita falhou, a barra de
-      // pendentes reaparece embaixo dele em vez de ser encoberta por um "pronto" que mentiria.
-      $('#bfwrap').insertAdjacentHTML('afterbegin',
-        `<div class="bfbar"><div class="t"><strong>Pronto: ${ok} unidade(s) identificada(s)${fail?`, ${fail} CEP(s) sem resultado`:''}.</strong></div></div>`);
+      sincronizarFiltros(); seloMsgs(); apply();
     });
   }
 
   function render(list){
     if(!list.length){ $('#rows').innerHTML='<div class="empty">Nenhuma mensagem com esses filtros.</div>'; return; }
     let h='<table><thead><tr><th>Quando</th><th>Nome</th><th>Contato</th><th>Origem / unidade</th><th>Assunto</th><th>Mensagem</th><th>Mkt</th><th>Status</th><th></th></tr></thead><tbody>';
-    list.forEach(m=>{ const stt=(m.status||'new');
+    list.slice(0,vis).forEach(m=>{ const stt=(m.status||'new');
       const un=unidadeDe(m);
       // `distanciaKm` é a distância até a MAIS PRÓXIMA. Só pode ser exibida junto de uma unidade
       // quando é ela mesma — escrever "Brooklin, a 251 km do CEP" seria falso, porque os 251 km
@@ -1030,31 +1253,45 @@ async function vInbox(){
       <td>${esc(m.assunto)}</td><td style="max-width:260px">${esc(m.mensagem)}</td>
       <td>${m.marketing?'<span class="tag done">✓</span>':'<span class="hint">—</span>'}</td>
       <td><span class="tag tag--status ${stt==='done'?'done':'new'}">${stt==='done'?'resolvido':'novo'}</span></td>
-      <td><button class="btn btn--ghost btn--sm" data-toggle="${m.id}" data-st="${stt}">${stt==='done'?'Reabrir':'Resolver'}</button> <button class="btn btn--danger btn--sm" data-del="${m.id}">Apagar</button></td></tr>`;
+      <td><button class="btn btn--ghost btn--sm" data-toggle="${esc(m.id)}" data-st="${esc(stt)}">${stt==='done'?'Reabrir':'Resolver'}</button> <button class="btn btn--danger btn--sm" data-del="${esc(m.id)}">Apagar</button></td></tr>`;
     });
     h+='</tbody></table>'; $('#rows').innerHTML=h;
+    mais(vis,list.length,L.completo?list.length:totalDe(),async()=>{
+      vis+=POR_VEZ;
+      if(vis>all.length&&!L.completo){ try{ await carregar(L,{n:POR_VEZ}); }catch(e){ vis-=POR_VEZ; alert(e.message); } }
+      refletir();
+    });
     $('#rows').querySelectorAll('[data-toggle]').forEach(b=>b.addEventListener('click',async()=>{
       const ns=b.dataset.st==='done'?'new':'done'; b.disabled=true;
-      try{ await db.collection('contact_messages').doc(b.dataset.toggle).update({status:ns}); }
+      try{ await gravar('contact_messages',b.dataset.toggle,{status:ns}); }
       catch(e){ alert('Não foi possível atualizar: '+e.message); b.disabled=false; return; }
-      const rec=all.find(x=>x.id===b.dataset.toggle); if(rec)rec.status=ns;
+      const rec=L.porId.get(b.dataset.toggle); if(rec) mudaStatus(L,rec,ns);
+      seloMsgs(); if(!viva()) return;
       const tr=b.closest('tr'), tag=tr.querySelector('.tag--status');
       tag.className='tag tag--status '+(ns==='done'?'done':'new'); tag.textContent=ns==='done'?'resolvido':'novo';
       b.textContent=ns==='done'?'Reabrir':'Resolver'; b.dataset.st=ns; b.disabled=false;
-      loadCounts();
+      contagem();
     }));
     $('#rows').querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',async()=>{
       if(!confirm('Apagar esta mensagem permanentemente?')) return; b.disabled=true;
       if(!await adminDelete('contact_messages', b.dataset.del)){ b.disabled=false; return; }
-      porId.delete(b.dataset.del);   // senão a próxima reconstrução ressuscitaria a linha apagada
-      const i=all.findIndex(x=>x.id===b.dataset.del); if(i>=0)all.splice(i,1);
-      apply(); loadCounts();
+      const m=L.porId.get(b.dataset.del); if(m){ somaMsg(L,m,-1); L.porId.delete(m.id); }
+      refletir();
     }));
   }
-  ['#if-status','#if-assunto','#if-unidade','#if-uf','#if-mkt'].forEach(s=>$(s).addEventListener('change',apply));
-  $('#if-q').addEventListener('input',apply);
-  $('#if-clear').addEventListener('click',()=>{['#if-status','#if-assunto','#if-unidade','#if-uf','#if-mkt','#if-q'].forEach(s=>$(s).value='');apply();});
-  $('#i-csv').addEventListener('click',()=>{
+  const filtrar=()=>{ vis=POR_VEZ; apply(); };
+  let espera; const digitou=()=>{ clearTimeout(espera); espera=setTimeout(()=>{ if(viva()) filtrar(); },250); };
+  CAMPOS.slice(0,5).forEach(s=>$(s).addEventListener('change',filtrar));
+  $('#if-q').addEventListener('input',digitou);
+  $('#if-clear').addEventListener('click',()=>{CAMPOS.forEach(s=>$(s).value='');filtrar();});
+  $('#i-csv').addEventListener('click',async()=>{
+    if(!L.completo){
+      const falta=L.n?L.n.total-all.length:null, b=$('#i-csv');
+      if(!confirm(`A planilha leva todas as mensagens${L.n?` (${L.n.total})`:''}. Para isso o painel lê ${falta==null?'o restante':'mais '+falta} no banco, uma vez. Continuar?`)) return;
+      b.disabled=true;
+      try{ await carregar(L); }catch(e){ alert('A planilha não foi gerada. '+e.message); return; }finally{ b.disabled=false; }
+      if(!viva()) return; refletir();
+    }
     // Colunas de geo vêm juntas na planilha: é o que permite tabela dinâmica por loja/estado no Excel.
     const rows=[['data','nome','email','telefone','cep','cidade_do_cep','uf','unidade_que_atende','motivo_da_rota','unidade_mais_proxima','unidade_cidade','unidade_uf','distancia_km','sem_loja_em_150km','assunto','mensagem','marketing','status']];
     current.forEach(m=>rows.push([fmtTsCSV(m.createdAt),m.nome,m.email,m.telefone||'',m.cep||'',
@@ -1064,7 +1301,8 @@ async function vInbox(){
     const csv='﻿'+rows.map(r=>r.map(c=>`"${csvSafe(c).replace(/"/g,'""')}"`).join(';')).join('\r\n');
     const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); a.download='mensagens-aformula.csv'; a.click();
   });
-  apply();
+  aoMudarMsgs=refletir;
+  abrir();
 }
 
 /* ---------- PRESCRITORES ---------- */
@@ -1072,8 +1310,8 @@ const ST_LABEL={pending:'pendente',approved:'aprovado',rejected:'recusado'};
 // Registro trocado pelo médico e ainda não visto (já está valendo; revogado sai da lista).
 const trocaDe = m => (m.status==='approved' && m.trocaRegistro && m.trocaRegistro.em) ? m.trocaRegistro : null;
 async function vPresc(){
-  const v=$('#view');
-  v.innerHTML=`<div class="topbar"><div><h1 class="page">Cadastros de prescritores</h1><p class="hint" id="p-count"></p></div><button class="btn" id="p-csv">⬇ Exportar CSV</button></div>
+  const viva=abreTela(), v=$('#view');
+  v.innerHTML=`<div class="topbar"><div><h1 class="page">Cadastros de prescritores</h1><p class="hint" id="p-count"></p></div><div class="acoes">${ATUALIZAR()}<button class="btn" id="p-csv" disabled>⬇ Exportar CSV</button></div></div>
   <div class="toolbar">
     <select class="fld" id="f-status" style="max-width:170px"><option value="">Status: todos</option><option value="pending">Pendentes</option><option value="approved">Aprovados</option><option value="rejected">Recusados</option><option value="troca">Registro alterado</option></select>
     <select class="fld" id="f-esp" style="max-width:230px"><option value="">Especialidade: todas</option></select>
@@ -1082,31 +1320,35 @@ async function vPresc(){
     <input class="fld search" id="f-q" placeholder="Buscar nome, e-mail, telefone…">
     <button class="btn btn--ghost btn--sm" id="f-clear">Limpar</button>
   </div><div id="trocas"></div><div id="rows">Carregando…</div>`;
-  let snap;
-  try{ snap = await db.collection('prescribers').orderBy('createdAt','desc').limit(1000).get(); }
-  catch(e){ $('#rows').innerHTML='<div class="empty">Não foi possível carregar os cadastros. Recarregue a página.</div>'; return; }
-  const all = snap.docs.map(d=>({id:d.id,...d.data()}));
+  // Lista inteira de propósito: é curta, e o aviso de cadastro repetido precisa enxergar todos.
+  let L;
+  try{ L=await abreLista('prescribers',{tudo:true}); }
+  catch(e){ if(viva()) falhou('#rows','os cadastros',vPresc); return; }
+  if(!viva()) return;
+  $('#p-csv').disabled=false;
+  const all=ordenada(L);
   const fill=(sel,vals)=>{const s=$(sel);[...new Set(vals.filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt')).forEach(x=>{const o=document.createElement('option');o.value=x;o.textContent=x;s.appendChild(o);});};
   fill('#f-esp',all.map(m=>m.especialidade)); fill('#f-uf',all.map(m=>m.uf)); fill('#f-cidade',all.map(m=>m.cidade));
   let current=all;
   function apply(){
     const st=$('#f-status').value, ep=$('#f-esp').value, uf=$('#f-uf').value, ci=$('#f-cidade').value;
-    const q=$('#f-q').value.trim().toLowerCase();
+    const q=$('#f-q').value;
     current=all.filter(m=>(!st||(st==='troca'?!!trocaDe(m):m.status===st))&&(!ep||m.especialidade===ep)&&(!uf||m.uf===uf)&&(!ci||m.cidade===ci)
-      &&(!q||[m.nome,m.email,m.telefone,m.cidade,m.cep,m.conselhoNumero].some(x=>String(x||'').toLowerCase().includes(q))));
+      &&achou(q,[m.nome,m.email,m.telefone,m.cidade,m.cep,m.conselhoNumero],[m.telefone,m.cep,m.conselhoNumero]));
     const n={pending:0,approved:0,rejected:0}; all.forEach(m=>{if(n[m.status]!=null)n[m.status]++;});
     $('#p-count').textContent=`${current.length} de ${all.length} cadastro(s) · ${n.pending} pendente(s), ${n.approved} aprovado(s), ${n.rejected} recusado(s)`
-      +(all.some(trocaDe)?` · ${all.filter(trocaDe).length} registro(s) alterado(s) para conferir.`:'.');
+      +(all.some(trocaDe)?` · ${all.filter(trocaDe).length} registro(s) alterado(s) para conferir.`:'.')+' '+hora(L.em);
+    selo('#badge-presc',n.pending+all.filter(trocaDe).length);
     render(current);
   }
   function render(list){
     if(!list.length){ $('#rows').innerHTML='<div class="empty">Nenhum cadastro com esses filtros.</div>'; return; }
-    let h='<table><thead><tr><th>Quando</th><th>Nome</th><th>Conselho</th><th>Cidade/UF e CEP</th><th>Contato</th><th>Status</th><th></th></tr></thead><tbody>';
+    let h='<table class="cartoes"><thead><tr><th>Quando</th><th>Nome</th><th>Conselho</th><th>Cidade/UF e CEP</th><th>Contato</th><th>Status</th><th></th></tr></thead><tbody>';
     list.forEach(m=>{
       h+=`<tr><td>${fmtTs(m.createdAt)}</td><td><strong>${esc(m.nome)}</strong><br><span class="hint">${esc(m.especialidade||'')}</span></td>
       <td>${esc((m.conselho||'')+' '+(m.conselhoNumero||'')+(m.uf?'/'+m.uf:''))}</td>
       <td>${esc(m.cidade||'—')}${m.uf?'/'+esc(m.uf):''}<br><span class="hint">${m.cep?'CEP '+esc(m.cep):'sem CEP'}</span></td>
-      <td>${esc(m.email)}<br><span class="hint">${esc(m.telefone||'')}</span></td>
+      <td>${esc(m.email)}<br><span class="hint">${esc(m.telefone||'')}</span>${typeof m.emailConfirmado==='boolean'?`<br><span class="tag ${m.emailConfirmado?'done':'alerta'}">E-mail ${m.emailConfirmado?'':'não '}confirmado</span>`:''}</td>
       <td><span class="tag ${esc(m.status)}">${ST_LABEL[m.status]||esc(m.status)}</span></td>
       <td>${m.status==='approved'
         ?`<button class="btn btn--ghost btn--sm" data-rl="${esc(m.id)}">Reenviar link de senha</button> <button class="btn btn--danger btn--sm" data-rj="${esc(m.id)}">Revogar</button>`
@@ -1118,13 +1360,13 @@ async function vPresc(){
   // Avisos de registro alterado: antes e agora lado a lado, com o que mudou em destaque. A troca já vale; aqui só se confere.
   function renderTrocas(){
     const lista=all.filter(trocaDe).sort((a,b)=>String(a.trocaRegistro.em).localeCompare(String(b.trocaRegistro.em)));
-    if(!lista.length) return;
+    if(!lista.length){ $('#trocas').innerHTML=''; return; }
     const campos=[['Nome','nome'],['Conselho','conselho'],['Número','conselhoNumero'],['UF','uf']];
-    $('#trocas').innerHTML='<h2 style="font-size:16px;margin:0 0 10px;color:var(--teal-d)">Registros alterados pelo prescritor</h2><p class="hint" style="margin:0 0 12px">A alteração já está valendo nas receitas. Confira no conselho; se não bater, use “Revogar” na lista.</p>'+lista.map(m=>{const a=m.trocaRegistro.anterior||{};return `<div class="card troca" style="padding:18px;margin-bottom:14px">
+    $('#trocas').innerHTML=`<details style="margin-bottom:14px"${innerWidth>760?' open':''}><summary style="font-size:16px;font-weight:700;margin:0 0 10px;color:var(--teal-d);cursor:pointer">Registros alterados pelo prescritor (${lista.length})</summary><p class="hint" style="margin:0 0 12px">A alteração já está valendo nas receitas. Confira no conselho; se não bater, use “Revogar” na lista.</p>`+lista.map(m=>{const a=m.trocaRegistro.anterior||{};return `<div class="card troca" style="padding:18px;margin-bottom:14px">
       <p class="hint" style="margin:0 0 10px">${esc(m.email)} · alterado em ${fmtTs(m.trocaRegistro.em)}</p>
       <table><thead><tr><th></th><th>Antes</th><th>Agora</th></tr></thead><tbody>${campos.map(([t,k])=>`<tr><th>${t}</th><td>${esc(a[k]||'—')}</td><td>${(a[k]||'')===(m[k]||'')?esc(m[k]||'—'):`<strong style="color:var(--teal)">${esc(m[k]||'—')}</strong>`}</td></tr>`).join('')}</tbody></table>${campos.every(([,k])=>(a[k]||'')===(m[k]||''))?'<p class="hint" style="margin:10px 0 0">O registro foi alterado e depois voltou ao anterior.</p>':''}
-      <div style="margin-top:12px"><button class="btn btn--sm" data-tv="${esc(m.id)}">Marcar como visto</button></div></div>`;}).join('');
-    v.querySelectorAll('[data-tv]').forEach(b=>b.addEventListener('click',()=>decide(b.dataset.tv,'registro-visto',b,{em:all.find(m=>m.id===b.dataset.tv).trocaRegistro.em})));
+      <div style="margin-top:12px"><button class="btn btn--sm" data-tv="${esc(m.id)}">Marcar como visto</button></div></div>`;}).join('')+'</details>';
+    $('#trocas').querySelectorAll('[data-tv]').forEach(b=>b.addEventListener('click',()=>decide(b.dataset.tv,'registro-visto',b,{em:all.find(m=>m.id===b.dataset.tv).trocaRegistro.em})));
   }
   ['#f-status','#f-esp','#f-uf','#f-cidade'].forEach(s=>$(s).addEventListener('change',apply));
   $('#f-q').addEventListener('input',apply);
@@ -1135,7 +1377,26 @@ async function vPresc(){
     const csv='﻿'+rows.map(r=>r.map(c=>`"${csvSafe(c).replace(/"/g,'""')}"`).join(';')).join('\r\n');
     const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); a.download='prescritores-aformula.csv'; a.click();
   });
+  // Outros cadastros aprovados com o mesmo e-mail: o acesso é por e-mail, então eles o mantêm.
+  const outrosDe=m=>all.filter(x=>x.id!==m.id&&x.status==='approved'&&norm(x.email).trim()===norm(m.email).trim());
+  const quem=m=>`${m.nome||'sem nome'} (${[m.conselho,m.conselhoNumero].filter(Boolean).join(' ')||'sem registro'}${m.uf?'/'+m.uf:''}, cadastro de ${fmtTsCSV(m.createdAt).slice(0,10)||'data desconhecida'})`;
+  function avisaAcessoMantido(m){
+    const outros=outrosDe(m), bg=document.createElement('div'); bg.className='modal-bg';
+    bg.innerHTML=`<div class="modal" role="alertdialog" aria-label="A pessoa continua com acesso"><h2>Atenção: a pessoa continua com acesso</h2>
+      <p>O cadastro de <strong>${esc(m.nome)}</strong> foi recusado, mas o e-mail <strong>${esc(m.email)}</strong> tem outro cadastro aprovado e continua entrando na área.</p>
+      ${outros.length?`<p>Cadastro que mantém o acesso:</p><ul>${outros.map(o=>`<li>${esc(quem(o))}</li>`).join('')}</ul>`:'<p>Clique em Atualizar para ver o outro cadastro na lista.</p>'}
+      <p>Para tirar o acesso, revogue também esse cadastro.</p>
+      <div class="acoes"><button class="btn" id="am-ver">Ver os cadastros deste e-mail</button><button class="btn btn--ghost" id="am-ok">Fechar</button></div></div>`;
+    document.body.appendChild(bg);
+    bg.querySelector('#am-ok').addEventListener('click',()=>bg.remove());
+    bg.querySelector('#am-ver').addEventListener('click',()=>{ bg.remove(); if(!viva()) return;
+      ['#f-status','#f-esp','#f-uf','#f-cidade'].forEach(s=>$(s).value=''); $('#f-q').value=m.email; apply(); });
+    bg.querySelector('#am-ver').focus();
+  }
+  // Depois de decidir, só a linha muda: filtros, busca e posição ficam como estavam.
+  function redesenha(){ if(!viva()) return; renderTrocas(); apply(); }
   async function decide(id, action, btn, extra){
+    const m=L.porId.get(id);
     if(!auth.currentUser){ alert('Sessão expirou. Recarregue a página e entre de novo.'); return; }
     // Trava OS DOIS botões da linha (Aprovar + Recusar) — evita disparar aprovar e recusar em corrida.
     const row=btn.closest('tr,.troca'), rowBtns=row?[...row.querySelectorAll('button')]:[btn];
@@ -1143,8 +1404,11 @@ async function vPresc(){
     try{
       const token=await auth.currentUser.getIdToken();
       const r=await fetch('/api/prescritor-decide',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({id,action,...extra})});
-      const j=await r.json().catch(()=>({error:'o servidor não respondeu direito (HTTP '+r.status+')'}));
-      if(!j.ok) throw new Error(j.error||'falha');
+      const j=await r.json().catch(()=>({}));
+      if(!j.ok) throw new Error(await erroDaApi(r,j));
+      if(action==='registro-visto') m.trocaRegistro=null; else m.status=action==='approve'?'approved':'rejected';
+      redesenha();
+      if(j.acessoMantido) avisaAcessoMantido(m);
       if(action==='approve'){
         const bg=document.createElement('div'); bg.className='modal-bg';
         bg.innerHTML=`<div class="modal"><h2>${extra&&extra.reenviar?'Link de senha reenviado ✓':'Prescritor aprovado ✓'}</h2>
@@ -1160,23 +1424,83 @@ async function vPresc(){
           catch(_){ bg.querySelector('#rl').select(); try{document.execCommand('copy');}catch(__){} }
           bg.querySelector('#rl-copy').textContent='Copiado ✓';
         });
-        bg.querySelector('#rl-close').addEventListener('click',()=>{bg.remove();loadCounts();vPresc();});
-      } else { loadCounts(); vPresc(); }
-    }catch(e){ alert('Não foi possível concluir: '+e.message); loadCounts(); vPresc(); }
+        bg.querySelector('#rl-close').addEventListener('click',()=>bg.remove());
+      }
+    }catch(e){
+      alert('Não foi possível concluir: '+e.message);
+      // A falha pode ter vindo depois de gravar: relê só este cadastro.
+      try{ const d=await doServidor(db.collection('prescribers').doc(id)); if(d.exists) Object.assign(m,{trocaRegistro:null},d.data()); }catch(_){}
+      redesenha();
+    }
   }
   function wire(){
-  v.querySelectorAll('[data-rl]').forEach(b=>b.addEventListener('click',()=>decide(b.dataset.rl,'approve',b,{reenviar:true})));
-  v.querySelectorAll('[data-ap]').forEach(b=>b.addEventListener('click',()=>decide(b.dataset.ap,'approve',b)));
-  v.querySelectorAll('[data-rj]').forEach(b=>b.addEventListener('click',()=>{ if(confirm('Recusar/revogar este cadastro? O acesso (se existir) será desativado.')) decide(b.dataset.rj,'reject',b); }));
+  const linhas=$('#rows');
+  linhas.querySelectorAll('[data-rl]').forEach(b=>b.addEventListener('click',()=>decide(b.dataset.rl,'approve',b,{reenviar:true})));
+  linhas.querySelectorAll('[data-ap]').forEach(b=>b.addEventListener('click',()=>{
+    const m=L.porId.get(b.dataset.ap);
+    if(m.emailConfirmado===false&&!confirm(`O e-mail ${m.email} ainda não foi confirmado pela pessoa. Ele pode estar errado ou ser de outra pessoa, e o link de senha vai para esse endereço.\n\nAprovar mesmo assim?`)) return;
+    decide(m.id,'approve',b);
+  }));
+  linhas.querySelectorAll('[data-rj]').forEach(b=>b.addEventListener('click',()=>{
+    const m=L.porId.get(b.dataset.rj), outros=m.status==='approved'?outrosDe(m):[];
+    if(confirm(outros.length?`Este e-mail tem outro cadastro aprovado: ${outros.map(quem).join('; ')}.\n\nRevogar só este NÃO tira o acesso da pessoa. Continuar?`
+      :'Recusar/revogar este cadastro? O acesso (se existir) será desativado.')) decide(m.id,'reject',b);
+  }));
   }
-  renderTrocas();
-  apply();
+  restauraFiltros();
+  redesenha();
+}
+
+/* Comum a Trabalhe conosco e Newsletter: abre com os 100 mais recentes; filtro, busca e planilha
+   leem o restante uma vez. */
+function telaDeLista({L,viva,filtros,busca,opcoes,csv,limpar,apply,baixar}){
+  const LER='__ler__', T={vis:POR_VEZ};
+  const total=()=>L.completo||!L.n?L.porId.size:Math.max(L.n.total,L.porId.size);
+  function preenche(){
+    opcoes.forEach(([sel,campo,nome])=>{
+      const el=$(sel), atual=el.value; [...el.options].slice(1).forEach(o=>o.remove());
+      [...new Set([...L.porId.values()].map(m=>m[campo]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt')).forEach(x=>el.add(new Option(x,x)));
+      if(!L.completo) el.add(new Option(`Mostrar todas as ${nome}…`,LER));
+      el.value=[...el.options].some(o=>o.value===atual)?atual:'';
+    });
+  }
+  async function ler(){
+    $('#rows').innerHTML='<div class="empty">Procurando na lista inteira…</div>';
+    try{ await carregar(L); }catch(e){ if(viva()) falhou('#rows','a lista inteira',filtrar); return false; }
+    if(!viva()) return false;
+    preenche(); return true;
+  }
+  async function filtrar(){
+    T.vis=POR_VEZ;
+    if(!L.completo&&filtros.some(f=>$(f).value.trim())&&!await ler()) return;
+    apply();
+  }
+  T.quantos=(n,o)=>L.completo?`${n} de ${L.porId.size} ${o}`:`Mais recentes: ${n}${L.n?` de ${total()}`:''} ${o}`;
+  T.rodape=qtd=>mais(T.vis,qtd,L.completo?qtd:L.n?total():null,async()=>{
+    T.vis+=POR_VEZ;
+    if(T.vis>L.porId.size&&!L.completo){ try{ await carregar(L,{n:POR_VEZ}); }catch(e){ T.vis-=POR_VEZ; alert(e.message); } }
+    if(viva()){ preenche(); apply(); }
+  });
+  T.tirar=id=>{ const m=L.porId.get(id); if(m&&L.n){ L.n.total--; if((m.status||'new')==='new') L.n.novas--; } L.porId.delete(id); if(viva()) apply(); };
+  T.pronta=()=>{ $(csv).disabled=false; preenche(); restauraFiltros(); filtrar(); };
+  let espera;
+  filtros.forEach(f=>{ if(f!==busca) $(f).addEventListener('change',filtrar); });
+  $(busca).addEventListener('input',()=>{ clearTimeout(espera); espera=setTimeout(()=>{ if(viva()) filtrar(); },250); });
+  $(limpar).addEventListener('click',()=>{ filtros.forEach(f=>$(f).value=''); filtrar(); });
+  $(csv).addEventListener('click',async()=>{
+    if(!L.completo){
+      if(!confirm(`A planilha leva a lista inteira${L.n?` (${total()})`:''}. O painel vai ler o que falta no banco, uma vez. Continuar?`)) return;
+      if(!await ler()) return; apply();
+    }
+    baixar();
+  });
+  return T;
 }
 
 /* ---------- TRABALHE CONOSCO (triagem de talentos) ---------- */
 async function vCareer(){
-  const v=$('#view');
-  v.innerHTML=`<div class="topbar"><div><h1 class="page">Trabalhe conosco</h1><p class="hint" id="cv-count"></p></div><button class="btn" id="cv-csv">⬇ Exportar CSV</button></div>
+  const viva=abreTela(), v=$('#view');
+  v.innerHTML=`<div class="topbar"><div><h1 class="page">Trabalhe conosco</h1><p class="hint" id="cv-count"></p></div><div class="acoes">${ATUALIZAR()}<button class="btn" id="cv-csv" disabled>⬇ Exportar CSV</button></div></div>
   <div class="toolbar">
     <select class="fld" id="cf-status" style="max-width:170px"><option value="">Status: todos</option><option value="new">Novos</option><option value="done">Revisados</option></select>
     <select class="fld" id="cf-area" style="max-width:230px"><option value="">Área: todas</option></select>
@@ -1184,26 +1508,25 @@ async function vCareer(){
     <input class="fld search" id="cf-q" placeholder="Buscar nome, e-mail, formação…">
     <button class="btn btn--ghost btn--sm" id="cf-clear">Limpar</button>
   </div><div id="rows">Carregando…</div>`;
-  let snap;
-  try{ snap = await db.collection('career_applications').orderBy('createdAt','desc').limit(1000).get(); }
-  catch(e){ $('#rows').innerHTML='<div class="empty">Não foi possível carregar as candidaturas. Recarregue a página.</div>'; return; }
-  if(snap.empty){ $('#cv-count').textContent='Nenhuma candidatura ainda.'; $('#rows').innerHTML='<div class="empty">Nenhuma candidatura ainda.</div>'; return; }
-  const all = snap.docs.map(d=>({id:d.id,...d.data()}));
-  const fill=(sel,vals)=>{const s=$(sel);[...new Set(vals.filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt')).forEach(x=>{const o=document.createElement('option');o.value=x;o.textContent=x;s.appendChild(o);});};
-  fill('#cf-area',all.map(m=>m.area)); fill('#cf-cidade',all.map(m=>m.cidade));
-  let current=all;
+  let L;
+  try{ L=await abreLista('career_applications',{status:true}); }
+  catch(e){ if(viva()) falhou('#rows','as candidaturas',vCareer); return; }
+  if(!viva()) return;
+  if(!L.porId.size){ $('#cv-count').textContent='Nenhuma candidatura ainda.'; $('#rows').innerHTML='<div class="empty">Nenhuma candidatura ainda.</div>'; return; }
+  const T=telaDeLista({L,viva,filtros:['#cf-status','#cf-area','#cf-cidade','#cf-q'],busca:'#cf-q',opcoes:[['#cf-area','area','áreas'],['#cf-cidade','cidade','cidades']],csv:'#cv-csv',limpar:'#cf-clear',apply,baixar});
+  let current=[];
   function apply(){
-    const st=$('#cf-status').value, ar=$('#cf-area').value, ci=$('#cf-cidade').value, q=$('#cf-q').value.trim().toLowerCase();
+    const st=$('#cf-status').value, ar=$('#cf-area').value, ci=$('#cf-cidade').value, q=$('#cf-q').value, all=ordenada(L);
     current=all.filter(m=>(!st||(m.status||'new')===st)&&(!ar||m.area===ar)&&(!ci||m.cidade===ci)
-      &&(!q||[m.nome,m.email,m.telefone,m.cidade,m.formacao,m.experiencia,m.area].some(x=>String(x||'').toLowerCase().includes(q))));
-    const nNew=all.filter(m=>(m.status||'new')==='new').length;
-    $('#cv-count').textContent=`${current.length} de ${all.length} candidatura(s) · ${nNew} nova(s).`;
+      &&achou(q,[m.nome,m.email,m.telefone,m.cidade,m.formacao,m.experiencia,m.area],[m.telefone,m.cep]));
+    contagem();
     render(current);
   }
+  function contagem(){ const n=novasDe(L); $('#cv-count').textContent=T.quantos(current.length,'candidatura(s)')+(n==null?'':` · ${n} nova(s)`)+'. '+hora(L.em); selo('#badge-career',n); }
   function render(list){
     if(!list.length){ $('#rows').innerHTML='<div class="empty">Nenhuma candidatura com esses filtros.</div>'; return; }
     let h='<table><thead><tr><th>Quando</th><th>Candidato</th><th>Cidade</th><th>Área</th><th>Formação</th><th>Experiência</th><th>Mkt</th><th>Status</th><th></th></tr></thead><tbody>';
-    list.forEach(m=>{ const stt=(m.status||'new');
+    list.slice(0,T.vis).forEach(m=>{ const stt=(m.status||'new');
       h+=`<tr><td>${fmtTs(m.createdAt)}</td>
       <td><strong>${esc(m.nome)}</strong><br><span class="hint">${esc(m.email)}${m.telefone?' · '+esc(m.telefone):''}</span>${escUrl(m.linkedin)?`<br><a href="${escUrl(m.linkedin)}" target="_blank" rel="noopener noreferrer" class="hint">LinkedIn ↗</a>`:(m.linkedin?`<br><span class="hint">LinkedIn: ${esc(m.linkedin)}</span>`:'')}</td>
       <td>${esc(m.cidade||'—')}${m.cep?'<br><span class="hint">CEP '+esc(m.cep)+'</span>':''}</td>
@@ -1211,65 +1534,63 @@ async function vCareer(){
       <td style="max-width:200px">${esc(m.formacao||'')}</td>
       <td style="max-width:260px">${esc(m.experiencia||'')}</td>
       <td>${m.marketing?'<span class="tag done">✓</span>':'<span class="hint">—</span>'}</td>
-      <td><span class="tag ${stt==='done'?'done':'new'}">${stt==='done'?'revisado':'novo'}</span></td>
-      <td><button class="btn btn--ghost btn--sm" data-cvtoggle="${m.id}" data-st="${stt}">${stt==='done'?'Reabrir':'Revisar'}</button> <button class="btn btn--danger btn--sm" data-cvdel="${m.id}">Apagar</button></td></tr>`;
+      <td><span class="tag tag--status ${stt==='done'?'done':'new'}">${stt==='done'?'revisado':'novo'}</span></td>
+      <td><button class="btn btn--ghost btn--sm" data-cvtoggle="${esc(m.id)}" data-st="${esc(stt)}">${stt==='done'?'Reabrir':'Revisar'}</button> <button class="btn btn--danger btn--sm" data-cvdel="${esc(m.id)}">Apagar</button></td></tr>`;
     });
-    h+='</tbody></table>'; $('#rows').innerHTML=h;
+    h+='</tbody></table>'; $('#rows').innerHTML=h; T.rodape(list.length);
     v.querySelectorAll('[data-cvtoggle]').forEach(b=>b.addEventListener('click',async()=>{
       const ns=b.dataset.st==='done'?'new':'done'; b.disabled=true;
-      try{ await db.collection('career_applications').doc(b.dataset.cvtoggle).update({status:ns}); }
+      try{ await gravar('career_applications',b.dataset.cvtoggle,{status:ns}); }
       catch(e){ alert('Não foi possível atualizar: '+e.message); b.disabled=false; return; }
-      const rec=all.find(x=>x.id===b.dataset.cvtoggle); if(rec)rec.status=ns;
-      const tr=b.closest('tr'), tag=tr.querySelector('.tag');
-      tag.className='tag '+(ns==='done'?'done':'new'); tag.textContent=ns==='done'?'revisado':'novo';
+      const rec=L.porId.get(b.dataset.cvtoggle); if(rec) mudaStatus(L,rec,ns);
+      selo('#badge-career',novasDe(L)); if(!viva()) return;
+      const tr=b.closest('tr'), tag=tr.querySelector('.tag--status');
+      tag.className='tag tag--status '+(ns==='done'?'done':'new'); tag.textContent=ns==='done'?'revisado':'novo';
       b.textContent=ns==='done'?'Reabrir':'Revisar'; b.dataset.st=ns; b.disabled=false;
-      loadCounts();
+      contagem();
     }));
     v.querySelectorAll('[data-cvdel]').forEach(b=>b.addEventListener('click',async()=>{
       if(!confirm('Apagar esta candidatura permanentemente?')) return; b.disabled=true;
       if(!await adminDelete('career_applications', b.dataset.cvdel)){ b.disabled=false; return; }
-      const i=all.findIndex(x=>x.id===b.dataset.cvdel); if(i>=0)all.splice(i,1);
-      apply(); loadCounts();
+      T.tirar(b.dataset.cvdel);
     }));
   }
-  ['#cf-status','#cf-area','#cf-cidade'].forEach(s=>$(s).addEventListener('change',apply));
-  $('#cf-q').addEventListener('input',apply);
-  $('#cf-clear').addEventListener('click',()=>{['#cf-status','#cf-area','#cf-cidade','#cf-q'].forEach(s=>$(s).value='');apply();});
-  $('#cv-csv').addEventListener('click',()=>{
+  function baixar(){
     const rows=[['data','nome','email','telefone','cidade','cep','area','formacao','experiencia','linkedin','marketing','status']];
     current.forEach(m=>rows.push([fmtTsCSV(m.createdAt),m.nome,m.email,m.telefone||'',m.cidade||'',m.cep||'',m.area||'',m.formacao||'',m.experiencia||'',m.linkedin||'',m.marketing?'sim':'não',(m.status||'new')==='done'?'revisado':'novo']));
     const csv='﻿'+rows.map(r=>r.map(c=>`"${csvSafe(c).replace(/"/g,'""')}"`).join(';')).join('\r\n');
     const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); a.download='trabalhe-conosco-aformula.csv'; a.click();
-  });
-  apply();
+  }
+  T.pronta();
 }
 
 /* ---------- CONTEÚDO DO PRESCRITOR (área logada — vale na hora, sem Publicar) ---------- */
 const PC_TYPES={artigo:'Artigo científico',pdf:'PDF',formula:'Fórmula sugerida'};
 async function vPreContent(){
-  const v=$('#view'); v.innerHTML='<div class="topbar"><div><h1 class="page">Conteúdo do prescritor</h1><p class="hint">Artigos, PDFs e fórmulas da área logada. Vale na hora — não precisa de “Publicar”.</p></div><button class="btn" id="new">+ Novo conteúdo</button></div><div id="rows">Carregando…</div>';
+  const viva=abreTela(), v=$('#view'); v.innerHTML='<div class="topbar"><div><h1 class="page">Conteúdo do prescritor</h1><p class="hint">Artigos, PDFs e fórmulas da área logada. Vale na hora — não precisa de “Publicar”.</p></div><button class="btn" id="new">+ Novo conteúdo</button></div><div id="rows">Carregando…</div>';
   let snap;
-  try{ snap = await db.collection('prescriber_content').get(); }
-  catch(e){ $('#rows').innerHTML='<div class="empty">Não foi possível carregar o conteúdo. Recarregue a página.</div>'; $('#new').addEventListener('click',()=>editPreContent(null)); return; }
+  $('#new').addEventListener('click',()=>editPreContent(null));
+  try{ snap = await doServidor(db.collection('prescriber_content')); }
+  catch(e){ if(viva()) falhou('#rows','o conteúdo',vPreContent); return; }
+  if(!viva()) return;
   const items = snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.publishedAt||'').localeCompare(a.publishedAt||''));
   if(!items.length){ $('#rows').innerHTML='<div class="empty">Nenhum conteúdo ainda. Clique em “+ Novo conteúdo”.</div>'; }
   else{
     let h='<table><thead><tr><th>Data</th><th>Título</th><th>Tipo</th><th></th><th></th></tr></thead><tbody>';
-    items.forEach(p=>{h+=`<tr><td>${(p.publishedAt||'').slice(0,10)}</td><td class="postrow-title">${esc(p.title)}</td><td>${PC_TYPES[p.type]||esc(p.type)}</td>
-      <td><button class="btn btn--ghost btn--sm" data-edit="${p.id}">Editar</button></td>
-      <td><button class="btn btn--danger btn--sm" data-del="${p.id}">Excluir</button></td></tr>`;});
+    items.forEach(p=>{h+=`<tr><td>${esc((p.publishedAt||'').slice(0,10))}</td><td class="postrow-title">${esc(p.title)}</td><td>${PC_TYPES[p.type]||esc(p.type)}</td>
+      <td><button class="btn btn--ghost btn--sm" data-edit="${esc(p.id)}">Editar</button></td>
+      <td><button class="btn btn--danger btn--sm" data-del="${esc(p.id)}">Excluir</button></td></tr>`;});
     h+='</tbody></table>'; $('#rows').innerHTML=h;
     v.querySelectorAll('[data-edit]').forEach(b=>b.addEventListener('click',()=>editPreContent(items.find(p=>p.id===b.dataset.edit))));
     v.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',async()=>{
       const p=items.find(x=>x.id===b.dataset.del);
       if(confirm(`Excluir “${p.title}”? Some da área do prescritor imediatamente.`)){
-        try{ await db.collection('prescriber_content').doc(p.id).delete(); }
+        try{ await rest('DELETE','/prescriber_content/'+encodeURIComponent(p.id)); }
         catch(err){ alert('Não foi possível excluir: '+err.message); return; }
-        vPreContent();
+        if(viva()) vPreContent();
       }
     }));
   }
-  $('#new').addEventListener('click',()=>editPreContent(null));
 }
 function editPreContent(p){
   const isNew=!p; p=p||{type:'artigo'};
@@ -1293,8 +1614,16 @@ function editPreContent(p){
   const q=s=>bg.querySelector(s);
   function syncType(){ const t=q('#c-type').value; q('#c-pdf-row').classList.toggle('hidden',t!=='pdf'); q('#c-body-row').classList.toggle('hidden',t==='pdf'); }
   syncType(); q('#c-type').addEventListener('change',syncType);
-  q('#c-cancel').addEventListener('click',()=>bg.remove());
-  bg.addEventListener('click',e=>{if(e.target===bg)bg.remove();});
+  // O id nasce com a janela: salvar de novo depois de uma falha grava o mesmo conteúdo, não outro.
+  const id=p.id||db.collection('prescriber_content').doc().id, corta=new AbortController();
+  let salvando=false, mexeu=false, apertou=null;
+  // Fechar corta a gravação em andamento: conteúdo cancelado não pode aparecer depois para os médicos.
+  const fecha=()=>{ corta.abort(); bg.remove(); if(salvando&&telaAtual==='preContent') vPreContent(); };
+  bg.addEventListener('input',()=>{mexeu=true;});
+  q('#c-cancel').addEventListener('click',fecha);
+  // Só fecha se o clique começou E terminou fora: selecionar texto arrastando para fora não conta.
+  bg.addEventListener('pointerdown',e=>{apertou=e.target;});
+  bg.addEventListener('click',e=>{ if(e.target===bg&&apertou===bg&&(!mexeu||confirm('Fechar sem salvar o que você escreveu?'))) fecha(); });
   q('#c-upl').addEventListener('click',()=>q('#c-file').click());
   q('#c-file').addEventListener('change',async()=>{
     const f=q('#c-file').files[0]; if(!f) return; const m=q('#c-msg');
@@ -1311,60 +1640,55 @@ function editPreContent(p){
     const doc={ title, type, publishedAt:dateStr+'T10:00:00',
       excerpt:q('#c-exc')?q('#c-exc').value.trim():'',
       body:type==='pdf'?'':q('#c-body').value, fileUrl:type==='pdf'?q('#c-file-url').value:'' };
-    m.className='msg'; m.textContent='Salvando…';
-    try{
-      if(p.id) await db.collection('prescriber_content').doc(p.id).set(doc,{merge:true});
-      else await db.collection('prescriber_content').add(doc);
-    }catch(err){ m.className='msg err'; m.textContent='Não foi possível salvar: '+err.message; return; }
-    bg.remove(); vPreContent();
+    if(salvando) return;
+    salvando=true; q('#c-save').disabled=true; m.className='msg'; m.textContent='Salvando…';
+    try{ await gravar('prescriber_content',id,doc,{criar:isNew,sinal:corta.signal}); }
+    catch(err){ m.className='msg err'; m.textContent='Não foi possível salvar. '+err.message; return; }
+    finally{ salvando=false; q('#c-save').disabled=false; }
+    bg.remove(); if(telaAtual==='preContent') vPreContent();
   });
 }
 
 /* ---------- NEWSLETTER ---------- */
 async function vNews(){
-  const v=$('#view');
-  v.innerHTML=`<div class="topbar"><div><h1 class="page">Inscritos na newsletter</h1><p class="hint" id="ncount"></p></div><button class="btn" id="n-csv">⬇ Exportar CSV</button></div>
+  const viva=abreTela(), v=$('#view');
+  v.innerHTML=`<div class="topbar"><div><h1 class="page">Inscritos na newsletter</h1><p class="hint" id="ncount"></p></div><div class="acoes">${ATUALIZAR()}<button class="btn" id="n-csv" disabled>⬇ Exportar CSV</button></div></div>
   <div class="toolbar">
     <select class="fld" id="nf-src" style="max-width:220px"><option value="">Origem: todas</option></select>
     <input class="fld search" id="nf-q" placeholder="Buscar e-mail…">
     <button class="btn btn--ghost btn--sm" id="nf-clear">Limpar</button>
   </div><div id="rows">Carregando…</div>`;
-  let snap;
-  try{ snap = await db.collection('newsletter').orderBy('createdAt','desc').limit(1000).get(); }
-  catch(e){ $('#rows').innerHTML='<div class="empty">Não foi possível carregar os inscritos. Recarregue a página.</div>'; return; }
-  if(snap.empty){ $('#ncount').textContent='Nenhum inscrito ainda.'; $('#rows').innerHTML='<div class="empty">Nenhum inscrito ainda.</div>'; return; }
-  const all = snap.docs.map(d=>({id:d.id,...d.data()}));
-  const fill=(sel,vals)=>{const s=$(sel);[...new Set(vals.filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt')).forEach(x=>{const o=document.createElement('option');o.value=x;o.textContent=x;s.appendChild(o);});};
-  fill('#nf-src',all.map(m=>m.source));
-  let current=all;
+  let L;
+  try{ L=await abreLista('newsletter'); }
+  catch(e){ if(viva()) falhou('#rows','os inscritos',vNews); return; }
+  if(!viva()) return;
+  if(!L.porId.size){ $('#ncount').textContent='Nenhum inscrito ainda.'; $('#rows').innerHTML='<div class="empty">Nenhum inscrito ainda.</div>'; return; }
+  const T=telaDeLista({L,viva,filtros:['#nf-src','#nf-q'],busca:'#nf-q',opcoes:[['#nf-src','source','origens']],csv:'#n-csv',limpar:'#nf-clear',apply,baixar});
+  let current=[];
   function apply(){
-    const sr=$('#nf-src').value, q=$('#nf-q').value.trim().toLowerCase();
-    current=all.filter(m=>(!sr||m.source===sr)&&(!q||String(m.email||'').toLowerCase().includes(q)));
-    $('#ncount').textContent=`${current.length} de ${all.length} inscrito(s).`;
+    const sr=$('#nf-src').value, q=$('#nf-q').value;
+    current=ordenada(L).filter(m=>(!sr||m.source===sr)&&achou(q,[m.email],[]));
+    $('#ncount').textContent=T.quantos(current.length,'inscrito(s)')+'. '+hora(L.em);
     render(current);
   }
   function render(list){
     if(!list.length){ $('#rows').innerHTML='<div class="empty">Nenhum inscrito com esses filtros.</div>'; return; }
     let h='<table><thead><tr><th>Quando</th><th>E-mail</th><th>Origem</th><th></th></tr></thead><tbody>';
-    list.forEach(m=>{ h+=`<tr><td>${fmtTs(m.createdAt)}</td><td>${esc(m.email)}</td><td>${esc(m.source||'')}</td><td><button class="btn btn--danger btn--sm" data-ndel="${m.id}">Apagar</button></td></tr>`; });
-    h+='</tbody></table>'; $('#rows').innerHTML=h;
+    list.slice(0,T.vis).forEach(m=>{ h+=`<tr><td>${fmtTs(m.createdAt)}</td><td>${esc(m.email)}</td><td>${esc(m.source||'')}</td><td><button class="btn btn--danger btn--sm" data-ndel="${esc(m.id)}">Apagar</button></td></tr>`; });
+    h+='</tbody></table>'; $('#rows').innerHTML=h; T.rodape(list.length);
     $('#rows').querySelectorAll('[data-ndel]').forEach(b=>b.addEventListener('click',async()=>{
       if(!confirm('Remover este e-mail da base de mailing?')) return; b.disabled=true;
       if(!await adminDelete('newsletter', b.dataset.ndel)){ b.disabled=false; return; }
-      const i=all.findIndex(x=>x.id===b.dataset.ndel); if(i>=0)all.splice(i,1);
-      apply();
+      T.tirar(b.dataset.ndel);
     }));
   }
-  $('#nf-src').addEventListener('change',apply);
-  $('#nf-q').addEventListener('input',apply);
-  $('#nf-clear').addEventListener('click',()=>{$('#nf-src').value='';$('#nf-q').value='';apply();});
-  $('#n-csv').addEventListener('click',()=>{
+  function baixar(){
     const rows=[['email','origem','data']];
     current.forEach(m=>rows.push([m.email,m.source||'',fmtTsCSV(m.createdAt)]));
     const csv='﻿'+rows.map(r=>r.map(c=>`"${csvSafe(c).replace(/"/g,'""')}"`).join(';')).join('\r\n');
     const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); a.download='newsletter-aformula.csv'; a.click();
-  });
-  apply();
+  }
+  T.pronta();
 }
 
 /* ---------- FUNIL DE LEADS (contact_messages × clicks) ----------
@@ -1399,40 +1723,34 @@ const FWD_DESDE = '2026-08-24';
 const diaSP = d => new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
 
 let clkDias = 30;
-/* Cache da carga bruta. Sem ele, cada clique em 7d/30d/90d re-baixava contact_messages INTEIRA —
-   três cliques, três leituras da coleção, por um corte que é só filtro de data. O router chama
-   vCliques() sem argumento (carga fresca ao abrir a aba); o seletor de período chama com
-    e reaproveita. Os cliques vêm sempre em janela de 90 dias, a maior do seletor, pra
-   qualquer período caber no que já está em memória. */
-let _fcache = null;
-async function vCliques(usarCache){
-  const v=$('#view');
+/* Lê só o período pedido e guarda: os leads na lista de mensagens da sessão, os cliques aqui.
+   Aumentar o período lê só a parte que falta. */
+let cliques={desde:null,docs:[]}, filaCliques=Promise.resolve();
+function lerCliques(corte){
+  const p=filaCliques.then(async()=>{
+    const c=cliques; if(c.desde&&c.desde<=corte) return;
+    let q=db.collection('clicks').where('dia','>=',corte); if(c.desde) q=q.where('dia','<',c.desde);
+    const s=await doServidor(q); c.docs.push(...s.docs.map(d=>d.data())); c.desde=corte;
+  });
+  filaCliques=p.catch(()=>{}); return p;
+}
+async function vCliques(){
+  const viva=abreTela(), L=lista('contact_messages'), v=$('#view');
   v.innerHTML=`<div class="topbar"><div><h1 class="page">Funil de leads</h1>
     <p class="hint">Do formulário até a unidade. Cada número abre a lista de leads que o formou.</p></div>
-    <button class="btn" id="clk-csv">⬇ Exportar CSV</button></div>
+    <div class="acoes">${ATUALIZAR()}<button class="btn" id="clk-csv" disabled>⬇ Exportar CSV</button></div></div>
     <div id="clkbody">Carregando…</div>`;
 
   const corte=new Date(Date.now()-clkDias*864e5), cutoff=diaSP(corte);
-  const tsDe=m=>{ const t=m.createdAt; if(!t) return 0; const d=t.toDate?t.toDate():new Date(t); const n=d.getTime(); return isNaN(n)?0:n; };
-  let bruto = usarCache ? _fcache : null;
-  if(!bruto){
-    // Os dois bancos em paralelo: a tela só tem sentido com os dois, e um não depende do outro.
-    const [rc,rl]=await Promise.allSettled([
-      db.collection('clicks').where('dia','>=',diaSP(new Date(Date.now()-90*864e5))).get(),
-      db.collection('contact_messages').orderBy('createdAt','desc').get(),
-    ]);
-    if(rl.status!=='fulfilled'){
-      $('#clkbody').innerHTML='<div class="empty">Não foi possível carregar os leads. Recarregue a página.</div>'; return;
-    }
-    // Clique é acessório aqui: sem ele o funil ainda fecha, então falha de leitura não derruba a tela.
-    bruto = _fcache = {
-      cliques: rc.status==='fulfilled' ? rc.value.docs.map(d=>d.data()) : [],
-      leads:   rl.value.docs.map(d=>({id:d.id,...d.data()})),
-    };
-  }
-  const docs=bruto.cliques.filter(d=>d.dia>=cutoff);
+  // Os dois bancos em paralelo: a tela só tem sentido com os dois, e um não depende do outro.
+  const [rc,rl]=await Promise.allSettled([lerCliques(cutoff),abrirMsgs().then(()=>carregar(L,{desde:corte}))]);
+  if(!viva()) return;
+  if(rl.status!=='fulfilled') return falhou('#clkbody','os leads',vCliques);
+  // Clique é acessório: sem ele o funil ainda fecha, mas os números de clique ficam em branco, nunca zero.
+  const semCliques=rc.status!=='fulfilled';
+  const docs=semCliques?[]:cliques.docs.filter(d=>d.dia>=cutoff);
   const lim=corte.getTime();
-  const leads=bruto.leads.filter(m=>tsDe(m)>=lim);
+  const leads=ordenada(L).filter(m=>msDe(m)>=lim);
 
   const seletor=`<div class="seg">${[[7,'7 dias'],[30,'30 dias'],[90,'90 dias']].map(([k,l])=>
       `<button data-clkp="${k}" class="${clkDias===k?'on':''}">${l}</button>`).join('')}</div>`;
@@ -1461,6 +1779,7 @@ async function vCliques(usarCache){
   const waDireto=(porEvento.clique_whatsapp||0)+(porEvento.clique_fab_whatsapp||0);
   // O 3º degrau só tem leitura honesta se o período começar depois da medição entrar no ar.
   const fwdParcial = cutoff < FWD_DESDE;
+  const vazioCliques=t=>semCliques?'Não foi possível carregar os cliques agora.':t;
 
   const motivo=k=>U.filter(m=>m.rotaMotivo===k).length;
   const nRaio=motivo('raio'), nPropria=motivo('propria'), nRepetido=motivo('repetido');
@@ -1487,9 +1806,9 @@ async function vCliques(usarCache){
         ${step(leads.length,'Leads enviados','todos os assuntos')}
         ${gap(pc(U.length,leads.length),'pedem unidade')}
         ${step(U.length,'Pedem atendimento de unidade','orçamento, dúvida, outro assunto')}
-        ${gap(fwdParcial?'—':pc(fwd,U.length),fwdParcial?'medindo desde 24/08':'chegaram ao WhatsApp')}
-        ${step(fwdParcial&&!fwd?'s/ dado':fwd,'Encaminhados ao WhatsApp',
-               fwdParcial?'contador no ar desde 24/08/2026':'redirect após gravar o lead',fwdParcial&&!fwd)}
+        ${gap(fwdParcial||semCliques?'—':pc(fwd,U.length),semCliques?'sem dado agora':fwdParcial?'medindo desde 24/08':'chegaram ao WhatsApp')}
+        ${step(semCliques?'—':fwdParcial&&!fwd?'s/ dado':fwd,'Encaminhados ao WhatsApp',
+               semCliques?'não foi possível carregar agora':fwdParcial?'contador no ar desde 24/08/2026':'redirect após gravar o lead',semCliques||fwdParcial&&!fwd)}
         ${gap('?','fora do alcance')}
         ${step('?','Responderam no WhatsApp','acontece no app da pessoa — o site não vê',true)}
       </div>
@@ -1505,7 +1824,7 @@ async function vCliques(usarCache){
     </div>
 
     <div class="paralelo">
-      <div class="pn">${waDireto}</div>
+      <div class="pn">${semCliques?'—':waDireto}</div>
       <div><div class="pt">Cliques no WhatsApp direto — porta paralela, não é degrau do funil</div>
         <div class="pd">Quem clica no wa.me da Encontre uma loja ou no botão da página da unidade vai
         direto pro app e <b>nunca passa pelo formulário</b> — não gera lead, não tem CEP, não tem
@@ -1522,12 +1841,12 @@ async function vCliques(usarCache){
       <div class="panel"><h3>Praças sem loja por perto <span class="cnt">${nPropria+nRepetido} lead(s)</span></h3>
         <p class="ph">Cidade de quem pediu atendimento e não tem unidade em 150 km. É o insumo da decisão de expansão.</p>
         ${barras(ord(cont(U.filter(m=>m.foraDeRaio===true),m=>pracaDe(m))),nPropria+nRepetido,'Nenhuma no período.')}</div>
-      <div class="panel"><h3>WhatsApp direto, por origem <span class="cnt">${Object.keys(waPorUnidade).length} origem(ns)</span></h3>
+      <div class="panel"><h3>WhatsApp direto, por origem <span class="cnt">${semCliques?'—':Object.keys(waPorUnidade).length+' origem(ns)'}</span></h3>
         <p class="ph">Card da Encontre uma loja, botão da página da loja ou o flutuante. Contador anônimo — não vira lead.</p>
-        ${barras(ord(waPorUnidade),waDireto,'Nenhum clique em WhatsApp ainda.')}</div>
-      <div class="panel span2"><h3>Páginas que mais geram clique de contato <span class="cnt">${totalCliques} clique(s)</span></h3>
+        ${barras(ord(waPorUnidade),waDireto,vazioCliques('Nenhum clique em WhatsApp ainda.'))}</div>
+      <div class="panel span2"><h3>Páginas que mais geram clique de contato <span class="cnt">${semCliques?'—':totalCliques+' clique(s)'}</span></h3>
         <p class="ph">Onde a pessoa estava quando clicou em WhatsApp, telefone ou CTA.</p>
-        ${barras(ord(porPagina),totalCliques,'Sem dados.')}</div>
+        ${barras(ord(porPagina),totalCliques,vazioCliques('Sem dados.'))}</div>
     </div>`;
 
   wireTips($('#clkbody'));
@@ -1538,6 +1857,7 @@ async function vCliques(usarCache){
     irParaInbox(p);
   }));
 
+  $('#clk-csv').disabled=false;
   $('#clk-csv').addEventListener('click',()=>{
     const rows=[['dia','evento','rotulo','cliques']];
     docs.forEach(d=>{
@@ -1547,10 +1867,10 @@ async function vCliques(usarCache){
     });
     rows.push([]); rows.push(['funil','valor']);
     [['leads enviados',leads.length],['pedem unidade',U.length],
-     ['encaminhados ao WhatsApp',fwdParcial&&!fwd?'sem dado':fwd],['unidade certa',nRaio],
+     ['encaminhados ao WhatsApp',semCliques||fwdParcial&&!fwd?'sem dado':fwd],['unidade certa',nRaio],
      ['sem loja em 150 km',nPropria],['repetido fora de raio',nRepetido],
      ['nenhuma unidade recebeu',semRota],['sem dado de roteamento',semDado],
-     ['não pedem unidade',outros],['cliques WhatsApp direto',waDireto]].forEach(r=>rows.push(r));
+     ['não pedem unidade',outros],['cliques WhatsApp direto',semCliques?'sem dado':waDireto]].forEach(r=>rows.push(r));
     const csv='﻿'+rows.map(r=>r.map(c=>`"${csvSafe(c).replace(/"/g,'""')}"`).join(';')).join('\r\n');
     const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
     a.download=`funil-aformula-${clkDias}d.csv`; a.click();
@@ -1573,7 +1893,7 @@ function barras(lista,tot,vazio,filtro){
   return '<div class="bars">'+lista.slice(0,12).map(([nome,n])=>{
     const p=tot?Math.round(n*100/tot):0;
     const ib=filtro?` data-ib='${escAtr(JSON.stringify({[filtro]:nome}))}'`:'';
-    return `<${tag} class="bar"${ib} data-tip="<b>${esc(nome)}</b><br>${n} · ${p}% do período${filtro?"<br><span class='k'>clique para ver os leads</span>":''}">
+    return `<${tag} class="bar"${ib} ${dica(nome,`${n} · ${p}% do período`,filtro?'clique para ver os leads':'')}>
       <span class="nm">${esc(nome)}</span>
       <span class="tr"><span class="fl" style="width:${Math.max(2,Math.round(n*100/max))}%"></span></span>
       <span class="vl">${n}</span></${tag}>`;
@@ -1581,16 +1901,17 @@ function barras(lista,tot,vazio,filtro){
 }
 function wireClk(){
   document.querySelectorAll('[data-clkp]').forEach(b=>b.addEventListener('click',()=>{
-    clkDias=parseInt(b.dataset.clkp,10); vCliques(true);
+    clkDias=parseInt(b.dataset.clkp,10); vCliques();
   }));
 }
 
 /* ---------- SETTINGS ---------- */
 async function vSettings(){
-  const v=$('#view'); v.innerHTML='<div class="topbar"><div><h1 class="page">Configurações</h1><p class="hint">Dados globais usados no site inteiro.</p></div></div><div class="card" style="max-width:720px" id="sx">Carregando…</div>';
+  const viva=abreTela(), v=$('#view'); v.innerHTML='<div class="topbar"><div><h1 class="page">Configurações</h1><p class="hint">Dados globais usados no site inteiro.</p></div></div><div class="card" style="max-width:720px" id="sx">Carregando…</div>';
   let d;
-  try{ d=await db.collection('settings').doc('global').get(); }
-  catch(e){ $('#sx').innerHTML='Não foi possível carregar as configurações. Recarregue a página.'; return; }
+  try{ d=await doServidor(db.collection('settings').doc('global')); }
+  catch(e){ if(viva()) falhou('#sx','as configurações',vSettings); return; }
+  if(!viva()) return;
   const s=d.data()||{};
   const f=(k,l,ph)=>`<div><label>${l}</label><input class="fld" id="s-${k}" value="${esc(s[k]||'')}"${ph?` placeholder="${ph}"`:''}></div>`;
   $('#sx').innerHTML=`<div class="row">${f('years','Anos de história','ex.: 38 (só o número)')}${f('notifyEmail','E-mail p/ notificações','nome@dominio.com.br')}</div>
@@ -1608,8 +1929,8 @@ async function vSettings(){
     const keys=['years','notifyEmail','sacEmail','petEmail','franchiseUrl','instagram','facebook','youtube','linkedin','recaptchaSiteKey'];
     const upd={}; keys.forEach(k=>{let val=$('#s-'+k).value; if(k==='years')val=parseInt(val)||val; upd[k]=val;});
     m.className='msg';m.textContent='Salvando…';
-    try{ await db.collection('settings').doc('global').set(upd,{merge:true}); }
-    catch(e){ m.className='msg err'; m.textContent='Não foi possível salvar: '+e.message; return; }
+    try{ await gravar('settings','global',upd,{criar:true}); }
+    catch(e){ m.className='msg err'; m.textContent='Não foi possível salvar. '+e.message; return; }
     m.className='msg ok';m.textContent='Salvo.';
   });
 }
@@ -1619,7 +1940,7 @@ async function triggerBuild(target){
   const token = await auth.currentUser.getIdToken();
   const r = await fetch('/api/publish?target='+target,{method:'POST',headers:{Authorization:'Bearer '+token}});
   const data = await r.json().catch(()=>({}));
-  if(!r.ok || !data.ok) throw new Error(data.error||'falha');
+  if(!r.ok || !data.ok) throw new Error(await erroDaApi(r,data));
   return data;
 }
 $('#btn-publish').addEventListener('click',async()=>{
@@ -1629,7 +1950,7 @@ $('#btn-publish').addEventListener('click',async()=>{
   try{
     await triggerBuild('production');
     pb.classList.add('clean'); t.textContent='Publicação iniciada ✓'; hint.textContent='O site no ar reflete as mudanças em 1–2 minutos.';
-  }catch(e){ t.textContent='Não foi possível publicar.'; hint.textContent='Tente de novo; se persistir, avise o suporte técnico.'; }
+  }catch(e){ t.textContent='Não foi possível publicar.'; hint.textContent=e.message===SEM_CONFIRMAR?e.message:'Tente de novo; se persistir, avise o suporte técnico.'; }
   finally{ btn.disabled=false; }
 });
 </script>

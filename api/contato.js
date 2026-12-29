@@ -1,5 +1,6 @@
 // POST /api/contato — substitui o mailto: do contato.html
-// Body: { nome, telefone?, email, assunto, mensagem, website? (honeypot) }
+// Body: { nome, telefone?, email, assunto, mensagem, chave?, website? (honeypot) }
+const crypto = require("crypto");
 const { getDb, notify, guard, isEmail, addToMailing, FieldValue } = require("./_lib/backend");
 const { FLOWS, fluxoPorAssunto } = require("./_lib/flows");
 const { enqueueFlow } = require("./_lib/queue");
@@ -13,6 +14,11 @@ const ASSUNTOS = [
   "Seja um franqueado", "Trabalhe conosco", "Imprensa / parcerias", "Outro assunto",
 ];
 
+// O que a página precisa para abrir o WhatsApp da unidade.
+const rotaDaPagina = (rota, motivo) => rota
+  ? { nome: rota.nome, cidade: rota.cidade, estado: rota.estado, waUrl: rota.waUrl, motivo }
+  : null;
+
 module.exports = async (req, res) => {
   const body = guard(req, res);
   if (!body) return;
@@ -24,6 +30,9 @@ module.exports = async (req, res) => {
   const mensagem = String(body.mensagem || "").trim().slice(0, 5000);
   const cep = String(body.cep || "").replace(/\D/g, "").slice(0, 8) || null;
   const marketing = body.marketing === true;
+  // Chave do preenchimento, criada pela página: repetir o envio não grava nem avisa de novo.
+  // Página antiga em cache não manda chave e segue como antes.
+  const chave = /^[A-Za-z0-9-]{16,64}$/.test(body.chave || "") ? body.chave : null;
 
   // CEP é obrigatório em TODOS os assuntos (decisão do operador 05/08/2026): é a chave de
   // filtro do lead e de qual unidade atende. Registro sem CEP fura o filtro, então barra aqui
@@ -72,8 +81,13 @@ module.exports = async (req, res) => {
     }
   }
 
+  // create() falha se o documento já existe: duas tentativas, mesmo simultâneas, gravam uma vez só.
+  // `tentativa` diz se quem gravou fui eu (o SDK repete sozinho quando a resposta do banco se perde).
+  const col = db.collection("contact_messages");
+  const ref = chave ? col.doc("f-" + chave) : col.doc();
+  const tentativa = crypto.randomUUID();
   try {
-    await db.collection("contact_messages").add({
+    await ref.create({
       nome, telefone: telefone || null, email, assunto, mensagem, cep, marketing,
       // localização do lead (cepUf é offline, então vem sempre) + unidade que atende
       cepUf: analise.cepUf, cepCidade: analise.cepCidade,
@@ -86,11 +100,19 @@ module.exports = async (req, res) => {
       distanciaKm: analise.distanciaKm, foraDeRaio: analise.foraDeRaio,
       // Quem de fato recebeu o lead + por quê (raio | propria | repetido).
       rotaUnidade: rota ? rota.nome : null, rotaMotivo,
-      status: "new", createdAt: FieldValue.serverTimestamp(),
+      status: "new", createdAt: FieldValue.serverTimestamp(), tentativa,
     });
   } catch (e) {
-    console.error("[contato] gravação falhou:", e && e.message);
-    return res.status(503).json({ ok: false, error: "database-error" });
+    const d = e && e.code === 6 ? await ref.get().then((s) => s.data(), () => null) : null;
+    if (!d) {
+      console.error("[contato] gravação falhou:", e && e.message);
+      return res.status(503).json({ ok: false, error: "database-error" });
+    }
+    // Já gravado por outra tentativa: devolve a mesma rota, sem repetir e-mail, mailing nem régua.
+    if (d.tentativa !== tentativa) {
+      const antes = d.rotaUnidade ? await lojaPorNome(d.rotaUnidade) : null;
+      return res.status(200).json({ ok: true, rota: rotaDaPagina(antes, d.rotaMotivo) });
+    }
   }
 
   // opt-in de marketing → entra na base de mailing (best-effort, não derruba o contato)
@@ -138,10 +160,5 @@ module.exports = async (req, res) => {
   // Devolve a rota pra PÁGINA obedecer. Sem isto o contato.html calculava a unidade por conta
   // própria — ignorando o raio de 150 km e o freio anti-teste — e abria o WhatsApp de outra loja,
   // divergindo do que o painel e a notificação diziam. Uma decisão, um lugar.
-  return res.status(200).json({
-    ok: true,
-    rota: rota
-      ? { nome: rota.nome, cidade: rota.cidade, estado: rota.estado, waUrl: rota.waUrl, motivo: rotaMotivo }
-      : null,
-  });
+  return res.status(200).json({ ok: true, rota: rotaDaPagina(rota, rotaMotivo) });
 };

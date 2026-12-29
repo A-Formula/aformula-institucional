@@ -8,6 +8,7 @@ module.exports = async (req, res) => {
   if (req.method !== "POST") return res.status(405).json({ ok: false, error: "method" });
 
   const admin = await verifyAdmin(req);
+  if (!admin && req.adminIndisponivel) return res.status(503).json({ ok: false, error: "unavailable" });
   if (!admin) return res.status(401).json({ ok: false, error: "unauthorized" });
 
   const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};

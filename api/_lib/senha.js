@@ -3,7 +3,7 @@
 // usa remetente firebaseapp.com e assunto com o id do projeto, e some no spam de muito provedor.
 // Resposta igual com ou sem cadastro: não revela quem tem conta. Falha de verdade → 502, e a tela tenta o Firebase.
 const { getDb, admin, sendMail, guard, isEmail } = require("./backend");
-const { novaSenha, AREA_URL } = require("./emails");
+const { novaSenha, linkNovaSenha, AREA_URL } = require("./emails");
 
 const INTERVALO = 60 * 1000, POR_DIA = 10;
 
@@ -18,24 +18,36 @@ module.exports = async (req, res) => {
     const db = getDb();
     if (!db) return res.status(502).json({ ok: false, error: "envio" });
     const ctrl = db.collection("prescriber_senha").doc(email);
-    const [acc, adm, c] = await Promise.all([
-      db.collection("prescriber_access").doc(email).get(), db.collection("admins").doc(email).get(), ctrl.get(),
+    const [acc, adm] = await Promise.all([
+      db.collection("prescriber_access").doc(email).get(), db.collection("admins").doc(email).get(),
     ]);
     if (!acc.exists && !adm.exists) return pronto();
-    const agora = Date.now(), dia = new Date(agora).toISOString().slice(0, 10), u = (c.exists && c.data()) || {};
-    const n = u.dia === dia ? u.n || 0 : 0;
-    if (agora - (u.em || 0) < INTERVALO || n >= POR_DIA) return pronto(); // já mandamos agora há pouco
-
-    let link;
-    try { link = await admin.auth().generatePasswordResetLink(email, { url: AREA_URL }); }
-    catch (e) {
-      if (e && e.code === "auth/user-not-found") return pronto();
-      link = await admin.auth().generatePasswordResetLink(email);
+    const agora = Date.now(), dia = new Date(agora).toISOString().slice(0, 10);
+    // Reserva antes de enviar, em transação: vários pedidos ao mesmo tempo viram um e-mail só.
+    const reservou = await db.runTransaction(async (tx) => {
+      const c = await tx.get(ctrl), u = (c.exists && c.data()) || {}, n = u.dia === dia ? u.n || 0 : 0;
+      if (agora - (u.em || 0) < INTERVALO || n >= POR_DIA) return false; // já mandamos agora há pouco
+      tx.set(ctrl, { em: agora, dia, n: n + 1 });
+      return true;
+    });
+    if (!reservou) return pronto();
+    try {
+      let link;
+      try { link = await admin.auth().generatePasswordResetLink(email, { url: AREA_URL }); }
+      catch (e) {
+        if (e && e.code === "auth/user-not-found") return pronto();
+        link = await admin.auth().generatePasswordResetLink(email);
+      }
+      const m = novaSenha((acc.exists && acc.data().nome) || "", linkNovaSenha(link));
+      if (!(await sendMail(email, m.subject, m.text, m.html, undefined, null, { sigilo: true }))) throw new Error("sendMail");
+    } catch (e) {
+      // Não saiu: libera, para a pessoa poder tentar de novo na hora.
+      await db.runTransaction(async (tx) => {
+        const c = await tx.get(ctrl), u = (c.exists && c.data()) || {};
+        if (u.em === agora) tx.set(ctrl, { em: 0, dia, n: Math.max(0, (u.n || 1) - 1) });
+      }).catch(() => {});
+      throw e;
     }
-    link = link.replace(/([?&])lang=[^&]*/, "$1lang=pt-BR");
-    const m = novaSenha((acc.exists && acc.data().nome) || "", link);
-    if (!(await sendMail(email, m.subject, m.text, m.html, undefined, null, { sigilo: true }))) throw new Error("sendMail");
-    await ctrl.set({ em: agora, dia, n: n + 1 }).catch(() => {});
     return pronto();
   } catch (e) {
     console.error("[senha] falhou:", (e && (e.code || e.message)) || "?"); // sem o e-mail no log

@@ -387,6 +387,53 @@ function novaSenha(nome, link) {
   return { subject, text, html };
 }
 
+// Link de senha na página da própria área (?nova-senha=), e não na firebaseapp.com. Sem o código, vale o link do Firebase.
+function linkNovaSenha(link) {
+  let codigo = "";
+  try { codigo = new URL(link).searchParams.get("oobCode") || ""; } catch (_) { /* segue com o original */ }
+  return codigo ? `${AREA_URL}?nova-senha=${encodeURIComponent(codigo)}` : String(link || "").replace(/([?&])lang=[^&]*/, "$1lang=pt-BR");
+}
+
+// O nome vem de formulário público e o e-mail vai para um endereço ainda não confirmado: só entra se for nome mesmo.
+function olaCadastro(nome) {
+  const p = firstName(nome);
+  return String(nome || "").trim() && /^[\p{L}'’-]{2,30}$/u.test(p) ? `Olá, ${p}.` : "Olá.";
+}
+
+// ── CADASTRO RECEBIDO (transacional: sai mesmo com as réguas pausadas) ──
+function cadastroRecebido(nome, link) {
+  const ola = olaCadastro(nome);
+  const subject = "Recebemos o seu cadastro";
+  const text = `${ola}\n\nRecebemos o seu cadastro na Área do Prescritor.\n\n` +
+    `Confirme o seu e-mail neste link:\n${link}\n\n` +
+    `Nossa equipe vai conferir os seus dados profissionais. Quando o cadastro for aprovado, você recebe outro e-mail, com o link para criar a senha.\n\n` +
+    `Se não foi você, ignore este e-mail.`;
+  const html = layout(`
+    <h1 style="margin:0 0 14px;font-size:21px;color:${DARK};">Recebemos o seu cadastro</h1>
+    <p style="margin:0 0 14px;">${esc(ola)}</p>
+    <p style="margin:0 0 4px;">Recebemos o seu cadastro na Área do Prescritor. Falta só confirmar que este e-mail é seu:</p>
+    ${btn(link, "Confirmar meu e-mail")}
+    <p style="margin:0 0 18px;font-size:13px;color:#5b7276;">Se o botão não funcionar, copie e cole
+      este endereço no navegador:<br><span style="word-break:break-all;">${esc(link)}</span></p>
+    <p style="margin:0 0 14px;">Nossa equipe vai conferir os seus dados profissionais. Quando o cadastro for aprovado,
+      você recebe outro e-mail, com o link para criar a senha.</p>
+    <p style="margin:0;">Se não foi você, ignore este e-mail.</p>`,
+    { hero: "formula" });
+  return { subject, text, html };
+}
+
+// ── CADASTRO NÃO APROVADO ── pronto, mas DESLIGADO: ninguém chama. Ligar em prescritor-decide.js só com ok do dono.
+function cadastroNaoAprovado(nome) {
+  const ola = olaCadastro(nome);
+  const subject = "Sobre o seu cadastro na Área do Prescritor";
+  const linhas = [ola, "Não conseguimos aprovar o seu cadastro na Área do Prescritor com os dados enviados.",
+    "Se algum dado estava errado, você pode fazer o cadastro de novo. Se tiver dúvida, responda este e-mail."];
+  const html = layout(`
+    <h1 style="margin:0 0 14px;font-size:21px;color:${DARK};">Sobre o seu cadastro</h1>
+    ${linhas.map((t) => `<p style="margin:0 0 14px;">${esc(t)}</p>`).join("")}`, { hero: "formula" });
+  return { subject, text: linhas.join("\n\n"), html };
+}
+
 // ── RECEITA EM ANEXO (área do prescritor) ──
 // Sem a casca institucional de propósito: quem recebe pode ser um paciente ou outra farmácia, e a
 // receita não pode vir com promoção de farmácia. Nada de logo, link ou rodapé de cadastro.
@@ -416,7 +463,7 @@ function receitaEmAnexo({ canal, medico, dados, paciente, destinoNome }) {
 }
 
 module.exports = {
-  receitaEmAnexo, novaSenha,
+  receitaEmAnexo, novaSenha, linkNovaSenha, cadastroRecebido, cadastroNaoAprovado,
   welcomeNewsletter, welcomePrescriber, approvalPrescriber,
   // Reaproveitados por _lib/flows.js (os 18 e-mails das réguas) — casca e voz únicas.
   layout, btn, ps, esc, firstName, assinaturaText, assinaturaHtml, addContactHtml,

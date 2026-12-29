@@ -148,15 +148,25 @@ async function enviarReceita(q, e) {
   const medico = d.nome || q.access.nome;
   if (!medico || !d.conselho || !d.conselhoNumero) return nao(400, "perfil"); // receita sem prescritor identificado não sai
 
+  // chave = um envio da tela. A resposta pode se perder no caminho; repetir com a mesma chave não manda em dobro.
+  const chave = typeof e.chave === "string" && /^[a-z0-9-]{8,60}$/.test(e.chave) ? e.chave : null;
   const dia = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" }); // AAAA-MM-DD
   const cota = q.db.collection("prescriber_envios_dia").doc(`${q.email}_${dia}`);
   const somar = (n) => q.db.runTransaction(async (tx) => {
-    const s = await tx.get(cota), total = (s.exists && s.data().total) || 0;
-    if (n > 0 && total >= ENVIOS_DIA) return false;
-    tx.set(cota, { medico: q.email, dia, total: Math.max(0, total + n) });
-    return true;
+    const s = await tx.get(cota), total = (s.exists && s.data().total) || 0, chaves = { ...((s.exists && s.data().chaves) || {}) };
+    const c = chave && chaves[chave];
+    if (n > 0 && c) {
+      if (c.ok) return "ja";
+      if (Date.now() - c.em < 90 * 1000) return "andamento";
+    }
+    if (n > 0 && total >= ENVIOS_DIA) return "limite";
+    if (chave) { if (n > 0) chaves[chave] = { em: Date.now() }; else if (n < 0) delete chaves[chave]; else chaves[chave] = { em: Date.now(), ok: true }; }
+    tx.set(cota, { medico: q.email, dia, total: Math.max(0, total + (n > 0 && c ? 0 : n)), chaves });
+    return "";
   });
-  if (!(await somar(1))) return nao(429, "limite");
+  const vaga = await somar(1);
+  if (vaga === "ja") return { code: 200, em: new Date().toISOString(), copia: false };
+  if (vaga) return vaga === "limite" ? nao(429, "limite") : nao(409, "andamento");
 
   const m = receitaEmAnexo({ canal: para, medico, dados: d, paciente, destinoNome });
   const attachments = [{ filename: `receita-${dia}.pdf`, content: pdf, contentType: "application/pdf" }];
@@ -169,6 +179,7 @@ async function enviarReceita(q, e) {
     await somar(-1).catch(() => {}); // o que não saiu não gasta a cota
     return nao(502, "email");
   }
+  if (chave) await somar(0).catch(() => {}); // marca como enviado
   // Já saiu: falha no registro não pode virar erro na tela (o médico enviaria de novo).
   await q.db.collection("prescriber_envios").add({ medico: q.email, canal: para, destino: registro, em: FieldValue.serverTimestamp() })
     .catch((x) => console.error("[sistema] registro de envio falhou:", x && x.code));
@@ -247,6 +258,7 @@ const REGISTRO = ["nome", "conselho", "conselhoNumero", "uf"];
 function limparRegistro(b) {
   const t = (v, n) => String(typeof v === "string" || typeof v === "number" ? v : "")
     .replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ").trim().slice(0, n).trim();
+  if (String(b.conselhoNumero || "").trim().length > 20) return null; // número cortado viraria outro registro
   const o = { nome: t(b.nome, 200), conselho: t(b.conselho, 20), conselhoNumero: t(b.conselhoNumero, 20), uf: t(b.uf, 2).toUpperCase() };
   return o.nome && o.conselho && o.conselhoNumero && /^[A-Z]{2}$/.test(o.uf) ? o : null;
 }
@@ -294,24 +306,36 @@ async function trocarRegistro(q, pedido) {
 }
 
 const MAX_MINHAS = 300;
+// Texto maior que o limite recusa a gravação: cortar mudaria a dose ou a posologia sem o médico ver.
 function limparMinhas(lista) {
   if (!Array.isArray(lista) || lista.length > MAX_MINHAS) return null;
-  const t = (v, n) => String(v == null ? "" : v).trim().slice(0, n);
+  let longo = false;
+  const t = (v, n) => { const s = String(v == null ? "" : v).trim(); if (s.length > n) longo = true; return s; };
   const out = [];
   for (const f of lista) {
     if (!f || typeof f !== "object") return null;
-    const comp = (Array.isArray(f.componentes) ? f.componentes : []).slice(0, 40).filter(Boolean)
-      .map((c) => ({ ativo: t(c.ativo, 160), dose: t(c.dose, 40) })).filter((c) => c.ativo);
+    const comp = (Array.isArray(f.componentes) ? f.componentes : []).filter(Boolean)
+      .map((c) => ({ ativo: t(c.ativo, 200), dose: t(c.dose, 120) })).filter((c) => c.ativo);
+    if (comp.length > 40) return null;
     const o = { id: t(f.id, 40), nome: t(f.nome, 160), indicacao: t(f.indicacao, 300), forma: t(f.forma, 80), via: t(f.via, 40),
-      componentes: comp, quantidade: t(f.quantidade, 120), posologia: t(f.posologia, 600),
-      tags: (Array.isArray(f.tags) ? f.tags : []).slice(0, 12).map((x) => t(x, 40).toLowerCase()).filter(Boolean), criadaEm: t(f.criadaEm, 30) };
-    if (!/^[a-z0-9-]{4,40}$/.test(o.id) || o.nome.length < 3 || !comp.length) return null;
+      componentes: comp, quantidade: t(f.quantidade, 200), posologia: t(f.posologia, 1500),
+      tags: (Array.isArray(f.tags) ? f.tags : []).slice(0, 12).map((x) => String(x == null ? "" : x).trim().slice(0, 40).toLowerCase()).filter(Boolean), criadaEm: t(f.criadaEm, 30) };
+    if (longo || !/^[a-z0-9-]{4,40}$/.test(o.id) || o.nome.length < 3 || !comp.length) return null;
     out.push(o);
   }
   return out;
 }
 
+// Banco fora do ar vira 503 com texto, nunca resposta pela metade: perfil sem registro faria sair receita sem o
+// número do conselho, e lista vazia faria a tela dizer que o médico não tem fórmulas.
 module.exports = async (req, res) => {
+  try { return await atender(req, res); }
+  catch (e) {
+    console.error("[sistema] falhou:", (e && (e.code || e.message)) || "?");
+    if (!res.headersSent) return res.status(503).json({ ok: false, error: "banco" });
+  }
+};
+async function atender(req, res) {
   res.setHeader("Cache-Control", "private, no-store");
   res.setHeader("X-Robots-Tag", "noindex, nofollow");
   if (req.method !== "GET" && req.method !== "POST") return res.status(405).json({ ok: false, error: "method" });
@@ -399,10 +423,10 @@ module.exports = async (req, res) => {
   // Tudo ao mesmo tempo; só a geolocalização espera o cadastro (é dele que sai o CEP).
   let d = {}, minhas = [], minhasRev = 0, midia = null;
   const [geo, lam] = await Promise.all([
-    q.ref.get().then((p) => { if (p.exists) d = p.data() || {}; return geoDoPerfil(q, d); }).catch(() => null), // perfil mínimo
+    q.ref.get().then((p) => { if (p.exists) d = p.data() || {}; return geoDoPerfil(q, d); }),
     laminas(q.db),
     q.db.collection("prescriber_minhas").doc(q.email).get()
-      .then((m) => { if (m.exists) { minhas = m.data().itens || []; minhasRev = m.data().rev || 0; } }).catch(() => {}), // sem fórmulas próprias
+      .then((m) => { if (m.exists) { minhas = m.data().itens || []; minhasRev = m.data().rev || 0; } }),
     comPrazo(q.db.collection("prescriber_midia").doc(q.email).get().then((m) => (m.exists && m.data()) || {}), 1500)
       .then((m) => { midia = m; }).catch(() => {}), // null = falhou ou demorou: a tela abre sem as imagens
   ]);
@@ -423,5 +447,5 @@ module.exports = async (req, res) => {
   perfil.registroNovo = !!d.trocaRegistro; // trocado e ainda não visto pela equipe
   const iguais = !!(req.query && req.query.versao === lam.versao);
   return res.status(200).json({ ok: true, perfil, versao: lam.versao, ...(iguais ? { laminasIguais: true } : { laminas: lam.lista }), minhas, minhasRev });
-};
+}
 module.exports.limparRegistro = limparRegistro;

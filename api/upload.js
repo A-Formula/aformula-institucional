@@ -14,6 +14,7 @@ module.exports = async (req, res) => {
   if (!process.env.BLOB_READ_WRITE_TOKEN) return res.status(503).json({ ok: false, error: "not-configured" });
 
   const adminEmail = await verifyAdmin(req);
+  if (!adminEmail && req.adminIndisponivel) return res.status(503).json({ ok: false, error: "unavailable" });
   if (!adminEmail) return res.status(403).json({ ok: false, error: "not-admin" });
 
   const contentType = String(req.query.type || "").split(";")[0].trim();

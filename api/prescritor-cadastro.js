@@ -2,9 +2,9 @@
 // CNPJ obrigatório · grava no Firestore (status pending) · linha na planilha Google Sheets
 // (fila de aprovação) · notificação p/ NOTIFY_EMAIL. Login só é liberado após aprovação.
 // Env extra: GOOGLE_SHEET_ID (planilha compartilhada com o e-mail da service account)
-const { getDb, notify, sendMail, guard, isEmail, isBlockedEmail, verifyCaptcha, FieldValue } = require("./_lib/backend");
-const { welcomePrescriber, SITE } = require("./_lib/emails");
-const { flowsAtivas } = require("./_lib/flows");
+const { getDb, notify, guard, isEmail, isBlockedEmail, verifyCaptcha, FieldValue } = require("./_lib/backend");
+const { SITE } = require("./_lib/emails");
+const { campoRuim, novoToken, mandarConfirmacao, liberarReenvio, paginaConfirmar, INTERVALO } = require("./_lib/confirmar");
 const { JWT } = require("google-auth-library");
 
 function validCNPJ(v) {
@@ -60,6 +60,7 @@ module.exports = async (req, res) => {
     return sistema(req, res);
   }
   if (req.query && req.query.senha === "1") return require("./_lib/senha")(req, res); // esqueci minha senha
+  if (req.query && req.query.confirmar !== undefined) return paginaConfirmar(req, res); // link do e-mail "Recebemos o seu cadastro"
   const body = guard(req, res);
   if (!body) return;
 
@@ -80,6 +81,8 @@ module.exports = async (req, res) => {
     return res.status(400).json({ ok: false, error: "validation" });
   }
   if (cepDigits.length !== 8) return res.status(400).json({ ok: false, error: "validation", campo: "cep" });
+  const ruim = campoRuim({ ...registro, telefoneDigits, cepDigits });
+  if (ruim) return res.status(400).json({ ok: false, error: "validation", campo: ruim });
   if (body.aceite !== true) return res.status(400).json({ ok: false, error: "validation", campo: "aceite" });
   const { nome, conselho, conselhoNumero, uf } = registro; // conselho: CRM/CRO/CRF/CRMV
 
@@ -99,48 +102,52 @@ module.exports = async (req, res) => {
     return res.status(403).json({ ok: false, error: "blocked-domain" });
   }
 
-  // Evita duplicata por E-MAIL ou TELEFONE (dígitos normalizados). Cadastros RECUSADOS não contam
-  // como duplicata — a pessoa pode se recadastrar (ex.: corrigir dado que causou a recusa).
-
+  // Evita duplicata por E-MAIL. Telefone igual passa: colegas da mesma clínica dividem o número.
+  // Cadastros RECUSADOS não contam como duplicata — a pessoa pode se recadastrar (ex.: corrigir dado
+  // que causou a recusa).
+  const agora = Date.now(), token = novoToken();
   const doc = {
     nome, cnpj: cnpj || "", conselho, conselhoNumero, uf, especialidade, cidade, cep, telefone, telefoneDigits, email,
     status: "pending", createdAt: FieldValue.serverTimestamp(), aceiteLgpdEm: FieldValue.serverTimestamp(),
+    emailConfirmado: false, confirmaHashes: [token.hash], confirmaEnviadoEm: agora,
   };
   // Consulta e gravação na mesma transação: dois envios ao mesmo tempo não criam dois cadastros.
   const col = db.collection("prescribers"), ref = col.doc();
-  const novo = await db.runTransaction(async (tx) => {
-    const achados = [await tx.get(col.where("email", "==", email).limit(5)), await tx.get(col.where("telefoneDigits", "==", telefoneDigits).limit(5))];
-    if (achados.some((s) => s.docs.some((d) => d.data().status !== "rejected"))) return false;
-    tx.set(ref, doc);
-    return true;
-  });
-  if (!novo) return res.status(409).json({ ok: false, error: "duplicate" });
+  let r;
+  try {
+    r = await db.runTransaction(async (tx) => {
+      const ativos = (await tx.get(col.where("email", "==", email).limit(5))).docs.filter((d) => d.data().status !== "rejected");
+      if (!ativos.length) { tx.set(ref, doc); return { novo: true }; }
+      const p = ativos[0].data();
+      if (ativos.some((d) => d.data().status !== "pending" || d.data().emailConfirmado === true) || agora - (p.confirmaEnviadoEm || 0) < INTERVALO) return {};
+      // Pendente e sem confirmação: manda o link de novo. Os anteriores continuam valendo (a pessoa pode abrir o e-mail antigo).
+      const alvo = col.doc(ativos[0].id);
+      tx.set(alvo, { confirmaHashes: [...(p.confirmaHashes || []), token.hash].slice(-5), confirmaEnviadoEm: agora }, { merge: true });
+      return { reenviar: alvo, nome: p.nome };
+    });
+  } catch (e) {
+    console.error("[cadastro] banco falhou:", e && (e.code || e.message));
+    return res.status(503).json({ ok: false, error: "backend-offline" });
+  }
+  if (!r.novo) {
+    if (r.reenviar && !(await mandarConfirmacao(email, r.nome, r.reenviar.id, token))) await liberarReenvio(r.reenviar);
+    return res.status(409).json({ ok: false, error: "duplicate" }); // resposta igual com ou sem reenvio
+  }
 
   const stamp = new Date().toISOString().slice(0, 16).replace("T", " ");
   // Planilha e e-mail são "best effort" (o Firestore já é a fonte de verdade), mas logamos a falha
   // pra aparecer nos logs da Vercel — sem isso, a fila da planilha pode parar de atualizar em silêncio.
-  await appendToSheet([stamp, nome, cnpj, `${conselho} ${conselhoNumero}/${uf}`.trim(),
-    especialidade, telefone, email, "pending", ref.id, cidade, cep]).catch((e) => console.error("[cadastro] appendToSheet falhou:", e && e.message));
-
-  await notify(
+  const [confirmacao] = await Promise.all([
+    mandarConfirmacao(email, nome, ref.id, token).then(async (ok) => { if (!ok) await liberarReenvio(ref); return ok; }),
+    appendToSheet([stamp, nome, cnpj, `${conselho} ${conselhoNumero}/${uf}`.trim(),
+    especialidade, telefone, email, "pending", ref.id, cidade, cep]).catch((e) => console.error("[cadastro] appendToSheet falhou:", e && e.message)),
+    notify(
     `[Prescritor] Novo cadastro: ${nome}`,
     `Nome: ${nome}\nCNPJ: ${cnpj || "—"}\nConselho: ${conselho} ${conselhoNumero}/${uf}\n` +
     `Especialidade: ${especialidade || "—"}\nCidade: ${cidade || "—"}/${uf}\nCEP: ${cep}\nTelefone: ${telefone || "—"}\nE-mail: ${email}\n\n` +
     `Status: pendente de aprovação (planilha atualizada).\nAprovar ou recusar: ${SITE}/admin (menu Prescritores).`
-  ).catch((e) => console.error("[cadastro] notify falhou:", e && e.message));
+  ).catch((e) => console.error("[cadastro] notify falhou:", e && e.message)),
+  ]);
 
-  // Boas-vindas ao próprio prescritor (confirma recebimento + pede p/ adicionar o remetente aos
-  // contatos, pra que o e-mail de APROVAÇÃO com o link de senha não caia no spam). Best effort.
-  // ⚠️ Pausado pelo interruptor geral (flows.js). Efeito colateral aceito pelo operador em 28/07:
-  // sem este e-mail o prescritor não é convidado a salvar o remetente nos contatos, então o e-mail
-  // de APROVAÇÃO (P2, que segue saindo — carrega o link de senha) tem mais chance de cair no spam.
-  if (flowsAtivas()) {
-    const wm = welcomePrescriber(nome, { conselho, conselhoNumero, uf });
-    await sendMail(email, wm.subject, wm.text, wm.html, process.env.REPLY_TO_PRESCRITOR)
-      .catch((e) => console.error("[cadastro] boas-vindas falhou:", e && e.message));
-  } else {
-    console.log("[cadastro] réguas pausadas — P1 não enviado:", email);
-  }
-
-  return res.status(200).json({ ok: true });
+  return res.status(200).json({ ok: true, confirmacao });
 };

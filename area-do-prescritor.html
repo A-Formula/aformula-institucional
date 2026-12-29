@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html><head>
+<html lang="pt-BR"><head>
+<script>(function(){try{var u=new URL(location.href),c=u.searchParams.get("nova-senha");if(c===null)return;window.__novaSenha=c;u.searchParams.delete("nova-senha");history.replaceState(null,"",u.pathname+u.search+u.hash);}catch(e){}})();</script>
 <!-- ANALYTICS:START (gen-analytics.mjs — GA4 + Consent Mode + banner LGPD) -->
 <script>
 window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}
@@ -615,6 +616,17 @@ main.pl.is-hub[data-dc-tpl="23"]{padding-top:104px!important;background:#f4f8f8}
 /* 1024–1200: na home o logo é espremido para caber; aqui o espaço é que cede */
 @media(min-width:1024px) and (max-width:1200px){.navbar__inner{gap:16px;padding-inline:28px}.main-nav{gap:16px}.main-nav a{font-size:14.5px}.nav-cta .chip{min-width:0;padding-inline:18px;white-space:nowrap}}
 html.pl-lock .af-fab{visibility:hidden}
+/* aviso de cookies aberto: a janela termina acima dele (--ck = altura que ele ocupa) e ele fica mais baixo no celular */
+.pl-dlg[open]{bottom:var(--ck,0px);max-height:calc(100dvh - 32px - var(--ck,0px))}
+html.pl-ck main.pl:not(.is-hub){padding-bottom:var(--ck,0px)!important}
+@media(max-width:560px),(max-height:500px){html #af-cookie{left:10px;right:10px;bottom:10px;padding:12px 14px}html #af-cookie p{margin-bottom:10px;font-size:13px;line-height:1.4}}
+.pl-ck .pl-dlg[open]{scroll-padding-bottom:16px}
+.pa-sug:empty{display:none}.pa-sug{margin:2px 0 0}.pl-dlg .pa-sug .pa-link{font-size:15px;text-align:left;overflow-wrap:anywhere}
+.pa-cap{padding:12px 16px;border-radius:14px;background:#fff6e0;color:#6b4a00;font-size:15px;line-height:1.45}
+.pl-dlg [data-tentar]{align-self:center}.pl-dlg .pa-link[hidden]{display:none}
+.pl-dlg .pl-done p b{color:#06343a;overflow-wrap:anywhere}
+#pl-senha form{margin-top:18px;display:flex;flex-direction:column;gap:14px}#pl-senha form[hidden]{display:none}#pl-senha .pl-sub{overflow-wrap:anywhere}
+.pl-dica{margin-top:6px;padding-left:4px;font-size:14px;color:#51686c}
 .pl-hero .pl-btn--o{background:#fff}.pl-hero .pl-btn--o:hover{background:#004d54}
 .pl-dlg h2,.pl-dlg .pl-sub{text-align:left}
 .pl-dlg .pl-done h2{text-align:center;padding-right:0}
@@ -807,9 +819,33 @@ img.pl-dlg-logo.pl-dlg-logo{display:block;width:168px;height:auto;margin:4px 0 2
       </div>
       <button type="button" class="pa-link pl-forgot">Esqueceu sua senha?</button>
       <p class="pa-msg" data-login-feedback role="status"></p>
+      <button type="button" class="pa-link" data-tentar hidden>Tentar de novo</button>
       <button class="pa-btn" type="submit">Entrar</button>
     </form>
     
+  </div>
+</dialog>
+<dialog class="pl-dlg" id="pl-senha" aria-labelledby="pl-senha-t" aria-modal="true">
+  <div class="pl-dlg-in">
+    <button type="button" class="pl-x" data-close aria-label="Fechar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <img class="pl-dlg-logo" src="/assets/logo-a-formula-mais.svg" alt="A Fórmula Mais" width="904" height="227">
+    <h2 id="pl-senha-t">Crie a sua <em>senha</em></h2>
+    <p class="pl-sub" id="pl-senha-sub" role="status">Abrindo o seu link…</p>
+    <form id="pl-senha-f" novalidate hidden>
+      <input type="email" id="pl-senha-user" autocomplete="username" readonly tabindex="-1" aria-hidden="true" style="position:absolute;left:-5000px">
+      <div><label class="pa-label" for="pl-senha-nova">Nova senha</label>
+        <div class="pl-pw"><input class="pa-fld" id="pl-senha-nova" type="password" autocomplete="new-password" minlength="6" aria-describedby="pl-senha-d">
+        <button type="button" class="pl-eye" aria-label="Mostrar senha"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" width="22" height="22"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/><path class="r" d="M4 4l16 16" style="display:none"/></svg></button></div>
+        <p class="pl-dica" id="pl-senha-d">Use pelo menos 6 caracteres.</p></div>
+      <p class="pa-msg" role="status"></p>
+      <button class="pa-btn" type="submit">Salvar e entrar</button>
+    </form>
+    <form id="pl-senha-v" novalidate hidden>
+      <div><label class="pa-label" for="pl-senha-email">E-mail do cadastro</label><input class="pa-fld" id="pl-senha-email" type="email" autocomplete="email" placeholder="nome@clinica.com.br"></div>
+      <p class="pa-msg" role="status"></p>
+      <button class="pa-btn" type="submit">Receber outro link</button>
+    </form>
+    <button type="button" class="pa-link" id="pl-senha-r" hidden>Tentar de novo</button>
   </div>
 </dialog>
 <dialog class="pl-dlg pl-dlg--cad" id="cadastro" aria-labelledby="pl-cad-t" aria-modal="true">
@@ -823,7 +859,7 @@ img.pl-dlg-logo.pl-dlg-logo{display:block;width:168px;height:auto;margin:4px 0 2
         <form id="pa-signup" novalidate>
           <div><label class="pa-label" for="pa-nome">Nome completo *</label><input class="pa-fld" id="pa-nome" type="text" autofocus autocomplete="name" placeholder="Seu nome"></div>
           <div class="pa-row">
-            <div><label class="pa-label" for="pa-email">E-mail *</label><input class="pa-fld" id="pa-email" type="email" autocomplete="email" placeholder="nome@clinica.com.br"></div>
+            <div><label class="pa-label" for="pa-email">E-mail *</label><input class="pa-fld" id="pa-email" type="email" autocomplete="email" placeholder="nome@clinica.com.br"><p class="pa-sug" id="pa-sug" role="status"></p></div>
             <div><label class="pa-label" for="pa-tel">Telefone / WhatsApp *</label><input class="pa-fld" id="pa-tel" type="tel" autocomplete="tel" placeholder="(11) 99999-9999"></div>
           </div>
           <div class="pa-row">
@@ -833,7 +869,7 @@ img.pl-dlg-logo.pl-dlg-logo{display:block;width:168px;height:auto;margin:4px 0 2
           </div>
           <div class="pa-row">
             <div><label class="pa-label" for="pa-esp">Especialidade *</label><select class="pa-fld" id="pa-esp" required><option value="" disabled selected>Selecione</option><option>Dermatologia</option><option>Endocrinologia</option><option>Ginecologia e Obstetrícia</option><option>Clínica Médica</option><option>Nutrologia</option><option>Nutrição</option><option>Ortopedia</option><option>Pediatria</option><option>Psiquiatria</option><option>Urologia</option><option>Odontologia</option><option>Medicina Veterinária</option><option>Fisioterapia</option><option>Farmácia Clínica</option><option>Outra</option></select></div>
-            <div class="pl-cep"><label class="pa-label" for="pa-cep">CEP do consultório *</label><input class="pa-fld" id="pa-cep" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="9" placeholder="00000-000"></div>
+            <div class="pl-cep"><label class="pa-label" for="pa-cep">CEP do consultório *</label><input class="pa-fld" id="pa-cep" type="text" inputmode="numeric" autocomplete="postal-code" placeholder="00000-000"></div>
             <div><label class="pa-label" for="pa-cidade">Cidade *</label><input class="pa-fld" id="pa-cidade" type="text" autocomplete="address-level2" placeholder="Sua cidade"></div>
           </div>
           <input type="text" name="website" id="pa-web" tabindex="-1" autocomplete="off" style="position:absolute;left:-5000px" aria-hidden="true">
@@ -968,11 +1004,11 @@ var dlg=document.getElementById("pl-login");
 var siteKey=null, captchaId=null, cadTocado=false;
 var pediu=false;
 function pedeChave(){ if(pediu)return; pediu=true;
-db.collection("settings").doc("global").get().then(function(d){ siteKey=(d.data()||{}).recaptchaSiteKey||null; if(cadTocado)mountCaptcha(); }).catch(function(){pediu=false;}); }
+db.collection("settings").doc("global").get().then(function(d){ siteKey=(d.data()||{}).recaptchaSiteKey||null; if(cadTocado){if(!siteKey)card.querySelector("#pa-captcha").textContent="";mountCaptcha();} }).catch(function(){pediu=false;if(cadTocado)capFalhou();}); }
 
 function msg(el,type,text){ el.className="pa-msg on "+type; el.textContent=text; }
 function authErr(code){
-  if(code==="auth/invalid-credential"||code==="auth/wrong-password"||code==="auth/user-not-found")return "E-mail ou senha incorretos.";
+  if(code==="auth/invalid-credential"||code==="auth/wrong-password"||code==="auth/user-not-found")return "E-mail ou senha incorretos. Se você acabou de se cadastrar, o acesso só é liberado depois da aprovação: avisamos por e-mail.";
   if(code==="auth/too-many-requests")return "Muitas tentativas. Aguarde alguns minutos.";
   if(code==="auth/user-disabled")return "Este acesso foi desativado. Fale com sac@aformulabr.com.br.";
   return "Não foi possível entrar. Tente novamente.";
@@ -983,13 +1019,14 @@ function authErr(code){
 var fundo=document.getElementById("pl-fundo"), aberta=null, voltaFoco=null;
 function trava(v){ document.querySelectorAll("#header,main,footer,.af-fab").forEach(function(e){ e.inert=v; }); fundo.hidden=!v; document.documentElement.classList.toggle("pl-lock",v); }
 function abre(id){
+  if(id!=="pl-senha")codigo=null;
   if(id==="cadastro")pedeChave();
   var d=document.getElementById(id); if(!d||aberta===d)return;
   document.body.classList.remove("nav-open");
   if(aberta)aberta.close(); else voltaFoco=document.activeElement;
   aberta=d; trava(true); d.show(); d.scrollTop=0;
 }
-function fecha(){ if(!aberta)return; aberta.close(); aberta=null; trava(false); if(voltaFoco&&voltaFoco.isConnected)voltaFoco.focus({preventScroll:true}); voltaFoco=null; if(/^#(entrar|cadastro)$/.test(location.hash))history.replaceState(null,"",location.pathname+location.search); }
+function fecha(){ if(!aberta)return; aberta.close(); aberta=null; trava(false); if(voltaFoco&&voltaFoco.isConnected)voltaFoco.focus({preventScroll:true}); voltaFoco=null; if(/^#(entrar|cadastro)$/.test(location.hash))history.replaceState(null,"",location.pathname+location.search); if(codigo){codigo=null;if(atual)confere(atual);} }
 document.addEventListener("click",function(e){
   var a=e.target.closest("[data-open]");
   if(a)abre(a.dataset.open); else if(e.target===fundo||e.target.closest("[data-close]"))fecha();
@@ -998,57 +1035,99 @@ document.addEventListener("keydown",function(e){ if(e.key==="Escape")fecha(); })
 (function(){
   document.querySelectorAll("[data-login-form]").forEach(wireLogin);
 })();
+function ligaOlho(olho,ps){ olho.addEventListener("click",function(){var ver=ps.type==="password";ps.type=ver?"text":"password";olho.setAttribute("aria-label",ver?"Ocultar senha":"Mostrar senha");olho.querySelector(".r").style.display=ver?"":"none";}); }
+/* quem já estava logado e entra de novo não gera aviso novo do Firebase: a conferência do acesso é chamada aqui */
+function entraCom(email,senha){ return auth.signInWithEmailAndPassword(email,senha).then(function(c){ var u=c&&c.user; if(u&&atual&&u.email===atual.email)confere(u); }); }
+/* mesma resposta com ou sem cadastro: não revela quem tem conta. Sai pelo e-mail da A Fórmula; se o servidor falhar, tenta o envio do Firebase */
+function pedeLink(v,fb,bt){
+  function neutra(){msg(fb,"ok","Se "+v+" tiver cadastro aprovado, o link para criar a senha chega em instantes. Confira também o spam.");}
+  if(bt.disabled)return; bt.disabled=true; msg(fb,"ok","Enviando…");
+  fetch("/api/prescritor-cadastro?senha=1",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:v})})
+    .then(function(r){ if(r.status===400)throw{code:"auth/invalid-email"}; if(r.status===429)throw{code:"auth/too-many-requests"}; if(!r.ok)throw 0; })
+    .catch(function(e){ if(e&&/^auth\//.test(e.code||""))throw e; return auth.sendPasswordResetEmail(v); })
+    .then(neutra)
+    .catch(function(e){var c=e&&e.code; if(c==="auth/user-not-found")return neutra();msg(fb,"err",c==="auth/too-many-requests"?"Muitas tentativas. Espere alguns minutos.":c==="auth/invalid-email"?"Confira o e-mail digitado.":"Não foi possível enviar agora. Tente de novo em alguns minutos.");})
+    .then(function(){bt.disabled=false;});
+}
 function wireLogin(f){
   if(f.__ok)return; f.__ok=true;
-  var fb=f.querySelector("[data-login-feedback]"), em=f.querySelector("[type=email]"), ps=f.querySelector("[type=password]"), olho=f.querySelector(".pl-eye");
-  olho.addEventListener("click",function(){var ver=ps.type==="password";ps.type=ver?"text":"password";olho.setAttribute("aria-label",ver?"Ocultar senha":"Mostrar senha");olho.querySelector(".r").style.display=ver?"":"none";});
+  var fb=f.querySelector("[data-login-feedback]"), em=f.querySelector("[type=email]"), ps=f.querySelector("[type=password]"), tenta=f.querySelector("[data-tentar]");
+  ligaOlho(f.querySelector(".pl-eye"),ps);
+  tenta.addEventListener("click",function(){ if(atual)confere(atual); });
   f.addEventListener("submit",function(e){
     e.preventDefault();
     if(!em.value.trim()||!ps.value){msg(fb,"err","Preencha e-mail e senha.");return;}
     msg(fb,"ok","Entrando…");
-    auth.signInWithEmailAndPassword(em.value.trim(),ps.value).catch(function(err){msg(fb,"err",authErr(err.code));});
+    paraEspera(); tenta.hidden=true;
+    entraCom(em.value.trim(),ps.value).catch(function(err){msg(fb,"err",authErr(err.code));if(atual)tenta.hidden=false;});
   });
   f.querySelector(".pl-forgot").addEventListener("click",function(){
     var v=em.value.trim();
     if(!v){msg(fb,"err","Digite seu e-mail no campo acima e clique de novo.");em.focus();return;}
-    /* mesma resposta com ou sem cadastro: não revela quem tem conta */
-    function neutra(){msg(fb,"ok","Se "+v+" tiver cadastro aprovado, o link de redefinição chega em instantes. Confira também o spam.");}
-    if(this.disabled)return; var bt=this; bt.disabled=true; msg(fb,"ok","Enviando…");
-    /* sai pelo e-mail da A Fórmula; se o servidor falhar, tenta o envio do Firebase */
-    fetch("/api/prescritor-cadastro?senha=1",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:v})})
-      .then(function(r){ if(r.status===400)throw{code:"auth/invalid-email"}; if(r.status===429)throw{code:"auth/too-many-requests"}; if(!r.ok)throw 0; })
-      .catch(function(e){ if(e&&/^auth\//.test(e.code||""))throw e; return auth.sendPasswordResetEmail(v); })
-      .then(neutra)
-      .catch(function(e){if(e&&e.code==="auth/user-not-found")return neutra();msg(fb,"err",e&&e.code==="auth/too-many-requests"?"Muitas tentativas. Espere alguns minutos.":"Não foi possível enviar. Confira o e-mail digitado.");})
-      .then(function(){bt.disabled=false;});
+    pedeLink(v,fb,this);
   });
 }
 
 /* ---------- CADASTRO ---------- */
+var DOMINIOS={"gmail.com":"gmial.com gmai.com gmal.com gmaill.com gamil.com gnail.com gmil.com gmali.com ggmail.com gmail.co gmail.cm gmail.om gmail.com.br","hotmail.com":"hotmial.com hotmai.com hotmal.com hotmaill.com hotnail.com homail.com hotamil.com hotmil.com hotmail.co hotmail.cm","outlook.com":"outlok.com outloook.com oulook.com outllok.com outlook.co","yahoo.com":"yaho.com yahooo.com yhaoo.com","yahoo.com.br":"yaho.com.br yahooo.com.br yhaoo.com.br","icloud.com":"iclou.com iclould.com icoud.com icloud.co icloud.com.br","uol.com.br":"uol.com","bol.com.br":"bol.com"};
+function corrigeEmail(v){
+  var p=v.lastIndexOf("@"), d=v.slice(p+1).toLowerCase(), n; if(p<1||!d)return "";
+  n=d.replace(/,/g,".").replace(/\.con(\.br)?$/,".com$1").replace(/\.com\.b$/,".com.br");
+  for(var k in DOMINIOS)if(DOMINIOS[k].split(" ").indexOf(n)>-1)n=k;
+  return n===d?"":v.slice(0,p+1)+n;
+}
 function wireCadastro(){
   var f=card&&card.querySelector("#pa-signup"); if(!f)return;
   f.addEventListener("submit",submitCadastro);
   /* CEP preenche a cidade (ViaCEP; só o CEP sai do navegador) */
-  var cep=f.querySelector("#pa-cep");
-  cep.addEventListener("input",function(){
-    var d=cep.value.replace(/\D/g,"").slice(0,8); cep.value=d.length>5?d.slice(0,5)+"-"+d.slice(5):d; if(d.length!==8)return;
-    fetch("https://viacep.com.br/ws/"+d+"/json/").then(function(r){return r.json();}).then(function(j){ if(j&&!j.erro&&j.localidade){var c=f.querySelector("#pa-cidade");c.value=j.localidade;c.classList.remove("pa-invalid");} }).catch(function(){});
+  var cep=f.querySelector("#pa-cep"), cid=f.querySelector("#pa-cidade"), antes="", daBusca="";
+  function mascara(d){return d.length>5?d.slice(0,5)+"-"+d.slice(5):d;}
+  cep.addEventListener("input",function(e){
+    var fim=cep.selectionStart==null?cep.value.length:cep.selectionStart, n=cep.value.slice(0,fim).replace(/\D/g,"").length, d=cep.value.replace(/\D/g,"");
+    if(d.length>8&&e.inputType==="insertText"){d=antes;n--;}   /* já tem 8: o dígito a mais não empurra os outros */
+    d=d.slice(0,8); n=Math.min(n,d.length); cep.value=mascara(d);
+    if(document.activeElement===cep){var p=n>5?n+1:n;cep.setSelectionRange(p,p);}
+    if(d===antes)return; antes=d;
+    if(daBusca&&cid.value===daBusca)cid.value="";   /* a cidade era do CEP anterior */
+    daBusca=""; if(d.length!==8)return;
+    fetch("https://viacep.com.br/ws/"+d+"/json/").then(function(r){return r.json();}).then(function(j){
+      if(antes!==d||cid.value.trim()||!j||j.erro||!j.localidade)return;   /* resposta atrasada, ou a pessoa já escreveu a cidade */
+      cid.value=daBusca=j.localidade; cid.classList.remove("pa-invalid");
+    }).catch(function(){});
+  });
+  /* erro comum no domínio do e-mail: sugere, sem impedir */
+  var em=f.querySelector("#pa-email"), sug=f.querySelector("#pa-sug");
+  em.addEventListener("input",function(){sug.textContent="";});
+  em.addEventListener("change",function(){
+    var c=corrigeEmail(em.value.trim()); sug.textContent=""; if(!c)return;
+    var b=document.createElement("button"); b.type="button"; b.className="pa-link"; b.textContent="Você quis dizer "+c+"?";
+    b.addEventListener("click",function(){em.value=c;sug.textContent="";em.classList.remove("pa-invalid");em.focus();});
+    sug.appendChild(b);
   });
   function limpa(e){if(e.target&&e.target.classList)e.target.classList.remove("pa-invalid");}
   f.addEventListener("input",limpa,true); f.addEventListener("change",limpa,true);
   /* captcha só carrega quando a pessoa começa a preencher */
   f.addEventListener("focusin",function(e){if(e.target.type==="submit")return;cadTocado=true;mountCaptcha();});
 }
+/* não carregou (internet, bloqueador): avisa e deixa tentar de novo, em vez de travar o envio */
+var capPrazo=null;
+function capFalhou(){
+  clearTimeout(capPrazo); capPrazo=null; if(captchaId!==null)return;
+  var box=card.querySelector("#pa-captcha"), js=document.getElementById("pa-recaptcha-js"); if(js)js.remove(); if(!box)return;
+  box.innerHTML='<p class="pa-cap" role="alert">A verificação “Não sou um robô” não carregou. Confira a internet ou desligue o bloqueador de anúncios. <button type="button" class="pa-link">Tentar de novo</button><br>Se continuar assim, escreva para sac@aformulabr.com.br.</p>';
+  box.querySelector("button").addEventListener("click",function(){ box.textContent="Carregando a verificação…"; pedeChave(); mountCaptcha(); });
+}
 function mountCaptcha(){
-  if(!siteKey||captchaId!==null) return;
+  if(!siteKey||captchaId!==null||capPrazo) return;
   var box=card.querySelector("#pa-captcha"); if(!box) return;
-  function render(){ if(captchaId===null)captchaId=grecaptcha.render(box,{sitekey:siteKey}); }
+  function render(){ if(captchaId!==null)return; box.innerHTML=""; try{captchaId=grecaptcha.render(box,{sitekey:siteKey});}catch(_){capFalhou();return;} clearTimeout(capPrazo); capPrazo=null; }
   if(window.grecaptcha&&grecaptcha.render){render();return;}
   window.__paCaptchaReady=render;
+  capPrazo=setTimeout(capFalhou,15000);
   if(!document.getElementById("pa-recaptcha-js")){
     var s=document.createElement("script"); s.id="pa-recaptcha-js";
     s.src="https://www.google.com/recaptcha/api.js?onload=__paCaptchaReady&render=explicit";
-    s.async=true; s.defer=true; document.head.appendChild(s);
+    s.async=true; s.defer=true; s.onerror=capFalhou; document.head.appendChild(s);
   }
 }
 function submitCadastro(e){
@@ -1062,34 +1141,39 @@ function submitCadastro(e){
     captcha:(siteKey&&captchaId!==null)?grecaptcha.getResponse(captchaId):""
   };
   var okEmail=/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(data.email);
-  var okTel=data.telefone.replace(/\D/g,"").length>=10;
-  var checks=[["#pa-nome",!!data.nome],["#pa-email",!!data.email&&okEmail],["#pa-tel",!!data.telefone&&okTel],["#pa-conselho",!!data.conselho],["#pa-cnum",!!data.conselhoNumero],["#pa-uf",!!data.uf],["#pa-esp",!!data.especialidade],["#pa-cep",data.cep.length===8],["#pa-cidade",!!data.cidade],["#pa-aceite",card.querySelector("#pa-aceite").checked]];
+  var tel=data.telefone.replace(/\D/g,"").replace(/^55(?=\d{10,11}$)/,""), okTel=tel.length>=10&&!/^(\d)\1+$/.test(tel)&&!/^\d{2}0+$/.test(tel), okReg=/[1-9]/.test(data.conselhoNumero), okCep=data.cep.length===8&&!/^00/.test(data.cep);
+  var checks=[["#pa-nome",!!data.nome],["#pa-email",!!data.email&&okEmail],["#pa-tel",!!data.telefone&&okTel],["#pa-conselho",!!data.conselho],["#pa-cnum",okReg],["#pa-uf",!!data.uf],["#pa-esp",!!data.especialidade],["#pa-cep",okCep],["#pa-cidade",!!data.cidade],["#pa-aceite",card.querySelector("#pa-aceite").checked]];
   var firstBad=null;
   checks.forEach(function(c){var el=card.querySelector(c[0]);if(el){el.classList.toggle("pa-invalid",!c[1]);if(!c[1]&&!firstBad)firstBad=el;}});
   if(firstBad){
-    var txt=(!!data.email&&!okEmail)?"Confira o e-mail digitado.":(!!data.telefone&&!okTel)?"Confira o telefone (DDD + número).":firstBad.id==="pa-aceite"?"Marque a concordância com a Política de Privacidade.":"Preencha os campos destacados.";
+    var txt=(!!data.email&&!okEmail)?"Confira o e-mail digitado.":(!!data.telefone&&!okTel)?"Confira o telefone (DDD + número).":(!!data.conselhoNumero&&!okReg)?"Confira o número do registro.":(!!data.cep&&!okCep)?"Confira o CEP.":firstBad.id==="pa-aceite"?"Marque a concordância com a Política de Privacidade.":"Preencha os campos destacados.";
     msg(m,"err",txt); try{firstBad.focus();}catch(_){} return;
   }
-  if(siteKey&&!data.captcha){mountCaptcha();msg(m,"err","Confirme que você não é um robô.");return;}
+  if(siteKey&&!data.captcha){mountCaptcha();msg(m,"err",captchaId===null?"A verificação “Não sou um robô” ainda não carregou. Veja o aviso acima e tente de novo.":"Confirme que você não é um robô.");return;}
   btn.disabled=true; msg(m,"ok","Enviando…");
-  fetch("/api/prescritor-cadastro",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)})
-  .then(function(r){return r.json().then(function(j){return{s:r.status,j:j};});})
+  var corta=window.AbortController?new AbortController():null, demorou=false, prazo=setTimeout(function(){demorou=true;if(corta)corta.abort();},30000);
+  fetch("/api/prescritor-cadastro",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data),signal:corta?corta.signal:undefined})
+  .then(function(r){return r.json().catch(function(e){if(demorou)throw e;return{};}).then(function(j){clearTimeout(prazo);return{s:r.status,j:j};});})
   .then(function(x){
     if(x.j.ok){
       if(window.gtag)gtag('event','sign_up',{method:'prescritor'});
-      card.innerHTML='<div class="pl-done"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm45.66,85.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z"/></svg><h2>Cadastro enviado!</h2><p>Nossa equipe vai validar seus dados profissionais. Assim que o cadastro for aprovado, você recebe um e-mail com o link para criar sua senha de acesso.</p></div>';
+      card.innerHTML='<div class="pl-done"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm45.66,85.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z"/></svg><h2>Cadastro enviado!</h2><p>'+(x.j.confirmacao?'Mandamos uma mensagem para <b>'+esc(data.email)+'</b>. Abra e toque em <b>Confirmar meu e-mail</b>. Se não achar, olhe no spam.':'O e-mail do seu cadastro é <b>'+esc(data.email)+'</b>.')+'</p><p>Nossa equipe vai conferir os seus dados profissionais. Quando o cadastro for aprovado, você recebe nesse e-mail o link para criar a senha.</p><p>Confira o endereço. Se estiver errado: <button type="button" class="pa-link" onclick="location.hash=&quot;cadastro&quot;;location.reload()">fazer o cadastro de novo</button></p></div>';
       document.getElementById("cadastro").scrollTop=0;
       return;
     }
     btn.disabled=false;
     if(x.j.error==="blocked-domain") msg(m,"err","Não foi possível concluir o cadastro com este e-mail. Utilize um e-mail profissional individual.");
-    else if(x.j.error==="duplicate") msg(m,"err","Já existe um cadastro com este e-mail ou telefone. Se ele já foi aprovado, use “Entrar”; em dúvida, fale com sac@aformulabr.com.br.");
-    else if(x.j.error==="captcha") msg(m,"err","Confirme o captcha e tente de novo.");
+    else if(x.j.error==="duplicate") msg(m,"err","Já existe um cadastro com este e-mail. Se ele já foi aprovado, use “Entrar”. Se ainda não foi, veja se chegou uma mensagem nossa, também no spam. Em dúvida, fale com sac@aformulabr.com.br.");
+    else if(x.j.error==="captcha"){ if(captchaId===null){cadTocado=true;pedeChave();mountCaptcha();} msg(m,"err","Confirme que você não é um robô e envie de novo."); }
     else if(x.j.error==="rate") msg(m,"err","Muitas tentativas. Aguarde alguns minutos.");
-    else msg(m,"err","Confira os campos e tente novamente.");
+    else if(x.s>=500||!x.j.error) msg(m,"err","O nosso sistema está fora do ar no momento. O que você preencheu continua aqui: tente de novo em alguns minutos.");
+    else {
+      var ruim=card.querySelector({cep:"#pa-cep",telefone:"#pa-tel",conselho:"#pa-conselho",conselhoNumero:"#pa-cnum",uf:"#pa-uf",aceite:"#pa-aceite"}[x.j.campo]||"#x"); if(ruim){ruim.classList.add("pa-invalid");ruim.focus();}
+      msg(m,"err","Confira os campos e tente novamente.");
+    }
     if(siteKey&&captchaId!==null)grecaptcha.reset(captchaId);
   })
-  .catch(function(){btn.disabled=false;msg(m,"err","Falha de conexão. Tente novamente.");});
+  .catch(function(){clearTimeout(prazo);btn.disabled=false;if(siteKey&&captchaId!==null)grecaptcha.reset(captchaId);msg(m,"err",demorou?"O envio demorou demais e não tivemos a confirmação. Antes de enviar de novo, veja se chegou uma mensagem nossa no seu e-mail (confira o spam).":"Falha de conexão. O que você preencheu continua aqui: tente de novo.");});
 }
 
 /* ---------- ÁREA LOGADA ---------- */
@@ -1102,8 +1186,9 @@ function renderHub(user,access){
     '<div id="pa-content"></div>'+
     '<div class="pa-support"><div><strong>Suporte técnico especializado</strong><p>Dúvidas de prescrição magistral? Nossa equipe técnica responde.</p></div><a href="mailto:sac@aformulabr.com.br">Falar com a equipe →</a></div>'+
   '</div>';
+  try{localStorage.removeItem("af-saiu");}catch(_){}
   mainEl.querySelector("#pa-sair").addEventListener("click",function(){
-    saindo=true; limpaNavegador();
+    saindo=true; limpaNavegador(); try{localStorage.setItem("af-saiu","1");}catch(_){}
     auth.signOut().then(function(){try{sessionStorage.setItem("afp-saiu","1");}catch(_){}location.href=location.pathname;});
   });
   /* A Fórmula Mais: só carrega depois do login; se falhar, a área segue com o conteúdo de sempre */
@@ -1112,8 +1197,8 @@ function renderHub(user,access){
   var pinta=function(){};
   document.addEventListener("afp-off",semFerramenta,{once:true});
   var M="/area-do-prescritor_assets/mais/formula-mais", css=document.createElement("link"), js=document.createElement("script");
-  css.rel="stylesheet"; css.href=M+".css?v=16"; js.src=M+".js?v=16"; js.async=false;
-  var partes=["regras-ativos","busca"].map(function(n){ var x=document.createElement("script"); x.async=false; x.src="/area-do-prescritor_assets/mais/"+n+".js?v=16"; x.onerror=function(){ document.dispatchEvent(new Event("afp-off")); }; return x; });   /* regras e busca rodam antes da ferramenta */
+  css.rel="stylesheet"; css.href=M+".css?v=17"; js.src=M+".js?v=17"; js.async=false;
+  var partes=["regras-ativos","busca"].map(function(n){ var x=document.createElement("script"); x.async=false; x.src="/area-do-prescritor_assets/mais/"+n+".js?v=17"; x.onerror=function(){ document.dispatchEvent(new Event("afp-off")); }; return x; });   /* regras e busca rodam antes da ferramenta */
   var pre=document.createElement("link"); pre.rel="preload"; pre.as="script"; pre.href=js.src; document.head.appendChild(pre);
   css.onload=function(){ js.onload=function(){ try{ if(!window.AFRegras||!window.AFBusca)throw 0; AFPresc.mount(document.getElementById("afp-root"),function(novo){return user.getIdToken(novo);},Object.assign({},access,{email:user.email})); }catch(e){ semFerramenta(); } }; js.onerror=semFerramenta; document.head.appendChild(js); };
   partes.forEach(function(x){ document.head.appendChild(x); });
@@ -1149,25 +1234,108 @@ function renderHub(user,access){
   }).catch(function(){ if(!ligado)mainEl.querySelector("#pa-content").innerHTML='<p class="pa-empty">Não foi possível carregar o conteúdo agora. Recarregue a página.</p>'; });
 }
 
-/* computador compartilhado: em qualquer saída (botão, sessão vencida, acesso cortado) apaga o que ficou neste navegador */
+/* Os dados do médico só saem deste navegador quando ele clica em Sair ou quando o banco responde de verdade que a conta
+   não tem acesso. Queda de rede, do banco ou da sessão não apaga nada: tudo é guardado separado por conta. */
 var saindo=false;
 function venceu(){try{var v=sessionStorage.getItem("afp-venceu");sessionStorage.removeItem("afp-venceu");return v;}catch(_){return null;}}
-function limpaNavegador(){ try{Object.keys(localStorage).forEach(function(k){if(k.indexOf("afp-")===0&&k.indexOf("afp-tour-v1")!==0)localStorage.removeItem(k);});}catch(_){} }
+/* com e-mail: só o que é daquela conta; sem e-mail (Sair): tudo */
+function limpaNavegador(email){ try{
+  var n=(email||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase(), n2=n.replace(/[^a-z0-9@._-]/g,"");   /* os dois jeitos que a ferramenta usa na chave */
+  Object.keys(localStorage).forEach(function(k){if(k.indexOf("afp-")===0&&k.indexOf("afp-tour-v1")!==0&&(!email||k.slice(k.indexOf(":")+1)===n||k.slice(k.indexOf(":")+1)===n2))localStorage.removeItem(k);});
+}catch(_){} }
+/* ---------- ACESSO ---------- */
+var FALHA="Não foi possível verificar o seu acesso agora. Os seus dados continuam salvos.", espera=null, vez=0, lendo=null, seguidas=0;
+var fbLogin=dlg.querySelector("[data-login-feedback]"), btTentar=dlg.querySelector("[data-tentar]");
+function paraEspera(){ clearTimeout(espera); espera=null; vez++; lendo=null; seguidas=0; }
+function le(col,email){ return new Promise(function(ok,erro){
+  var t=setTimeout(erro,20000);
+  db.collection(col).doc(email).get().then(function(d){ clearTimeout(t); if(!d.exists&&d.metadata&&d.metadata.fromCache)erro(); else ok(d); },function(e){ clearTimeout(t); erro(e); });
+}); }
+function semAcesso(user,texto){ paraEspera(); btTentar.hidden=true; limpaNavegador(user.email); auth.signOut(); abre("pl-login"); msg(fbLogin,"err",texto); }
+function confere(user){
+  if(mainEl.classList.contains("is-hub")||lendo===user.email)return;
+  if(user.emailVerified===false){ semAcesso(user,"Falta confirmar o seu e-mail: clique em “Esqueceu sua senha?” e use o link que chegar."); return; }
+  clearTimeout(espera); espera=null; lendo=user.email; btTentar.disabled=true; var minha=++vez;
+  le("prescriber_access",user.email).then(function(d){
+    if(d.exists)return d.data()||{};
+    return le("admins",user.email).then(function(a){ return a.exists?{}:null; });   /* administrador do site entra sem cadastro de prescritor */
+  }).then(function(acesso){
+    if(minha!==vez)return; paraEspera(); btTentar.hidden=true; btTentar.disabled=false;
+    if(acesso)renderHub(user,acesso);
+    else semAcesso(user,"Seu cadastro ainda não foi aprovado. Você receberá um e-mail quando for liberado.");
+  },function(){
+    if(minha!==vez)return; lendo=null; btTentar.disabled=false; btTentar.hidden=false;
+    if(!seguidas++)abre("pl-login"); msg(fbLogin,"err",FALHA+" Vamos tentar de novo automaticamente.");
+    espera=setTimeout(function(){confere(user);},Math.min(60000,3000*Math.pow(2,seguidas-1)));
+  });
+}
 /* ---------- BOOT ---------- */
+var atual=null, codigo=window.__novaSenha===undefined?null:window.__novaSenha||"-";
 auth.languageCode="pt-BR";
 auth.onAuthStateChanged(function(user){
-  if(!user){ limpaNavegador(); if(mainEl.classList.contains("is-hub")){if(!saindo){try{sessionStorage.setItem("afp-venceu","1");}catch(_){}location.href=location.pathname;}} else if(venceu()){abre("pl-login");msg(dlg.querySelector("[data-login-feedback]"),"err","Sua sessão terminou. Entre de novo para continuar.");} else entrada(); return; }
-  if(user.emailVerified===false){ limpaNavegador(); auth.signOut(); abre("pl-login"); msg(dlg.querySelector("[data-login-feedback]"),"err","Falta confirmar o seu e-mail: clique em “Esqueci minha senha” e use o link que chegar."); return; }
-  db.collection("prescriber_access").doc(user.email).get().then(function(d){
-    if(d.exists){ renderHub(user,d.data()||{}); }
-    else return db.collection("admins").doc(user.email).get().catch(function(){return {};}).then(function(a){
-      if(a.exists){ renderHub(user,{}); return; }   /* administrador do site entra sem cadastro de prescritor */
-      limpaNavegador(); auth.signOut();
-      abre("pl-login");
-      msg(dlg.querySelector("[data-login-feedback]"),"err","Seu cadastro ainda não foi aprovado. Você receberá um e-mail quando for liberado.");
-    });
-  }).catch(function(){ auth.signOut(); abre("pl-login"); msg(dlg.querySelector("[data-login-feedback]"),"err","Não foi possível verificar o seu acesso agora. Tente de novo em instantes."); });
+  var hub=mainEl.classList.contains("is-hub"), mesma=atual&&user&&atual.email===user.email; atual=user;
+  if(!mesma)paraEspera();
+  if(!user){
+    var saiu=null; try{saiu=localStorage.getItem("af-saiu");}catch(_){}
+    if(saiu)limpaNavegador();   /* Sair em qualquer aba: leva também o que uma resposta atrasada tenha regravado */
+    btTentar.hidden=true;
+    if(hub){ if(!saindo){try{sessionStorage.setItem("afp-venceu","1");}catch(_){}location.href=location.pathname;} }
+    else if(codigo)return;
+    else if(venceu()){abre("pl-login");msg(fbLogin,"err","Sua sessão terminou. Entre de novo para continuar.");}
+    else entrada();
+    return;
+  }
+  if(hub){ if(!mesma)location.reload(); return; }   /* outra conta entrou em outra aba */
+  if(!codigo)confere(user);
 });
+
+/* ---------- CRIAR SENHA (link do e-mail: ?nova-senha=CÓDIGO) ---------- */
+(function(){
+  if(!codigo)return;
+  var $=function(i){return document.getElementById(i);}, sub=$("pl-senha-sub"), f=$("pl-senha-f"), v=$("pl-senha-v"), de=$("pl-senha-r"), nova=$("pl-senha-nova"), fm=f.querySelector(".pa-msg"), bt=f.querySelector(".pa-btn"), cod=codigo, email="", incerto=false;
+  function mostra(texto,qual){ sub.textContent=texto; f.hidden=qual!==f; v.hidden=qual!==v; de.hidden=qual!==de; }
+  function vencido(){ mostra("Este link já foi usado ou passou do prazo. Peça outro: ele chega no seu e-mail.",v); $("pl-senha-email").value=email; }
+  function linkRuim(c){ return c==="auth/expired-action-code"||c==="auth/invalid-action-code"||c==="auth/user-not-found"; }
+  function entraAgora(){ codigo=null; return entraCom(email,nova.value); }
+  function verifica(){
+    mostra("Abrindo o seu link…",null);
+    auth.verifyPasswordResetCode(cod).then(function(e){
+      email=e; $("pl-senha-user").value=e; mostra("",f); sub.textContent="Conta: "+e; if(aberta&&aberta.id==="pl-senha")nova.focus();
+    }).catch(function(e){
+      var c=e&&e.code;
+      if(linkRuim(c))vencido();
+      else if(c==="auth/user-disabled")mostra("Este acesso foi desativado. Fale com sac@aformulabr.com.br.",null);
+      else mostra("Não foi possível abrir o link agora. Confira a internet e tente de novo.",de);
+    });
+  }
+  ligaOlho(f.querySelector(".pl-eye"),nova); de.addEventListener("click",verifica);
+  nova.addEventListener("input",function(){nova.classList.remove("pa-invalid");});
+  f.addEventListener("submit",function(e){
+    e.preventDefault(); if(bt.disabled)return;
+    if(nova.value.length<6){nova.classList.add("pa-invalid");msg(fm,"err","A senha precisa ter pelo menos 6 caracteres.");nova.focus();return;}
+    bt.disabled=true; msg(fm,"ok","Salvando…");
+    auth.confirmPasswordReset(cod,nova.value).then(function(){
+      return entraAgora().catch(function(){ abre("pl-login"); dlg.querySelector("[type=email]").value=email; msg(fbLogin,"ok","Senha criada. Entre com ela."); });
+    },function(e){
+      var c=e&&e.code; bt.disabled=false;
+      if(linkRuim(c)){ if(!incerto)return vencido(); return entraAgora().catch(function(){codigo=cod;vencido();}); }   /* a tentativa anterior pode ter valido sem a resposta chegar */
+      if(c==="auth/weak-password"||c==="auth/password-does-not-meet-requirements")return msg(fm,"err","Escolha uma senha mais forte, com letras e números.");
+      incerto=true; msg(fm,"err","Não foi possível salvar agora. Confira a internet e tente de novo.");
+    });
+  });
+  v.addEventListener("submit",function(e){
+    e.preventDefault(); var c=$("pl-senha-email"), x=c.value.trim();
+    if(!x){msg(v.querySelector(".pa-msg"),"err","Digite o e-mail do seu cadastro.");c.focus();return;}
+    pedeLink(x,v.querySelector(".pa-msg"),v.querySelector(".pa-btn"));
+  });
+  abre("pl-senha"); verifica();
+})();
+/* aviso de cookies aberto: as janelas param acima dele, para nenhum botão ficar embaixo */
+(function(){
+  var h=document.documentElement;
+  function mede(){ var a=document.getElementById("af-cookie"); h.classList.toggle("pl-ck",!!a); h.style.setProperty("--ck",a?a.offsetHeight+(parseFloat(getComputedStyle(a).bottom)||16)+"px":"0px"); }
+  mede(); new MutationObserver(mede).observe(document.body,{childList:true}); addEventListener("resize",mede);
+})();
 wireCadastro();
 /* carrossel dos benefícios (só celular/tablet): automático, em loop, pausa ao toque */
 function carrossel(){

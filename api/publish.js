@@ -16,6 +16,7 @@ module.exports = async (req, res) => {
   }
 
   const email = await verifyAdmin(req);
+  if (!email && req.adminIndisponivel) return res.status(503).json({ ok: false, error: "unavailable", target });
   if (!email) return res.status(401).json({ ok: false, error: "unauthorized" });
 
   try {
