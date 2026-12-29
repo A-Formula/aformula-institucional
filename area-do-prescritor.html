@@ -690,21 +690,18 @@ img.pl-dlg-logo.pl-dlg-logo{display:block;width:168px;height:auto;margin:4px 0 2
 .pl-abas button[aria-pressed=true]{background:#fff;color:#00606a;box-shadow:0 1px 4px rgba(0,50,58,.16);cursor:default}
 .pl-abas button:focus-visible{outline:3px solid #008896;outline-offset:2px}
 /* Entrar, criar conta e criar senha: faixa da marca (no topo no celular, ao lado no computador) */
-.pl-faixa{position:relative;overflow:hidden;height:112px;background:linear-gradient(135deg,#063e47,#04676f 55%,#008896)}
-.pl-faixa .pl-faixa-l{position:absolute;left:24px;top:34px;width:168px;height:auto}
-.pl-faixa .pl-faixa-c{position:absolute;right:-6px;bottom:-22px;width:176px;height:auto}
+.pl-faixa{position:relative;overflow:hidden;height:96px;background:linear-gradient(135deg,#063e47,#04676f 55%,#008896)}
+.pl-faixa .pl-faixa-l{position:absolute;left:24px;top:27px;width:168px;height:auto}
 .pl-faixa p{display:none}
 .pl-dlg .pl-x{z-index:2}
 @media(max-width:899px){.pl-dlg .pl-dlg-in{position:static;padding-top:20px}.pl-dlg .pl-x{top:12px;right:12px}.pl-dlg h2{padding-right:0}}
-@media(max-width:360px){.pl-faixa .pl-faixa-c{right:-24px}}
 @media(min-width:900px){
   .pl-dlg{width:min(860px,calc(100vw - 32px))}.pl-dlg--cad{width:min(980px,calc(100vw - 32px))}
   .pl-dlg[open]{display:grid;grid-template-columns:360px minmax(0,1fr)}.pl-dlg--cad[open]{grid-template-columns:310px minmax(0,1fr)}
   .pl-faixa{height:auto;min-height:480px}
   .pl-faixa .pl-faixa-l{left:36px;top:40px;width:190px}
-  .pl-faixa p{display:block;position:absolute;left:36px;right:28px;top:122px;margin:0;color:#fff;font:400 32px/1.15 var(--sans);letter-spacing:-.02em}
+  .pl-faixa p{display:block;position:absolute;left:36px;right:28px;bottom:36px;margin:0;color:#fff;font:400 38px/1.12 var(--sans);letter-spacing:-.02em}
   .pl-faixa p em{display:block;color:#a9e2e6}
-  .pl-faixa .pl-faixa-c{right:-46px;bottom:-8px;width:380px;max-width:none}.pl-dlg--cad .pl-faixa-c{right:-34px;width:318px}
   .pl-dlg .pl-abas{margin-right:52px}
 }
 @media(max-width:361px){#pa-captcha{height:69px;overflow:hidden}#pa-captcha>div{transform:scale(.86);transform-origin:0 0}}
@@ -824,7 +821,7 @@ img.pl-dlg-logo.pl-dlg-logo{display:block;width:168px;height:auto;margin:4px 0 2
 
 <div class="pl-fundo" id="pl-fundo" hidden></div>
 <dialog class="pl-dlg" id="pl-login" aria-labelledby="pl-login-t" aria-modal="true">
-  <div class="pl-faixa"><img class="pl-faixa-l" src="/assets/logo-a-formula-mais-branco.svg" alt="A Fórmula Mais" width="904" height="227"><p>Prescreva fórmulas <em>em minutos</em></p><img class="pl-faixa-c" src="/area-do-prescritor_assets/a27.webp" alt="" width="665" height="472"></div>
+  <div class="pl-faixa"><img class="pl-faixa-l" src="/assets/logo-a-formula-mais-branco.svg" alt="A Fórmula Mais" width="904" height="227"><p>Prescreva fórmulas <em>em minutos</em></p></div>
   <div class="pl-dlg-in">
     <button type="button" class="pl-x" data-close aria-label="Fechar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="pl-abas" role="group" aria-label="Entrar ou criar conta"><button type="button" data-open="pl-login" aria-pressed="true">Entrar</button><button type="button" data-open="cadastro" aria-pressed="false">Criar conta</button></div>
@@ -845,7 +842,7 @@ img.pl-dlg-logo.pl-dlg-logo{display:block;width:168px;height:auto;margin:4px 0 2
   </div>
 </dialog>
 <dialog class="pl-dlg" id="pl-senha" aria-labelledby="pl-senha-t" aria-modal="true">
-  <div class="pl-faixa"><img class="pl-faixa-l" src="/assets/logo-a-formula-mais-branco.svg" alt="A Fórmula Mais" width="904" height="227"><p>Prescreva fórmulas <em>em minutos</em></p><img class="pl-faixa-c" src="/area-do-prescritor_assets/a27.webp" alt="" width="665" height="472"></div>
+  <div class="pl-faixa"><img class="pl-faixa-l" src="/assets/logo-a-formula-mais-branco.svg" alt="A Fórmula Mais" width="904" height="227"><p>Prescreva fórmulas <em>em minutos</em></p></div>
   <div class="pl-dlg-in">
     <button type="button" class="pl-x" data-close aria-label="Fechar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <h2 id="pl-senha-t">Crie a sua <em>senha</em></h2>
@@ -868,7 +865,7 @@ img.pl-dlg-logo.pl-dlg-logo{display:block;width:168px;height:auto;margin:4px 0 2
   </div>
 </dialog>
 <dialog class="pl-dlg pl-dlg--cad" id="cadastro" aria-labelledby="pl-cad-t" aria-modal="true">
-  <div class="pl-faixa"><img class="pl-faixa-l" src="/assets/logo-a-formula-mais-branco.svg" alt="A Fórmula Mais" width="904" height="227"><p>Prescreva fórmulas <em>em minutos</em></p><img class="pl-faixa-c" src="/area-do-prescritor_assets/a27.webp" alt="" width="665" height="472"></div>
+  <div class="pl-faixa"><img class="pl-faixa-l" src="/assets/logo-a-formula-mais-branco.svg" alt="A Fórmula Mais" width="904" height="227"><p>Prescreva fórmulas <em>em minutos</em></p></div>
   <div class="pl-dlg-in">
     <button type="button" class="pl-x" data-close aria-label="Fechar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div id="pl-cad">

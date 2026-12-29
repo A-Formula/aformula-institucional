@@ -44,8 +44,6 @@ const HEROS = {
   boasvindas: { src: `${IMG}/email-hero-boasvindas.jpg`, alt: "Chá, cápsulas e eucalipto sobre bancada de mármore" },
   formula:    { src: `${IMG}/email-hero-formula.jpg`,    alt: "Cápsulas manipuladas e vidraria de laboratório" },
   receita:    { src: `${IMG}/email-hero-receita.jpg`,    alt: "Cápsulas, água e frutas cítricas sobre mármore" },
-  prescritor: { src: `${IMG}/email-hero-prescritor.jpg`, alt: "Profissional de saúde escrevendo uma receita" },
-  capsulas:   { src: `${IMG}/email-hero-capsulas.jpg`,   alt: "Cápsulas com a folha da A Fórmula" },
   unidade:    { src: `${IMG}/email-hero-unidade.jpg`,    alt: "Prateleiras de uma unidade A Fórmula" },
 };
 
@@ -67,10 +65,10 @@ function layout(bodyHtml, opts) {
     <tr><td align="center">
       <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #e0e8e8;">
 
-        <tr><td style="padding:26px 32px 20px;background:#ffffff;">
-          ${o.mais ? `<img src="${IMG}/email-logo-mais.png" width="190" height="48" alt="A Fórmula Mais"
-            style="display:block;border:0;outline:none;text-decoration:none;width:190px;height:auto;
-            color:${TEAL};font-size:22px;font-weight:bold;">` : `<img src="${IMG}/email-logo.png" width="168" height="43" alt="A Fórmula — Farmácia de Manipulação"
+        <tr><td style="padding:${o.mais ? "36px 32px 34px" : "26px 32px 20px"};background:${o.mais ? TEAL : "#ffffff"};">
+          ${o.mais ? `<img src="${IMG}/email-logo-mais-branco.png" width="220" height="55" alt="A Fórmula Mais"
+            style="display:block;border:0;outline:none;text-decoration:none;width:220px;height:auto;
+            color:#ffffff;font-size:24px;font-weight:bold;">` : `<img src="${IMG}/email-logo.png" width="168" height="43" alt="A Fórmula — Farmácia de Manipulação"
             style="display:block;border:0;outline:none;text-decoration:none;width:168px;height:auto;
             color:${TEAL};font-size:20px;font-weight:bold;">`}
         </td></tr>
@@ -324,7 +322,7 @@ function welcomePrescriber(nome, dados) {
     ${assinaturaHtml()}
     ${ps(`Passou de três dias úteis e nada chegou? Responde este e-mail que eu verifico na hora.
       Quase sempre é divergência de grafia entre o nome do cadastro e o do ${esc(conselho)}.`)}`,
-    { hero: "formula", mais: true });
+    { mais: true });
   return { subject, text, html };
 }
 
@@ -364,7 +362,7 @@ function approvalPrescriber(nome, resetLink, dados) {
       <a href="${AREA_URL}" style="color:${TEAL};">página da A Fórmula Mais</a>, informe o seu e-mail e clique em
       <strong>Esqueceu sua senha?</strong> para receber outro.</p>
     <p style="margin:0;"><strong>Equipe A Fórmula Mais</strong></p>`,
-    { hero: "prescritor", mais: true });
+    { mais: true });
   return { subject, text, html };
 }
 
@@ -384,7 +382,7 @@ function novaSenha(nome, link) {
     ${linkReserva(link)}
     <p style="margin:0 0 14px;">O link vale por pouco tempo e só pode ser usado uma vez.</p>
     <p style="margin:0;">Se não foi você, ignore este e-mail: a sua senha continua a mesma.</p>`,
-    { hero: "capsulas", mais: true });
+    { mais: true });
   return { subject, text, html };
 }
 
@@ -419,7 +417,7 @@ function cadastroRecebido(nome, link) {
     <p style="margin:0 0 14px;">Nossa equipe vai conferir os seus dados profissionais. Quando o cadastro for aprovado,
       você recebe outro e-mail, com o link para criar a senha.</p>
     <p style="margin:0;">Se não foi você, ignore este e-mail.</p>`,
-    { hero: "formula", mais: true });
+    { mais: true });
   return { subject, text, html };
 }
 
@@ -431,7 +429,7 @@ function cadastroNaoAprovado(nome) {
     "Se algum dado estava errado, você pode fazer o cadastro de novo. Se tiver dúvida, responda este e-mail."];
   const html = layout(`
     ${tit("Sobre o seu", "cadastro")}
-    ${linhas.map((t) => `<p style="margin:0 0 14px;">${esc(t)}</p>`).join("")}`, { hero: "capsulas", mais: true });
+    ${linhas.map((t) => `<p style="margin:0 0 14px;">${esc(t)}</p>`).join("")}`, { mais: true });
   return { subject, text: linhas.join("\n\n"), html };
 }
 

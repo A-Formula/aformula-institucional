@@ -42,10 +42,10 @@ function pagina(res, code, titulo, texto, acao) {
 <title>${titulo} | A Fórmula Mais</title>
 <style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:#f4f8f8;color:#063237;font-family:Avenir,"Segoe UI",system-ui,Arial,sans-serif}
 main{width:100%;max-width:460px;overflow:hidden;padding:0 28px 32px;border-radius:24px;background:#fff;box-shadow:0 18px 44px -20px rgba(0,40,48,.35);text-align:center}
-.f{position:relative;overflow:hidden;height:120px;margin:0 -28px 28px;background:linear-gradient(135deg,#063e47,#008896)}.f img{position:absolute;display:block;height:auto}.f .l{left:28px;top:38px;width:170px}.f .c{right:-10px;bottom:-8px;width:190px}h1{margin:0;font-size:28px;line-height:1.15}p{margin:12px 0 24px;font-size:17px;line-height:1.5;color:#51686c}
+.f{position:relative;overflow:hidden;height:120px;margin:0 -28px 28px;background:linear-gradient(135deg,#063e47,#008896)}.f img{position:absolute;display:block;height:auto}.f .l{left:50%;top:50%;width:200px;transform:translate(-50%,-50%)}h1{margin:0;font-size:28px;line-height:1.15}p{margin:12px 0 24px;font-size:17px;line-height:1.5;color:#51686c}
 button,a{display:block;width:100%;padding:16px;border:0;border-radius:999px;background:#007f8c;color:#fff;font-family:inherit;font-weight:700;font-size:17px;line-height:1.2;text-decoration:none;cursor:pointer}
 :focus-visible{outline:3px solid #35b6c2;outline-offset:3px}</style></head>
-<body><main><div class="f"><img class="c" src="/area-do-prescritor_assets/a27.webp" alt="" width="665" height="472"><img class="l" src="/assets/logo-a-formula-mais-branco.svg" alt="A Fórmula Mais" width="904" height="227"></div><h1>${titulo}</h1><p>${texto.replace(/e-mail/g, '<span style="white-space:nowrap">e-mail</span>')}</p>${acao || `<a href="${AREA_URL}">Ir para A Fórmula Mais</a>`}</main></body></html>`);
+<body><main><div class="f"><img class="l" src="/assets/logo-a-formula-mais-branco.svg" alt="A Fórmula Mais" width="904" height="227"></div><h1>${titulo}</h1><p>${texto.replace(/e-mail/g, '<span style="white-space:nowrap">e-mail</span>')}</p>${acao || `<a href="${AREA_URL}">Ir para A Fórmula Mais</a>`}</main></body></html>`);
 }
 const botao = (t) => `<form method="post"><button type="submit">${t}</button></form>`; // sem action: volta para o mesmo endereço
 
