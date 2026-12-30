@@ -76,19 +76,25 @@
   el.addEventListener("pointerdown", function (e) {
     if (e.target.closest && e.target.closest(".cgal__nav")) return; // deixa as setas funcionarem
     down = true; horiz = false; moved = 0; sx = e.clientX; sy = e.clientY; sScroll = scroll.tgt;
-    if (el.setPointerCapture) try { el.setPointerCapture(e.pointerId); } catch (_) {}
   });
+  // sem isto o navegador começa a arrastar o link/imagem e cancela o gesto do carrossel
+  el.addEventListener("dragstart", function (e) { e.preventDefault(); });
   el.addEventListener("pointermove", function (e) {
     if (!down) return;
+    if (e.pointerType === "mouse" && !e.buttons) { release(); return; } // soltou fora do carrossel
     var dx = e.clientX - sx, dy = e.clientY - sy;
-    if (!horiz && Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy)) horiz = true;
+    if (!horiz && Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy)) {
+      horiz = true;
+      // captura só depois que o arraste começou: capturar no toque desviava o clique e o artigo não abria
+      if (el.setPointerCapture) try { el.setPointerCapture(e.pointerId); } catch (_) {}
+    }
     if (horiz) { e.preventDefault(); scroll.tgt = sScroll - dx; moved = Math.abs(dx); }
   });
   function release() { if (!down) return; down = false; snap(); }
   el.addEventListener("pointerup", release);
   el.addEventListener("pointercancel", release);
   // bloqueia o clique do link logo após um arraste
-  stage.addEventListener("click", function (e) { if (moved > 8) e.preventDefault(); }, true);
+  stage.addEventListener("click", function (e) { if (e.detail && moved > 8) e.preventDefault(); moved = 0; }, true);
 
   prev.addEventListener("click", function () { scroll.tgt -= itemSpan; snap(); });
   next.addEventListener("click", function () { scroll.tgt += itemSpan; snap(); });

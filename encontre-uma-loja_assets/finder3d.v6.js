@@ -651,6 +651,8 @@
     var ranked = onlyGeo(STORES).map(function (s) { return { s: s, d: haversine(lat, lng, s.lat, s.lng) }; })
       .sort(function (a, b) { return a.d - b.d; });
     ranked = ranked.slice(0, 12);
+    // Loja aberta vem antes de "Em breve": a primeira da lista é a que o mapa enquadra.
+    ranked = ranked.filter(function (r) { return !isSoon(r.s); }).concat(ranked.filter(function (r) { return isSoon(r.s); }));
     stateSel.value = ""; citySel.value = ""; populateCities();
     renderRail(ranked.map(function (r) { return r.s; }), ranked.map(function (r) { return r.d; }));
     setVisibleMarkers(ranked.map(function (r) { return r.s; }));
@@ -763,6 +765,8 @@
     .then(function (r) { return r.json(); })
     .then(function (data) {
       STORES = data;
+      // espaço sobrando no cadastro criava a mesma cidade duas vezes no filtro (João Pessoa)
+      STORES.forEach(function (s) { for (var k in s) if (typeof s[k] === "string") s[k] = s[k].trim(); });
       var states = {};
       STORES.forEach(function (s) { if (s.estado) states[s.estado] = 1; });
       Object.keys(states).sort().forEach(function (st) {

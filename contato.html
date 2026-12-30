@@ -1258,7 +1258,7 @@ ol,ul{margin:0;padding:0;list-style:none}
        personaliza a régua) e /api/contato o exige, então relaxar aqui daria 400 silencioso. */
     var okCep=digits(cep).length===8;
     mark("c-nome",!!nome);mark("c-email",okEmail);mark("c-assunto",!!assunto);mark("c-msg",!!mensagem);mark("c-cep",okCep);
-    if(!nome||!okEmail||!assunto||!mensagem){set(msg,"err","Preencha os campos destacados (nome, e-mail válido, assunto e mensagem).");return;}
+    if(!nome||!okEmail||!assunto||!mensagem){set(msg,"err","Preencha os campos destacados (nome, e-mail válido, assunto"+(okCep?" e mensagem).":", mensagem e CEP)."));return;}
     if(!okCep){set(msg,"err","Informe um CEP válido (8 dígitos) — é por ele que encontramos a unidade que vai te atender.");return;}
     var btn=f.querySelector('button[type="submit"]');
     if(btn)btn.disabled=true;
