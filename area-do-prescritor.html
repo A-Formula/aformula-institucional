@@ -1076,11 +1076,17 @@ var pediu=false;
 function pedeChave(){ if(pediu)return; pediu=true;
 db.collection("settings").doc("global").get().then(function(d){ siteKey=(d.data()||{}).recaptchaSiteKey||"6Ld6BFQuAAAAAPdM9mWgPxtobnOF0-oo33jW2o-I"; if(cadTocado){if(!siteKey)card.querySelector("#pa-captcha").textContent="";mountCaptcha();} }).catch(function(){pediu=false;if(cadTocado)capFalhou();}); }
 
+(function(){var t=document.getElementById("pa-tel");if(!t)return;t.addEventListener("input",function(e){
+if(/^delete/.test(e.inputType||"")||t.selectionStart!==t.value.length)return;
+var d=t.value.replace(/\D/g,"");if(d.length>11&&d.indexOf("55")===0)d=d.slice(2);d=d.slice(0,11);
+t.value=d.length<3?d:"("+d.slice(0,2)+") "+(d.length<7?d.slice(2):d.length<11?d.slice(2,6)+"-"+d.slice(6):d.slice(2,7)+"-"+d.slice(7));});})();
 function msg(el,type,text){ el.className="pa-msg on "+type; el.textContent=text; }
 function authErr(code){
   if(code==="auth/invalid-credential"||code==="auth/wrong-password"||code==="auth/user-not-found")return "E-mail ou senha incorretos. Se você acabou de se cadastrar, o acesso só é liberado depois da aprovação: avisamos por e-mail.";
   if(code==="auth/too-many-requests")return "Muitas tentativas. Aguarde alguns minutos.";
   if(code==="auth/user-disabled")return "Este acesso foi desativado. Fale com sac@aformulabr.com.br.";
+  if(code==="auth/invalid-email")return "Confira o e-mail: o formato está inválido.";
+  if(code==="auth/network-request-failed")return "Sem conexão com a internet. Tente de novo.";
   return "Não foi possível entrar. Tente novamente.";
 }
 

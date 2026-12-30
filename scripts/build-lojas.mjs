@@ -255,7 +255,7 @@ const CSS = `<style id="loja-css">
 .loja-dl>div:first-child{border-top:0;padding-top:0}
 .loja-dl svg{flex:0 0 20px;width:20px;height:20px;color:var(--brand);margin-top:2px}
 .loja-dl dt{font-size:12px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 3px}
-.loja-dl dd{margin:0;font-size:16px;line-height:1.55;color:var(--ink)}
+.loja-cols>*{min-width:0}.loja-dl dd{overflow-wrap:anywhere;margin:0;font-size:16px;line-height:1.55;color:var(--ink)}
 .loja-dl dd a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line)}
 .loja-dl dd a:hover{color:var(--brand);border-color:var(--brand)}
 

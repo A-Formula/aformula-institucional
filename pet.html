@@ -749,11 +749,11 @@ main article[data-dc-tpl]:hover{transform:translateY(-5px)!important;box-shadow:
     </header>
     <div class="pet-ig-gallery" id="petIgGallery" aria-label="Reels do Instagram A Fórmula Pet" tabindex="0">
       <div class="pet-ig-fallback">
-        <a class="pig-item" href="https://www.instagram.com/aformulapet/" target="_blank" rel="noopener" data-likes="7"><video src="pet_assets/pet-reel-1.mp4" poster="pet_assets/pet-reel-1.jpg" autoplay loop muted playsinline preload="metadata"></video></a>
-        <a class="pig-item" href="https://www.instagram.com/aformulapet/" target="_blank" rel="noopener" data-likes="4"><video src="pet_assets/pet-reel-2.mp4" poster="pet_assets/pet-reel-2.jpg" autoplay loop muted playsinline preload="metadata"></video></a>
-        <a class="pig-item" href="https://www.instagram.com/aformulapet/" target="_blank" rel="noopener" data-likes="3"><video src="pet_assets/pet-reel-3.mp4" poster="pet_assets/pet-reel-3.jpg" autoplay loop muted playsinline preload="metadata"></video></a>
-        <a class="pig-item" href="https://www.instagram.com/aformulapet/" target="_blank" rel="noopener" data-likes="8"><video src="pet_assets/pet-reel-4.mp4" poster="pet_assets/pet-reel-4.jpg" autoplay loop muted playsinline preload="metadata"></video></a>
-        <a class="pig-item" href="https://www.instagram.com/aformulapet/" target="_blank" rel="noopener" data-likes="31"><video src="pet_assets/pet-reel-5.mp4" poster="pet_assets/pet-reel-5.jpg" autoplay loop muted playsinline preload="metadata"></video></a>
+        <a class="pig-item" href="https://www.instagram.com/aformulapet/" target="_blank" rel="noopener" data-likes="7"><video src="pet_assets/pet-reel-1-v2.mp4" poster="pet_assets/pet-reel-1.jpg" data-visivel loop muted playsinline preload="none"></video></a>
+        <a class="pig-item" href="https://www.instagram.com/aformulapet/" target="_blank" rel="noopener" data-likes="4"><video src="pet_assets/pet-reel-2-v2.mp4" poster="pet_assets/pet-reel-2.jpg" data-visivel loop muted playsinline preload="none"></video></a>
+        <a class="pig-item" href="https://www.instagram.com/aformulapet/" target="_blank" rel="noopener" data-likes="3"><video src="pet_assets/pet-reel-3-v2.mp4" poster="pet_assets/pet-reel-3.jpg" data-visivel loop muted playsinline preload="none"></video></a>
+        <a class="pig-item" href="https://www.instagram.com/aformulapet/" target="_blank" rel="noopener" data-likes="8"><video src="pet_assets/pet-reel-4-v2.mp4" poster="pet_assets/pet-reel-4.jpg" data-visivel loop muted playsinline preload="none"></video></a>
+        <a class="pig-item" href="https://www.instagram.com/aformulapet/" target="_blank" rel="noopener" data-likes="31"><video src="pet_assets/pet-reel-5-v2.mp4" poster="pet_assets/pet-reel-5.jpg" data-visivel loop muted playsinline preload="none"></video></a>
       </div>
     </div>
     <div style="text-align:center;margin-top:clamp(20px,2.4vw,30px);">
@@ -781,7 +781,7 @@ main article[data-dc-tpl]:hover{transform:translateY(-5px)!important;box-shadow:
         card.setAttribute("href",it.href); card.setAttribute("target","_blank"); card.setAttribute("rel","noopener");
         card.setAttribute("aria-label","Reel do Instagram — A Fórmula Pet");
         card.innerHTML='<span class="pig__media">'+
-          '<video src="'+it.vsrc+'" poster="'+it.poster+'" autoplay loop muted playsinline preload="metadata"></video>'+
+          '<video src="'+it.vsrc+'" poster="'+it.poster+'" data-visivel loop muted playsinline preload="none"></video>'+
           '<span class="pig__top"><span style="display:inline-flex">'+IC_CAM+'</span><span style="display:inline-flex">'+IC_DOTS+'</span></span>'+
           '<span class="pig__meta"><span class="pig__stats"><span>'+IC_HEART+it.likes+'</span></span></span>'+
         '</span>';
@@ -990,4 +990,5 @@ setTimeout(function(){
 },3000);
 })();</script>
 <script src="/index_assets/af-contato.v2.js"></script>
+<script src="/lp_assets/video-visivel.v1.js" defer></script>
 </body></html>

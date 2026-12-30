@@ -181,9 +181,9 @@ function toast(msg, kind){
 $('#loginForm').addEventListener('submit', async e=>{
   e.preventDefault(); const m=$('#lg-msg'); m.className='msg'; m.textContent='Entrando…';
   try{ await auth.signInWithEmailAndPassword($('#lg-email').value.trim(), $('#lg-pass').value); }
-  catch(err){ m.className='msg err'; m.textContent = err.code==='auth/invalid-credential'?'E-mail ou senha incorretos.':err.message; }
+  catch(err){ m.className='msg err'; m.textContent = ({'auth/invalid-credential':'E-mail ou senha incorretos.','auth/wrong-password':'E-mail ou senha incorretos.','auth/user-not-found':'E-mail ou senha incorretos.','auth/invalid-email':'Preencha o e-mail e a senha.','auth/missing-password':'Preencha o e-mail e a senha.','auth/too-many-requests':'Muitas tentativas. Aguarde alguns minutos.','auth/network-request-failed':'Sem conexão. Tente de novo.'})[err.code]||'Não foi possível entrar. Tente de novo.'; }
 });
-$('#logout').addEventListener('click', e=>{ e.preventDefault(); auth.signOut(); });
+$('#logout').addEventListener('click', e=>{ e.preventDefault(); auth.signOut().finally(()=>location.reload()); });
 
 // Gate no cliente é só UX — o gate REAL é o servidor (verifyAdmin) + as regras do Firestore.
 // NUNCA desloga por erro transitório (rede, refresh de token, signOut de outra aba):
@@ -588,12 +588,14 @@ function imgField(label, key, el, apply){
   const w=document.createElement('div'); w.className='fgroup insp-img'; w.id='f-'+key; w.dataset.field=key;
   const l=document.createElement('div'); l.className='flabel'; l.textContent=label; w.appendChild(l);
   const src=el.getAttribute('src')||'';
-  const prev=document.createElement('img'); prev.src=src; prev.alt=''; w.appendChild(prev);
+  // o caminho salvo é relativo à raiz do site; aqui a página mora em /admin/
+  const naRaiz=v=>/^(https?:|data:|blob:|\/)/i.test(v)?v:'/'+v.replace(/^\.\//,'');
+  const prev=document.createElement('img'); if(src) prev.src=naRaiz(src); prev.alt=''; w.appendChild(prev);
   const up=document.createElement('button'); up.className='insp-up'; up.type='button'; up.textContent='⬆ Enviar nova imagem'; w.appendChild(up);
   const url=document.createElement('input'); url.className='insp-url'; url.value=src; url.placeholder='ou cole uma URL de imagem'; w.appendChild(url);
   const ap=document.createElement('button'); ap.className='btn btn--ghost btn--sm'; ap.type='button'; ap.textContent='Aplicar URL'; ap.style.width='100%'; w.appendChild(ap);
   const msg=document.createElement('div'); msg.className='insp-msg'; w.appendChild(msg);
-  const setA=v=>{ apply(v); prev.src=v; };
+  const setA=v=>{ apply(v); prev.src=naRaiz(v); };
   ap.addEventListener('click', ()=>{ const u=url.value.trim(); if(u){ setA(u); msg.style.color='var(--ok)'; msg.textContent='Aplicado ✓'; } });
   up.addEventListener('click', ()=>{
     const fi=document.createElement('input'); fi.type='file'; fi.accept='image/*';

@@ -247,6 +247,40 @@ export function extractPage(html, cfg) {
 // ---------- APLICAÇÃO (build) ----------
 // Escapa valor vindo do painel (Firestore) antes de reinjetar no HTML — mata XSS armazenado.
 const E = s => (s==null?'':String(s)).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// Texto do editor visual chega como HTML (o campo é rico: <br>, <strong>, <span>). Escapar tudo fazia o código
+// aparecer na tela (home, 30/12/2026); aceitar tudo reabriria XSS. Passam só marcas de formatação e atributos
+// inofensivos; o resto vira texto.
+const TAG_OK = new Set(['br','strong','b','em','i','u','span','small','sup','sub','a','p','div','mark']);
+const ATTR_OK = /^(class|title|target|rel|aria-[a-z-]+|data-[a-z0-9-]+)$/;
+export function limpaRico(s) {
+  const texto = t => t.replace(/&(?!(?:[a-z][a-z0-9]{1,30}|#\d{1,7}|#x[0-9a-f]{1,6});)/gi, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const pilha = [];
+  let out = '', fim = 0, m;
+  const re = /<(\/?)([a-z][a-z0-9]*)((?:\s+[a-z][a-z0-9-]*(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'<>=`]+))?)*)\s*\/?>/gi;
+  s = s == null ? '' : String(s);
+  while ((m = re.exec(s))) {
+    out += texto(s.slice(fim, m.index)); fim = re.lastIndex;
+    const tag = m[2].toLowerCase();
+    if (!TAG_OK.has(tag)) { out += texto(m[0]); continue; }
+    if (m[1]) { // fechamento sem abertura é descartado; aninhamento trocado fecha o que ficou aberto
+      const i = pilha.lastIndexOf(tag); if (i < 0) continue;
+      while (pilha.length > i) out += `</${pilha.pop()}>`;
+      continue;
+    }
+    let attrs = '';
+    for (const a of m[3].matchAll(/([a-z][a-z0-9-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>=`]+)))?/gi)) {
+      const k = a[1].toLowerCase(), v = a[2] ?? a[3] ?? a[4] ?? '';
+      const ok = ATTR_OK.test(k) || (k === 'href' && tag === 'a' && /^(https?:\/\/|mailto:|tel:|\/(?!\/)|#|[\w-]+\.html)/i.test(v))
+        || (k === 'style' && !/url|expression|import|javascript|\\|&#/i.test(v));
+      if (ok) attrs += ` ${k}="${texto(v).replace(/"/g, '&quot;')}"`;
+    }
+    out += `<${tag}${attrs}>`;
+    if (tag !== 'br') pilha.push(tag);
+  }
+  out += texto(s.slice(fim));
+  while (pilha.length) out += `</${pilha.pop()}>`;
+  return out;
+}
 function applyEdits(block, edits) {
   edits.sort((a, b) => b.start - a.start);
   for (const e of edits) block = block.slice(0, e.start) + e.rep + block.slice(e.end);
@@ -259,7 +293,7 @@ function processSection(block, sec, colDef, anchor) {
   if (sec.texts) for (const t of enumTexts(block, itemRanges, anchor)) {
     const stored = sec.texts[t.id];
     if (stored && typeof stored.val === 'string' && stored.val !== t.val)
-      edits.push({ start: t.start, end: t.end, rep: E(stored.val) });
+      edits.push({ start: t.start, end: t.end, rep: limpaRico(stored.val) });
   }
   if (sec.imgs) for (const im of enumImgs(block, itemRanges)) {
     const stored = sec.imgs[String(im.idx)];
@@ -273,7 +307,7 @@ function processSection(block, sec, colDef, anchor) {
       if (it.texts) for (const t of enumItemTexts(ib, colDef.itemTextTags)) {
         const stored = it.texts[t.key];
         if (stored && typeof stored.val === 'string' && stored.val !== t.val)
-          iEdits.push({ start: t.innerStart, end: t.end, rep: E(stored.val) });
+          iEdits.push({ start: t.innerStart, end: t.end, rep: limpaRico(stored.val) });
       }
       if (it.imgs) for (const im of enumImgs(ib, [])) {
         const stored = it.imgs[String(im.idx)];

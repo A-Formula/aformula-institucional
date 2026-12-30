@@ -1206,7 +1206,7 @@ ol,ul{margin:0;padding:0;list-style:none}
     }
     if(assunto==="Seja um franqueado"){
       set(msg,"ok","Mensagem recebida com sucesso! Abrindo a área de franquias…");
-      setTimeout(function(){window.open(FRANQUIA,"_blank","noopener");},900);
+      setTimeout(function(){window.location.href=FRANQUIA;},900);   // mesma aba: o bloqueador de pop-up barrava a aba nova
       return;
     }
     if(VIA_UNIDADE[assunto]){
@@ -1303,10 +1303,15 @@ ol,ul{margin:0;padding:0;list-style:none}
         envio=null;
         ident.rota=j.rota||null;
         if(assunto!=="Trabalhe conosco")f.reset();
+        else if(btn){btn.disabled=true;f.addEventListener("input",function(){btn.disabled=false;},{once:true});}   // já recebida: só reenvia se mudar algo
         route(assunto,cep,ident);
       });
   });
 
+  (function(){var t=document.getElementById("c-tel");if(!t)return;t.addEventListener("input",function(e){
+  if(/^delete/.test(e.inputType||"")||t.selectionStart!==t.value.length)return;
+  var d=t.value.replace(/\D/g,"");if(d.length>11&&d.indexOf("55")===0)d=d.slice(2);d=d.slice(0,11);
+  t.value=d.length<3?d:"("+d.slice(0,2)+") "+(d.length<7?d.slice(2):d.length<11?d.slice(2,6)+"-"+d.slice(6):d.slice(2,7)+"-"+d.slice(7));});})();
   var selAssunto=document.getElementById("c-assunto");
 
   /* card de destaque → já deixa o formulário pronto pro orçamento */

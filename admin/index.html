@@ -319,6 +319,7 @@
     <button class="nav-item" data-view="newsletter">✉️ Newsletter</button>
     <button class="nav-item" data-view="preContent">🔬 Conteúdo prescritor</button>
     <button class="nav-item" data-view="settings">⚙️ Configurações</button>
+    <a class="nav-item" href="/admin/editor">🖼️ Editor visual</a>
     <div class="foot">
       <div class="who" id="who"></div>
       <button class="btn btn--ghost btn--sm" style="width:100%;color:#bcd4d6;border-color:rgba(255,255,255,.3)" id="logout">Sair</button>
@@ -487,7 +488,7 @@ function wireTips(raiz){
 const CMSX_VER='2026-12-29-a';
 let cmsxWasIn=false, cmsxHandled=false, cmsxLastEmail='';   // cmsxHandled = o logout foi causado por nós (Sair ou negação)
 const CMSX_REASONS={ 'clicou-sair':'você clicou em Sair', 'nao-admin':'conta sem acesso (fora da allowlist)', 'firebase-encerrou':'a sessão do Firebase encerrou sozinha (token/segurança)', 'sessao-nao-restaurada':'a sessão não foi restaurada ao reabrir (armazenamento do navegador bloqueado?)' };
-function cmsxNote(reason){ try{ localStorage.setItem('cmsx_logout', JSON.stringify({reason, at:new Date().toISOString(), email:(auth.currentUser&&auth.currentUser.email)||cmsxLastEmail||''})); }catch(_){} }
+function cmsxNote(reason){ try{ localStorage.setItem('cmsx_logout', JSON.stringify({reason, at:new Date().toISOString(), email:((auth.currentUser&&auth.currentUser.email)||cmsxLastEmail||'').replace(/^(.).*(@.*)$/,'$1•••$2')})); }catch(_){} }
 function cmsxDiag(){
   const el=$('#lg-diag'); if(!el) return;
   let s='Painel v'+CMSX_VER;
@@ -519,7 +520,9 @@ $('#lg-forgot').addEventListener('click', async e=>{
     else { m.className='msg err'; m.textContent = LOGIN_MSGS[err.code] || err.message; }
   }
 });
-$('#logout').addEventListener('click', ()=>{ cmsxHandled=true; cmsxNote('clicou-sair'); auth.signOut(); });
+$('#logout').addEventListener('click', ()=>{ cmsxHandled=true; cmsxNote('clicou-sair'); limpaTela(); auth.signOut().finally(()=>location.reload()); });
+// Computador compartilhado: ao sair, nenhum dado de cliente fica na página nem na memória (o reload zera o SDK).
+function limpaTela(){ esqueceListas(); inboxPreset=null; inboxRecorte=null; aoMudarMsgs=null; abreTela(); $('#view').innerHTML=''; $('#who').textContent=''; $('#lg-pass').value=''; }
 
 // Gate no cliente é só UX — o gate REAL é o servidor (verifyAdmin) + as regras do Firestore.
 // Por isso NUNCA deslogamos por erro transitório (rede, refresh de token, signOut de outra aba):
@@ -530,7 +533,7 @@ auth.onAuthStateChanged(async user=>{
     else if(!cmsxWasIn && !cmsxHandled){ // página nova: havia sessão gravada e não restaurou? (bug clássico Opera GX)
       try{ if(localStorage.getItem('cmsx_hadSession')==='1') cmsxNote('sessao-nao-restaurada'); }catch(_){}
     }
-    cmsxWasIn=false; cmsxHandled=false; esqueceListas();
+    if(cmsxWasIn) limpaTela(); else esqueceListas(); cmsxWasIn=false; cmsxHandled=false;
     try{ localStorage.removeItem('cmsx_hadSession'); }catch(_){}
     $('#login').classList.remove('hidden'); $('#app').classList.add('hidden'); cmsxDiag(); return;
   }
@@ -727,7 +730,7 @@ async function erroDaApi(r,j){
 }
 
 /* ---------- NAV ---------- */
-document.querySelectorAll('.nav-item').forEach(b=>b.addEventListener('click',()=>{
+document.querySelectorAll('.nav-item[data-view]').forEach(b=>b.addEventListener('click',()=>{
   document.querySelectorAll('.nav-item').forEach(x=>x.classList.remove('active'));
   b.classList.add('active'); inboxRecorte=null; router(b.dataset.view);
 }));

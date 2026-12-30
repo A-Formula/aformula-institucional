@@ -512,7 +512,7 @@
 
   function popupFor(s, dist) {
     var wa = waLink(s);
-    return new maplibregl.Popup({ offset: 22, closeButton: true, className: "af-pop", maxWidth: "290px" })
+    return new maplibregl.Popup({ offset: 22, closeButton: true, className: "af-pop", maxWidth: "320px" })
       .setLngLat([s.lng, s.lat])
       .setHTML(
         '<div class="af-pop__in"><strong>' +

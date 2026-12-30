@@ -856,7 +856,10 @@ function fill(card,p){
 function list(){
  return POSTS.filter(function(p){
   var okc=(cat==="todos"||p.c===cat);
-  var okq=!q||norm(p.t).indexOf(q)>-1||norm(p.cl).indexOf(q)>-1||norm(p.x).indexOf(q)>-1;
+  // cada palavra conta sozinha, em qualquer ordem; ligações ("de", "para") não eliminam resultado
+  var alvo=norm(p.t+" "+p.cl+" "+p.x);
+  var ws=q.split(/[^a-z0-9+]+/).filter(function(w){return w&&!/^(a|o|as|os|e|de|da|do|das|dos|em|no|na|com|para|por|que|um|uma)$/.test(w);});
+  var okq=!q||alvo.indexOf(q)>-1||(ws.length>0&&ws.every(function(w){return alvo.indexOf(w)>-1;}));
   return okc&&okq;});}
 function render(){
  var L=list(),shown=L.slice(0,page*PER);
@@ -886,6 +889,10 @@ function step(){var c=row&&row.firstElementChild;return c?c.getBoundingClientRec
 if(row&&prev&&next){prev.addEventListener("click",function(){row.scrollBy({left:-step(),behavior:"smooth"});});
  next.addEventListener("click",function(){row.scrollBy({left:step(),behavior:"smooth"});});}
 render();
+// cartão inteiro abre o artigo (antes, só o "Ler artigo")
+grid.addEventListener("click",function(e){var c=e.target.closest("article.rcard");if(!c||e.target.closest("a")||String(getSelection()))return;
+ var a=c.querySelector("a[href]");if(!a)return;if(e.ctrlKey||e.metaKey)window.open(a.href,"_blank","noopener");else a.click();});
+grid.style.cursor="";var cur=document.createElement("style");cur.textContent="article.rcard{cursor:pointer}";document.head.appendChild(cur);
 })();</script>
 <style id="flt-carousel">
 .fltwrap{position:relative;flex:1 1 auto;min-width:0}

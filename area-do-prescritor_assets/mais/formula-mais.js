@@ -282,7 +282,7 @@
         return '<article class="afp-hcard"><span class="afp-hc-i">' + icG(a[0]) + "</span><h3>" + a[2] + "</h3><p>" + a[3] + '</p><button type="button" class="afp-btn" data-go-tab="' + a[0] + '">' + a[4] + "</button></article>";
       }).join("") + "</div>" +
       '<p class="afp-hc-r">' + ["<b>" + S.laminas.length + "</b> lâminas técnicas", "<b>" + nF + "</b> fórmulas prontas", "<b>" + (S.minhas || []).length + "</b> " + ((S.minhas || []).length === 1 ? "fórmula sua" : "fórmulas suas")].map(function (x) { return "<span>" + x + "</span>"; }).join("<i></i>") + "</p>";
-    v.querySelectorAll("[data-go-tab]").forEach(function (b) { b.addEventListener("click", function () { irPara(b.getAttribute("data-go-tab")); }); });
+    v.querySelectorAll("[data-go-tab]").forEach(function (b) { b.addEventListener("click", function () { var tb = b.getAttribute("data-go-tab"); irPara(tb); if (tb === "minhas") { var nv = S.root.querySelector("[data-nova]"); if (nv) nv.click(); } }); });   // "Criar fórmula" já abre o formulário
   }
   // "Já vi": gravado na conta ANTES de abrir (vale em qualquer aparelho); o navegador guarda junto e cobre falha de rede.
   function viu(id) { return id ? (S.perfil.guias || []).indexOf(id) > -1 || lsU(LS_TOUR + "-" + id, false) : S.perfil.tutorialVisto || lsU(LS_TOUR, false); }
@@ -303,7 +303,7 @@
       { sel: ".afp-cart", t: "Fórmulas da receita", d: "Toque em uma fórmula para ajustar ativos, doses e posologia, ou remova na lixeira." },
       { sel: "#afp-pac", t: "Para quem é", d: "Escolha um paciente do cadastro ou digite o nome. A prévia da receita atualiza na hora." },
       { sel: "#afp-pdf", t: "Emita o PDF", d: "A receita sai com os seus dados e o seu logo. Se faltar algo, o aviso aparece antes de emitir." },
-      { sel: "#afp-envio", t: "Escolha a farmácia e envie", d: "Marque a farmácia que vai receber. Se não marcar, fica a favorita ou a mais próxima. Também dá para mandar ao paciente." }
+      { sel: "#afp-envio", t: "Escolha a farmácia e envie", d: "Marque a farmácia que vai receber. Se você tiver uma favorita, ela já vem marcada. Também dá para mandar ao paciente." }
     ],
     criar: [
       { sel: ".afp-dlg .afp-title-in", t: "Dê um nome", d: "É só para você achar depois. O nome não sai na receita." },
@@ -482,6 +482,7 @@
     var inp = bar.querySelector(".afp-busca input"), tm;
     function buscar() {
       clearTimeout(tm);
+      var antes = S.tab === "pacientes" ? S.qPac : S.q; if ((antes || "") !== inp.value && window.scrollY > 0) window.scrollTo({ top: 0, behavior: "instant" });   // resultado novo começa no topo
       if (S.tab === "pacientes") S.qPac = inp.value;
       else { S.q = inp.value; S.lim = 48; if (S.tab !== "formulas" && S.tab !== "minhas") { if (!S.q.trim()) return; S.tab = "formulas"; S.open = null; window.scrollTo(0, 0); } }
       render();
@@ -786,6 +787,7 @@
     d.querySelector(".afp-title-in").focus();
   }
   function toast(t) {
+    document.querySelectorAll(".afp-toast").forEach(function (o) { o.remove(); });
     var n = document.createElement("div"); n.className = "afp-toast"; n.innerHTML = ic(/^(Informe|Corrija|Escolha|Imagem|Não|Sem |Uma das|Limite|Sua sessão|O e-mail não|O envio|Este envio|Complete|Favorita salva só|Logo salvo só)/.test(t) ? "aviso" : "ok", 16) + esc(t);
     n.setAttribute("role", "status"); var ms = Math.max(2200, 900 + t.length * 60);   // texto longo fica mais tempo
     document.body.appendChild(n); setTimeout(function () { n.classList.add("out"); }, ms - 400); setTimeout(function () { n.remove(); }, ms);
@@ -833,8 +835,10 @@
   }
   S.f = { esp: null, forma: null, via: null, tag: null, origem: "todas" }; S.ordem = "rel"; S.lim = 48;
   function soMedico(it) { if (it.med == null) it.med = regrasAtivo(it.f, "bloqueia").some(function (r) { return /^NUT-/.test(r.codigo); }); return it.med; }
+  function formaFiltro(it) { return FORMA_LIST.some(function (o) { return o.id === it.x.forma; }) ? it.x.forma : (it.f.forma || "").trim() ? "_outra" : "_sem"; }
+  var FORMA_EXTRA = [{ id: "_outra", nome: "Outras formas" }, { id: "_sem", nome: "Sem forma informada" }];
   function filtrar() {
-    var tem = !!(S.q || "").trim(), res = tem ? AFBusca.buscar(bidx(), S.q) : [], por = {}, r = [];
+    var tem = (S.q || "").trim().length > 1, res = tem ? AFBusca.buscar(bidx(), S.q) : [], por = {}, r = [];
     S.busca = res; res.forEach(function (x) { por[x.i] = x; });
     todas().forEach(function (it, i) {
       it.motivo = por[i] ? por[i].motivo : "";
@@ -843,7 +847,7 @@
       if (S.f.origem === "minhas" && !it.minha) return;
       if (S.f.origem === "laminas" && it.minha) return;
       if (S.f.esp && x.esp !== S.f.esp) return;
-      if (S.f.forma && x.forma !== S.f.forma) return;
+      if (S.f.forma && formaFiltro(it) !== S.f.forma) return;
       if (S.f.via && x.via.indexOf(norm(S.f.via)) !== 0) return;
       if (S.f.tag && x.tags.indexOf(norm(S.f.tag)) < 0) return;
       if (ehNutri() && (!viaNutri(x.via) || soMedico(it))) return;   // CRN só vê uso oral/sublingual e sem medicamento
@@ -885,12 +889,12 @@
     if (soMinhas) { S.f.origem = "minhas"; S.f.tela = 1; } else if (S.f.tela) { S.f.origem = "todas"; S.f.tela = 0; }   // só desfaz o filtro que a tela Meu receituário ligou
     var lista = todas(), itens = filtrar(), vis = itens.slice(0, S.lim);
     var esps = []; lista.forEach(function (it) { if (!it.minha && esps.indexOf(it.x.esp) < 0) esps.push(it.x.esp); }); esps.sort();
-    var formas = FORMA_LIST.filter(function (fo) { return lista.some(function (it) { return it.x.forma === fo.id; }); });
+    var formas = FORMA_LIST.concat(FORMA_EXTRA).filter(function (fo) { return lista.some(function (it) { return formaFiltro(it) === fo.id; }); });
     var vias = []; lista.forEach(function (it) { var vv = it.x.via; if (vv && vias.indexOf(vv) < 0) vias.push(vv); }); vias.sort();
     var nMinhas = (S.minhas || []).length;
     var ativosF = [];
     if (S.f.esp) ativosF.push(["esp", S.f.esp]);
-    if (S.f.forma) ativosF.push(["forma", (FORMA_LIST.filter(function (x) { return x.id === S.f.forma; })[0] || {}).nome]);
+    if (S.f.forma) ativosF.push(["forma", (FORMA_LIST.concat(FORMA_EXTRA).filter(function (x) { return x.id === S.f.forma; })[0] || {}).nome]);
     if (S.f.via) ativosF.push(["via", viaNome(S.f.via)]);
     if (S.f.tag) ativosF.push(["tag", "#" + S.f.tag]);
     if (S.q) ativosF.push(["q", "“" + S.q + "”"]);
@@ -1359,7 +1363,7 @@
     return true;
   }
   function telFmt(s) { var d = soDig(s); if (d.length === 13 && d.indexOf("55") === 0) d = d.slice(2); return d.length === 11 ? d.replace(/(\d{2})(\d{5})(\d{4})/, "($1) $2-$3") : d.length === 10 ? d.replace(/(\d{2})(\d{4})(\d{4})/, "($1) $2-$3") : s || ""; }
-  function emailOk(s) { return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s || ""); }
+  function emailOk(s) { return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s || "") && /^[\x21-\x7e]+$/.test(s); }
   function dataBR(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ""); return m ? m[3] + "/" + m[2] + "/" + m[1] : iso || ""; }
 
   /* ---------- via × forma farmacêutica (uso oral não mostra forma tópica e vice-versa) ---------- */
@@ -1608,11 +1612,11 @@
     g("pc-cpf").addEventListener("input", function () { mascara(this, cpfFmt); });
     d.addEventListener("input", function (e) { e.target.classList && e.target.classList.remove("afp-bad"); });
     d.querySelector("[data-ok]").addEventListener("click", function () {
-      var v = { nome: g("pc-nome").value.trim(), cpf: soDig(g("pc-cpf").value), nascimento: g("pc-nasc").value, telefone: soDig(g("pc-tel").value), email: g("pc-mail").value.trim(), obs: g("pc-obs").value.trim() };
+      var v = { nome: g("pc-nome").value.trim(), cpf: soDig(g("pc-cpf").value), nascimento: g("pc-nasc").value, telefone: soDig(g("pc-tel").value).replace(/^55(?=\d{10,11}$)/, ""), email: g("pc-mail").value.trim(), obs: g("pc-obs").value.trim() };
       var telRaw = g("pc-tel").value, hojeISO = new Date().toISOString().slice(0, 10);
       var dup = v.cpf && pacientes().some(function (x) { return x.id !== p.id && x.cpf === v.cpf; });
       var regras = [["pc-nome", v.nome.length >= 3, "Informe o nome do paciente."], ["pc-cpf", !v.cpf || cpfOk(v.cpf), "CPF inválido."], ["pc-cpf", !dup, "Já existe um paciente com este CPF."],
-        ["pc-tel", !/[A-Za-zÀ-ÿ]/.test(telRaw), "Telefone aceita só números."], ["pc-tel", !v.telefone || v.telefone.length >= 10, "Telefone incompleto (com DDD)."], ["pc-nasc", !v.nascimento || (v.nascimento >= "1900-01-01" && v.nascimento <= hojeISO), "Data de nascimento inválida."], ["pc-mail", !v.email || emailOk(v.email), "E-mail inválido."]];
+        ["pc-tel", !/[A-Za-zÀ-ÿ]/.test(telRaw), "Telefone aceita só números."], ["pc-tel", !v.telefone || v.telefone.length >= 10, "Telefone incompleto (com DDD)."], ["pc-tel", v.telefone.length <= 11, "Telefone com números a mais."], ["pc-nasc", !v.nascimento || (v.nascimento >= "1900-01-01" && v.nascimento <= hojeISO), "Data de nascimento inválida."], ["pc-mail", !v.email || emailOk(v.email), "E-mail inválido (sem acento nem espaço)."]];
       var ruim = regras.filter(function (r) { return !r[1]; });
       ruim.forEach(function (r) { g(r[0]).classList.add("afp-bad"); });
       if (ruim.length) { var m = g("pc-msg"); m.className = "afp-msg on"; m.textContent = ruim.map(function (r) { return r[2]; }).join(" "); return; }
@@ -1673,6 +1677,7 @@
     v.querySelectorAll("[data-novo]").forEach(function (b) { b.addEventListener("click", function () { formPaciente(null); }); });
     v.querySelector("[data-imp]").addEventListener("click", importarPlanilha);
     v.querySelectorAll("[data-az]").forEach(function (b) { b.addEventListener("click", function () { S.pacLetra = b.getAttribute("data-az"); S.pacOpen = null; render(); }); });
+    var azOn = v.querySelector('.afp-az-b[aria-pressed="true"]'); if (azOn && S.pacLetra) { var azBox = azOn.parentNode; azBox.scrollLeft = azOn.offsetLeft - azBox.offsetLeft - (azBox.clientWidth - azOn.offsetWidth) / 2; }   // a letra escolhida fica à vista
     var mp = v.querySelector("[data-maispac]"); if (mp) mp.addEventListener("click", function () { var y = window.scrollY; S.pacN += 30; render(); window.scrollTo({ top: y, behavior: "instant" }); });
     v.querySelectorAll("[data-edp]").forEach(function (b) { b.addEventListener("click", function () { formPaciente(pacientes().filter(function (x) { return x.id === b.getAttribute("data-edp"); })[0]); }); });
     v.querySelectorAll("[data-hist]").forEach(function (b) { b.addEventListener("click", function () { var id = b.getAttribute("data-hist"); S.pacOpen = S.pacOpen === id ? null : id; render(); }); });
@@ -1818,8 +1823,9 @@
           else p[m] = p[m] || v;
         });
         if (p.nome.length < 2) { semNome++; return; }
-        if (p.cpf && !cpfOk(p.cpf)) p.cpf = "";
-        if (p.email && !emailOk(p.email)) p.email = "";
+        var guarda = function (rot, v) { ajeitados++; p.obs = (p.obs ? p.obs + " · " : "") + rot + " na planilha: " + v; };
+        if (p.cpf && !cpfOk(p.cpf)) { guarda("CPF", p.cpf); p.cpf = ""; }
+        if (p.email && !emailOk(p.email)) { guarda("E-mail", p.email); p.email = ""; }
         var ch = norm(p.nome) + "|" + p.telefone;
         if ((p.cpf && cpfs[p.cpf]) || (chaves[ch] && (!p.cpf || chaves[ch].some(function (c) { return !c; })))) { iguais++; return; } /* homônimos com CPFs diferentes são pessoas diferentes */
         if (p.cpf) cpfs[p.cpf] = 1; chave(p); l.push(p); novos++;
@@ -1827,7 +1833,7 @@
       if (!lsUSet(LS_PAC, l)) { l.length = eram; return erro("Esta planilha é grande demais para guardar neste navegador. Nada foi importado: divida em partes menores ou deixe de fora a coluna de observações."); }
       sobePac(); d.fechar(); render();
       toast(novos + " paciente" + (novos === 1 ? "" : "s") + " importado" + (novos === 1 ? "" : "s"));
-      if (iguais || semNome || ajeitados) setTimeout(function () { alert(novos + " importados." + (iguais ? "\n" + iguais + " já estavam cadastrados (mesmo CPF ou nome+telefone)." : "") + (semNome ? "\n" + semNome + " linhas sem nome foram ignoradas." : "") + (ajeitados ? "\n" + ajeitados + " telefones ou datas inválidos foram para as observações do paciente." : "")); }, 300);
+      if (iguais || semNome || ajeitados) setTimeout(function () { alert(novos + " importados." + (iguais ? "\n" + iguais + " já estavam cadastrados (mesmo CPF ou nome+telefone)." : "") + (semNome ? "\n" + semNome + " linhas sem nome foram ignoradas." : "") + (ajeitados ? "\n" + ajeitados + (ajeitados === 1 ? " dado inválido (CPF, e-mail, telefone ou data) foi" : " dados inválidos (CPF, e-mail, telefone ou data) foram") + " para as observações do paciente." : "")); }, 300);
     });
   }
 
@@ -1914,10 +1920,10 @@
     var s = todas.filter(function (x) { return x.k === S.destK; })[0]; if (s && L.indexOf(s) < 0) L.push(s);
     return L;
   }
-  // quem recebe: a escolhida nesta receita; senão a favorita; senão a mais próxima até 30 km
+  // quem recebe: a escolhida nesta receita; senão a favorita. Nunca marca sozinho: receita não pode ir para loja que ninguém escolheu
   function destinoAtual(D) {
-    var tem = function (k) { return k && D.unid.concat(D.minhas).some(function (x) { return x.k === k; }); }, p = D.unid[0];
-    return tem(S.destK) ? S.destK : tem(favorita()) ? favorita() : p && p.d != null && p.d <= RAIO ? p.k : "";
+    var tem = function (k) { return k && D.unid.concat(D.minhas).some(function (x) { return x.k === k; }); };
+    return tem(S.destK) ? S.destK : tem(favorita()) ? favorita() : "";
   }
   /* menu de envio: abre depois de emitir, já com a farmácia escolhida na aba; "mostrar mais" abre todas */
   function menuFarmacia(comPdf, rec) {
@@ -1936,7 +1942,7 @@
     function pinta(foco) {
       var L = lista(), nPerto = D.unid.filter(function (x) { return x.d != null && x.d <= RAIO; }).length, x = acha(sel);
       box.innerHTML = (todas ? '<label class="afp-destq">' + ic("busca", 18) + '<input class="afp-in" type="search" placeholder="Buscar por cidade, bairro ou nome" aria-label="Buscar farmácia" value="' + esc(q) + '"></label>'
-          : '<p class="afp-ind">' + (nPerto ? "Mais próximas do consultório (CEP " + esc(S.perfil.cep) + ")" : D.geo ? "Nenhuma unidade até " + RAIO + " km do consultório. Veja todas ou envie para uma farmácia que você cadastrou." : "Não foi possível localizar o seu CEP agora. Escolha na lista completa.") + "</p>") +
+          : '<p class="afp-ind">' + (nPerto ? "Mais próximas do consultório (CEP " + esc(S.perfil.cep) + ")." + (x ? "" : " Escolha a farmácia que vai receber.") : D.geo ? "Nenhuma unidade até " + RAIO + " km do consultório. Veja todas ou envie para uma farmácia que você cadastrou." : "Não foi possível localizar o seu CEP agora. Escolha na lista completa.") + "</p>") +
         '<div class="afp-destl' + (todas ? " tds" : "") + '" role="radiogroup" aria-label="Farmácias">' + (L.map(function (y) { return cartaoDestino(y, y.k === sel, "afp-dest"); }).join("") || (todas ? '<p class="afp-ind">Nenhuma farmácia com esse nome ou cidade.</p>' : "")) + "</div>" +
         '<button type="button" class="afp-link" data-mais>' + (todas ? "Mostrar só as mais próximas" : "Mostrar mais") + "</button>" +
         (x ? '<label class="afp-favck"><input type="checkbox"' + (favorita() === x.k || salvar ? " checked" : "") + "><span><b>Salvar como favorita</b><small>Ela já vem escolhida nas próximas receitas.</small></span></label>" : "") +
@@ -1987,7 +1993,7 @@
       var box = S.el.querySelector("#afp-farms"); if (!box) return;
       var L = opcoesFarm(D), sel = destinoAtual(D), ant = box.querySelector(".afp-destl"), rol = ant ? ant.scrollTop : 0;
       box.innerHTML = (L.length ? '<div class="afp-destl" role="radiogroup" aria-label="Farmácia que recebe a receita">' + L.map(function (x) { return cartaoDestino(x, x.k === sel, "afp-farm"); }).join("") + "</div>" : "") +
-        '<p class="afp-hint">' + (L.some(function (x) { return x.d != null && x.d <= RAIO; }) ? "Unidades até " + RAIO + " km do consultório" + (D.minhas.length ? " e as que você cadastrou" : "") + ". Se você não escolher, vai a " + (favorita() ? "favorita" : "mais próxima") + "."
+        '<p class="afp-hint">' + (L.some(function (x) { return x.d != null && x.d <= RAIO; }) ? "Unidades até " + RAIO + " km do consultório" + (D.minhas.length ? " e as que você cadastrou" : "") + (sel ? "." : ". Marque a que vai receber.")
           : D.geo ? "Nenhuma unidade até " + RAIO + " km do consultório. Ao enviar, escolha na lista completa." : "Não foi possível localizar o seu CEP agora. Ao enviar, escolha na lista completa.") + "</p>";
       if (ant) box.querySelector(".afp-destl").scrollTop = rol;
     }).catch(function () { var box = S.el.querySelector("#afp-farms"); if (box) box.innerHTML = '<p class="afp-ind">Não foi possível carregar as farmácias agora. Tente de novo ao enviar.</p>'; });
