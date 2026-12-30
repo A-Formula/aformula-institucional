@@ -11,6 +11,46 @@
   ],
   "redirects": [
     {
+      "source": "/contato/",
+      "destination": "/contato",
+      "permanent": true
+    },
+    {
+      "source": "/sobre-nos/",
+      "destination": "/sobre-nos",
+      "permanent": true
+    },
+    {
+      "source": "/blog/",
+      "destination": "/blog",
+      "permanent": true
+    },
+    {
+      "source": "/pet/",
+      "destination": "/pet",
+      "permanent": true
+    },
+    {
+      "source": "/receita/",
+      "destination": "/receita",
+      "permanent": true
+    },
+    {
+      "source": "/encontre-uma-loja/",
+      "destination": "/encontre-uma-loja",
+      "permanent": true
+    },
+    {
+      "source": "/lgpd/",
+      "destination": "/lgpd",
+      "permanent": true
+    },
+    {
+      "source": "/download/",
+      "destination": "/download",
+      "permanent": true
+    },
+    {
       "source": "/a-formula-mais/",
       "destination": "/a-formula-mais",
       "permanent": true
