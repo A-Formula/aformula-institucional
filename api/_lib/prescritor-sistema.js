@@ -327,6 +327,25 @@ function limparMinhas(lista) {
   return out;
 }
 
+const MAX_PACIENTES = 3000;
+// Só o cadastro do paciente (identificação e contato) vai para a conta. Observações e histórico de receitas
+// são dado de saúde: ficam no navegador do médico e não chegam aqui. Campo fora do padrão recusa a gravação.
+function limparPacientes(lista) {
+  if (!Array.isArray(lista) || lista.length > MAX_PACIENTES) return null;
+  const out = [], vistos = new Set();
+  for (const p of lista) {
+    if (!p || typeof p !== "object") return null;
+    const t = (v) => String(v == null ? "" : v).trim();
+    const o = { id: t(p.id), nome: t(p.nome), cpf: t(p.cpf), nascimento: t(p.nascimento), telefone: t(p.telefone), email: t(p.email) };
+    if (!/^[a-z0-9-]{4,40}$/.test(o.id) || vistos.has(o.id)) return null;
+    if (o.nome.length < 2 || o.nome.length > 160 || /[\u0000-\u001f\u007f]/.test(o.nome)) return null;
+    if (!/^\d{0,11}$/.test(o.cpf) || !/^(\d{4}-\d{2}-\d{2})?$/.test(o.nascimento) || !/^\d{0,20}$/.test(o.telefone)) return null;
+    if (o.email.length > 160 || /[\s<>"\u0000-\u001f]/.test(o.email)) return null;
+    vistos.add(o.id); out.push(o);
+  }
+  return out;
+}
+
 // Banco fora do ar vira 503 com texto, nunca resposta pela metade: perfil sem registro faria sair receita sem o
 // número do conselho, e lista vazia faria a tela dizer que o médico não tem fórmulas.
 module.exports = async (req, res) => {
@@ -379,6 +398,21 @@ async function atender(req, res) {
     if (body.registro !== undefined) {
       const r = await trocarRegistro(q, body.registro);
       return res.status(r.code).json(r.code === 200 ? { ok: true, registro: r.novo, registroNovo: r.registroNovo } : { ok: false, error: r.error });
+    }
+    if (body.pacientes !== undefined) {
+      const m = limparPacientes(body.pacientes);
+      if (!m) return res.status(400).json({ ok: false, error: "validation" });
+      if (Buffer.byteLength(JSON.stringify(m)) > 700000) return res.status(413).json({ ok: false, error: "tamanho" }); // teto do documento no Firestore: 1 MiB
+      // revPac = versão que a tela tinha. Outro aparelho gravou depois: devolve 409 com a lista atual, e a tela junta as duas.
+      const alvo = q.db.collection("prescriber_pacientes").doc(q.email);
+      const r = await q.db.runTransaction(async (tx) => {
+        const d = await tx.get(alvo), atual = d.exists ? d.data() : {}, rev = atual.rev || 0;
+        if (!Number.isInteger(body.revPac) || body.revPac !== rev) return { velho: true, rev, pacientes: atual.itens || [] };
+        tx.set(alvo, { itens: m, rev: rev + 1, em: FieldValue.serverTimestamp() });
+        return { rev: rev + 1 };
+      });
+      if (r.velho) return res.status(409).json({ ok: false, error: "rev", rev: r.rev, pacientes: r.pacientes });
+      return res.status(200).json({ ok: true, total: m.length, rev: r.rev });
     }
     if (body.minhas) {
       const m = limparMinhas(body.minhas);
@@ -435,12 +469,14 @@ async function atender(req, res) {
 
   // Perfil: cadastro aprovado (coleção só-admin; lida aqui pelo servidor) + consultório.
   // Tudo ao mesmo tempo; só a geolocalização espera o cadastro (é dele que sai o CEP).
-  let d = {}, minhas = [], minhasRev = 0, midia = null;
+  let d = {}, minhas = [], minhasRev = 0, midia = null, pacientes = [], pacientesRev = 0;
   const [geo, lam] = await Promise.all([
     q.ref.get().then((p) => { if (p.exists) d = p.data() || {}; return geoDoPerfil(q, d); }),
     laminas(q.db),
     q.db.collection("prescriber_minhas").doc(q.email).get()
       .then((m) => { if (m.exists) { minhas = m.data().itens || []; minhasRev = m.data().rev || 0; } }),
+    q.db.collection("prescriber_pacientes").doc(q.email).get()
+      .then((m) => { if (m.exists) { pacientes = m.data().itens || []; pacientesRev = m.data().rev || 0; } }),
     comPrazo(q.db.collection("prescriber_midia").doc(q.email).get().then((m) => (m.exists && m.data()) || {}), 1500)
       .then((m) => { midia = m; }).catch(() => {}), // null = falhou ou demorou: a tela abre sem as imagens
   ]);
@@ -460,6 +496,6 @@ async function atender(req, res) {
   if (!midia) perfil.midiaFalhou = true;
   perfil.registroNovo = !!d.trocaRegistro; // trocado e ainda não visto pela equipe
   const iguais = !!(req.query && req.query.versao === lam.versao);
-  return res.status(200).json({ ok: true, perfil, versao: lam.versao, ...(iguais ? { laminasIguais: true } : { laminas: lam.lista }), minhas, minhasRev });
+  return res.status(200).json({ ok: true, perfil, versao: lam.versao, ...(iguais ? { laminasIguais: true } : { laminas: lam.lista }), minhas, minhasRev, pacientes, pacientesRev });
 }
 module.exports.limparRegistro = limparRegistro;

@@ -145,7 +145,7 @@
 
   /* ---------- montagem ---------- */
   function mount(el, getToken, access) {
-    S.root = el; S.getToken = getToken; S.access = access || {}; S.perfil = {}; S.pac = null; S.farm = null; S.pacId = null;
+    S.root = el; S.getToken = getToken; S.access = access || {}; S.perfil = {}; S.pac = null; S.pacRev = null; S.pacUlt = null; S.farm = null; S.pacId = null;
     el.innerHTML = '<div class="afp-loading" role="status" style="display:flex;flex-direction:column;align-items:center;gap:14px;padding:18vh 20px;color:#64748b;font:500 15px system-ui,sans-serif"><span style="width:34px;height:34px;border-radius:50%;border:3px solid currentColor;border-right-color:transparent;animation:afpspin .8s linear infinite"></span>Carregando…<style>@keyframes afpspin{to{transform:rotate(360deg)}}</style></div>';
     // TRAVA: fora do piloto (403) ou com qualquer erro, o sistema some e a página fica exatamente como antes.
     function sair() { if (el.parentNode) el.parentNode.removeChild(el); document.dispatchEvent(new Event("afp-off")); }
@@ -161,9 +161,10 @@
       if (x.laminasIguais && guarda) x.laminas = guarda.laminas;
       if ((x.midiaFalhou || (x.perfil || {}).midiaFalhou) && guarda) { x.perfil.foto = guarda.perfil.foto; x.perfil.logo = guarda.perfil.logo; }
       if (dono) lsSet(chave, { versao: x.versao || "", laminas: x.laminas, perfil: x.perfil, minhas: x.minhas, minhasRev: x.minhasRev });
-      if (!abriu) return abrir(x);
+      if (!abriu) { abrir(x); juntaPac(x.pacientes, x.pacientesRev); if (S.tab === "pacientes" && !document.querySelector(".afp-modal")) render(); return; }
       // já aberto pelo cache: troca os dados sem atrapalhar quem está usando
       var igual = JSON.stringify([guarda.perfil, guarda.minhas, guarda.versao]) === JSON.stringify([x.perfil, x.minhas, x.versao]);
+      juntaPac(x.pacientes, x.pacientesRev); if (S.tab === "pacientes" && !document.querySelector(".afp-modal") && !S.tourOn) render();
       if (S.rev !== (guarda.minhasRev || 0)) return;   // a pessoa já salvou algo nesta sessão: o que está na tela é mais novo
       S.laminas = x.laminas || []; S.minhas = x.minhas || []; S.rev = x.minhasRev || 0; invalidar(); aplicarPerfil(x.perfil || {});
       if (!igual && !document.querySelector(".afp-modal") && !S.tourOn && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || "")) { if (S.perfil.consultorioCompleto) render(); else viewConsultorio(false); }
@@ -450,7 +451,7 @@
     ];
   }
   function sairConta() {
-    var some = [plural(pacientes().length, "paciente com o histórico", "pacientes com o histórico", ""), plural(farmacias().length, "farmácia parceira", "farmácias parceiras", ""), lsU(LS_POS, []).length ? "posologias salvas" : "", S.rx.length ? "a receita em andamento" : ""].filter(Boolean);
+    var some = [pacientes().some(function (p) { return (p.historico || []).length || p.obs; }) ? "o histórico de receitas e as observações dos pacientes (o cadastro deles continua na sua conta)" : "", plural(farmacias().length, "farmácia parceira", "farmácias parceiras", ""), lsU(LS_POS, []).length ? "posologias salvas" : "", S.rx.length ? "a receita em andamento" : ""].filter(Boolean);
     if (some.length && !confirm("Estes dados ficam neste navegador e serão apagados ao sair: " + some.join(", ") + ".\n\nSair mesmo assim?")) return;
     var b = document.getElementById("pa-sair"); if (b) b.click();
   }
@@ -1245,14 +1246,55 @@
   /* ======================================================================
      Ajustes da reunião 27/11: pacientes, farmácias parceiras, envio,
      carrinho, download/zoom das lâminas, posologias rápidas.
-     Pacientes e farmácias ficam SÓ neste navegador (por conta), como a receita.
+     Farmácias ficam SÓ neste navegador (por conta), como a receita. Do paciente, o cadastro vai para a conta.
      ====================================================================== */
   function uid() { return norm((S.perfil && S.perfil.email) || (S.access && S.access.email) || "local").replace(/[^a-z0-9@._-]/g, ""); }
   function lsU(k, d) { return lsGet(k + ":" + uid(), d); }
   function lsUSet(k, v) { return lsSet(k + ":" + uid(), v); }
   var LS_PAC = "afp-pacientes-v1", LS_FARM = "afp-farmacias-v1", LS_POS = "afp-posologias-v1";
   function pacientes() { return S.pac || (S.pac = lsU(LS_PAC, [])); }
-  function salvarPac() { var ok = lsUSet(LS_PAC, S.pac); S.pacSolto = !ok; if (!ok) toast("Não foi possível salvar neste navegador"); return ok; }
+  function salvarPac() { var ok = lsUSet(LS_PAC, S.pac); S.pacSolto = !ok; if (!ok) toast("Não foi possível salvar neste navegador"); else sobePac(); return ok; }
+  /* O CADASTRO do paciente (nome, CPF, nascimento, telefone, e-mail) fica guardado na conta, para abrir em qualquer
+     aparelho. Observações e histórico de receitas são dado de saúde: continuam só neste navegador. */
+  function cadPac(p) { return { id: p.id, nome: p.nome || "", cpf: p.cpf || "", nascimento: p.nascimento || "", telefone: p.telefone || "", email: p.email || "" }; }
+  function cadTodos() { return pacientes().filter(function (p) { return p && p.id && (p.nome || "").trim().length > 1; }).map(cadPac); }
+  // junta a lista da conta com a deste navegador: da conta vem o cadastro; daqui, observações e histórico
+  function juntaPac(serv, rev) {
+    if (!Array.isArray(serv)) return;   // servidor antigo: segue só no navegador
+    var local = lsU(LS_PAC, []), porId = {}, sujo = !!lsU(LS_PAC + "-sujo", 0) || (!rev && local.length > 0), tem = {};
+    local.forEach(function (p) { if (p && p.id) porId[p.id] = p; });
+    var out = serv.map(function (s) { tem[s.id] = 1; var l = porId[s.id] || {}; return sujo && porId[s.id] ? l : Object.assign({ obs: l.obs || "", historico: l.historico || [] }, s); });
+    if (sujo) local.forEach(function (p) { if (p && p.id && !tem[p.id]) out.push(p); });   // o que ainda não subiu não se perde
+    S.pac = out; S.pacRev = rev || 0; S.pacUlt = sujo ? null : JSON.stringify(serv.map(cadPac)); lsUSet(LS_PAC, out);
+    if (sujo) sobePac();
+  }
+  function sobePac() {
+    if (S.pacRev == null) return;   // a conta ainda não respondeu (ou não guarda pacientes)
+    var lista = cadTodos(), txt = JSON.stringify(lista);
+    if (txt === S.pacUlt) { lsUSet(LS_PAC + "-sujo", 0); return; }   // só histórico ou observação mudou: nada a subir
+    lsUSet(LS_PAC + "-sujo", 1);
+    if (S.pacIndo) { S.pacDeNovo = 1; return; }
+    S.pacIndo = 1;
+    var fim = function (ok) {
+      S.pacIndo = 0;
+      if (S.pacDeNovo) { S.pacDeNovo = 0; return sobePac(); }
+      if (!ok && !S.pacAvisou) { S.pacAvisou = 1; toast("Pacientes salvos só neste navegador por enquanto"); }
+    };
+    (function manda(vez) {
+      enviar({ pacientes: lista, revPac: S.pacRev }).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          if (r.ok) { S.pacRev = j.rev; S.pacUlt = txt; S.pacAvisou = 0; if (JSON.stringify(cadTodos()) === txt) lsUSet(LS_PAC + "-sujo", 0); else S.pacDeNovo = 1; return fim(true); }
+          if (r.status === 409 && !vez && Array.isArray(j.pacientes)) {   // outro aparelho gravou antes: junta e tenta de novo
+            var tem = {}; pacientes().forEach(function (p) { tem[p.id] = 1; });
+            j.pacientes.forEach(function (s) { if (!tem[s.id]) S.pac.push(Object.assign({ obs: "", historico: [] }, s)); });
+            S.pacRev = j.rev; lsUSet(LS_PAC, S.pac); lista = cadTodos(); txt = JSON.stringify(lista); return manda(1);
+          }
+          if (r.status === 413 || r.status === 400) { S.pacAvisou = 1; toast(r.status === 413 ? "Cadastro de pacientes grande demais para guardar na conta" : "Algum paciente tem dado fora do padrão e não foi para a conta"); }
+          fim(false);
+        });
+      }).catch(function () { fim(false); });
+    })(0);
+  }
   // antes de gravar, parte do que está no navegador: outra aba pode ter registrado uma receita. Se a última gravação falhou, vale a memória.
   function relePac() { if (!S.pacSolto) S.pac = null; return pacientes(); }
   function farmacias() { return S.farm || (S.farm = lsU(LS_FARM, [])); }
@@ -1547,7 +1589,7 @@
       '<div class="afp-two">' + campo("pc-cpf", "CPF", cpfFmt(p.cpf), 'inputmode="numeric" placeholder="000.000.000-00"') + campo("pc-nasc", "Data de nascimento", p.nascimento, 'type="date" min="1900-01-01" max="' + new Date().toISOString().slice(0, 10) + '"') + "</div>" +
       '<div class="afp-two">' + campo("pc-tel", "Telefone / WhatsApp", telFmt(p.telefone), 'type="tel" placeholder="(11) 90000-0000"') + campo("pc-mail", "E-mail", p.email, 'type="email" placeholder="paciente@email.com"') + "</div>" +
       '<label class="afp-full"><span>Observações</span><textarea class="afp-in" id="pc-obs" rows="2" placeholder="Alergias, restrições…">' + esc(p.obs) + "</textarea></label>" +
-      '<p class="afp-hint">' + ic("escudo", 14) + "O cadastro de pacientes fica neste navegador e é apagado ao sair. Ao enviar a receita por e-mail, o nome e o PDF passam pelo nosso servidor até o destinatário; não ficam guardados.</p>" +
+      '<p class="afp-hint">' + ic("escudo", 14) + "Nome, CPF, nascimento, telefone e e-mail ficam guardados na sua conta. Observações e histórico de receitas ficam só neste navegador e são apagados ao sair. Ao enviar a receita por e-mail, o PDF passa pelo nosso servidor até o destinatário; não fica guardado.</p>" +
       '<p class="afp-msg" id="pc-msg"></p>',
       (novo ? "<span></span>" : '<button class="afp-link afp-del" data-del>' + ic("lixo", 16) + " Excluir</button>") +
       '<div class="afp-dlg-fa"><button class="afp-ghost" data-close>Cancelar</button><button class="afp-btn" data-ok>' + ic("ok", 18) + " Salvar paciente</button></div>");
@@ -1616,7 +1658,7 @@
       }).join("") + "</div>" + (resto ? '<button type="button" class="afp-ghost afp-mais-pac" data-maispac>Mostrar mais ' + Math.min(30, resto) + " de " + resto + " restantes</button>" : "")
         : '<div class="afp-emptybox">' + ic("receituario", 34) + "<b>" + (pacientes().length ? "Nenhum paciente com essa busca" : "Nenhum paciente cadastrado") + "</b>" +
           "<p>Cadastre com nome, CPF, telefone e e-mail, ou importe a planilha do sistema da sua clínica (CSV ou Excel).</p></div>") +
-      '<p class="afp-hint">' + ic("escudo", 14) + "O cadastro de pacientes fica neste navegador e é apagado ao sair da conta. Em outro computador, importe a planilha de novo.</p>";
+      '<p class="afp-hint">' + ic("escudo", 14) + "O cadastro dos pacientes fica guardado na sua conta e abre em qualquer aparelho. Observações e histórico de receitas ficam só neste navegador e são apagados ao sair.</p>";
     v.querySelectorAll("[data-novo]").forEach(function (b) { b.addEventListener("click", function () { formPaciente(null); }); });
     v.querySelector("[data-imp]").addEventListener("click", importarPlanilha);
     v.querySelectorAll("[data-az]").forEach(function (b) { b.addEventListener("click", function () { S.pacLetra = b.getAttribute("data-az"); S.pacOpen = null; render(); }); });
@@ -1772,7 +1814,7 @@
         if (p.cpf) cpfs[p.cpf] = 1; chave(p); l.push(p); novos++;
       });
       if (!lsUSet(LS_PAC, l)) { l.length = eram; return erro("Esta planilha é grande demais para guardar neste navegador. Nada foi importado: divida em partes menores ou deixe de fora a coluna de observações."); }
-      d.fechar(); render();
+      sobePac(); d.fechar(); render();
       toast(novos + " paciente" + (novos === 1 ? "" : "s") + " importado" + (novos === 1 ? "" : "s"));
       if (iguais || semNome || ajeitados) setTimeout(function () { alert(novos + " importados." + (iguais ? "\n" + iguais + " já estavam cadastrados (mesmo CPF ou nome+telefone)." : "") + (semNome ? "\n" + semNome + " linhas sem nome foram ignoradas." : "") + (ajeitados ? "\n" + ajeitados + " telefones ou datas inválidos foram para as observações do paciente." : "")); }, 300);
     });
@@ -1968,7 +2010,7 @@
         : homonimos().length > 1 ? '<p class="afp-fg">Há ' + homonimos().length + ' pacientes com este nome. Qual deles?</p>' + homonimos().map(function (x) {
             return '<button type="button" class="afp-ghost afp-homo" data-homo="' + esc(x.id) + '">' + esc([x.cpf ? "CPF " + cpfFmt(x.cpf) : "Sem CPF", x.nascimento ? "nasc. " + dataBR(x.nascimento) : "", telFmt(x.telefone)].filter(Boolean).join(" · ")) + "</button>"; }).join("")
         : '<button class="afp-link" data-novopac>' + ic("mais", 16) + (S.paciente ? " Cadastrar “" + esc(S.paciente) + "” como paciente" : " Cadastrar novo paciente") + "</button>") +
-      '<p class="afp-hint">' + ic("escudo", 14) + (p ? "O cadastro de pacientes fica neste navegador. A receita emitida entra no histórico do paciente." : "Só paciente cadastrado tem histórico. Cadastre para guardar esta receita nele.") + "</p></section>";
+      '<p class="afp-hint">' + ic("escudo", 14) + (p ? "A receita emitida entra no histórico do paciente, que fica só neste navegador." : "Só paciente cadastrado tem histórico. Cadastre para guardar esta receita nele.") + "</p></section>";
   }
   function homonimos() { var n = norm((S.paciente || "").trim()); return n ? pacientes().filter(function (x) { return norm(x.nome) === n; }) : []; }
   function wirePaciente(v, aoMudar) {
