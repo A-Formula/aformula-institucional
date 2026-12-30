@@ -1789,15 +1789,26 @@ ol,ul{margin:0;padding:0;list-style:none}
 
 
 <script id="news-backend">(function(){
-/* registrado ANTES do a28.js: captura o e-mail (o a28 limpa o input) e envia pro backend.
-   O feedback visual "Inscrito! ✓" continua sendo do a28. */
+/* registrado ANTES do a28.js e dono do formulário: só diz "Inscrito" depois que o servidor confirma.
+   E-mail inválido ou falha no envio: campo em vermelho e aviso curto no botão. */
 var f=document.getElementById("newsForm");if(!f)return;
-f.addEventListener("submit",function(){
-  var i=f.querySelector("input"),v=(i&&i.value||"").trim();
-  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v))return;
+var i=f.querySelector("input"),b=f.querySelector("button"),txt=b.textContent,t=0;
+var st=document.createElement("style");st.textContent="#newsForm input.news-bad{outline:2px solid #e5484d;outline-offset:2px}";document.head.appendChild(st);
+function fala(m,ok){clearTimeout(t);b.disabled=false;b.textContent=m;i.classList.toggle("news-bad",!ok);if(ok)i.removeAttribute("aria-invalid");else i.setAttribute("aria-invalid","true");t=setTimeout(function(){b.textContent=txt;},ok?2600:3200);}
+i.addEventListener("input",function(){i.classList.remove("news-bad");i.removeAttribute("aria-invalid");});
+f.addEventListener("submit",function(e){
+  e.preventDefault();e.stopImmediatePropagation();
+  if(b.disabled)return;
+  var v=(i.value||"").trim();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(v)){fala("E-mail inválido",false);i.focus();return;}
+  clearTimeout(t);b.disabled=true;b.textContent="Enviando…";
   fetch("/api/newsletter",{method:"POST",headers:{"Content-Type":"application/json"},
     body:JSON.stringify({email:v,source:"home"})})
-    .then(function(r){if(r&&r.ok&&window.gtag)gtag('event','newsletter_signup',{form_location:'home'});}).catch(function(){});
+    .then(function(r){
+      if(!r||!r.ok){fala("Tente de novo",false);return;}
+      if(window.gtag)gtag('event','newsletter_signup',{form_location:'home'});
+      i.value="";fala("Inscrito! ✓",true);
+    }).catch(function(){fala("Tente de novo",false);});
 });
 })();</script>
 <script src="index_assets/a28.js"></script>

@@ -729,7 +729,7 @@ async function erroDaApi(r,j){
 /* ---------- NAV ---------- */
 document.querySelectorAll('.nav-item').forEach(b=>b.addEventListener('click',()=>{
   document.querySelectorAll('.nav-item').forEach(x=>x.classList.remove('active'));
-  b.classList.add('active'); router(b.dataset.view);
+  b.classList.add('active'); inboxRecorte=null; router(b.dataset.view);
 }));
 // Cada tela pega um número ao abrir. Resposta que chega depois de a pessoa trocar de aba (ou clicar
 // duas vezes na mesma) é descartada; sem isso ela seria desenhada na tela errada.
@@ -739,8 +739,13 @@ const abreTela=()=>{ const n=++telaN; return ()=>n===telaN; };
    e o operador CHEGAR neles em um clique — número sem caminho de volta pros dados é slide, não
    painel. Consumido uma única vez (vInbox → consumirPreset) pra não grudar no filtro. */
 let inboxPreset=null;
-function irParaInbox(preset){
-  inboxPreset=preset||null;
+/* Recorte vindo do funil (período + motivo da rota): não cabe nos filtros da tela, então vai à parte e
+   aparece ao lado da contagem, com botão de remover. Sem ele, "157 em 90 dias" abria a lista de sempre. */
+let inboxRecorte=null;
+const noRecorte=(r,m)=>!r||(msDe(m)>=r.desde&&(!r.pede||ASSUNTOS_UNIDADE.has(m.assunto))&&(!r.outros||!ASSUNTOS_UNIDADE.has(m.assunto))
+  &&(!r.motivo||m.rotaMotivo===r.motivo)&&(!r.semRota||(!m.rotaUnidade&&m.rotaMotivo===null))&&(!r.semDado||m.rotaMotivo===undefined));
+function irParaInbox(preset,recorte){
+  inboxPreset=preset||null; inboxRecorte=recorte||null;
   document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('active',x.dataset.view==='inbox'));
   router('inbox');
 }
@@ -834,9 +839,9 @@ async function vInbox(){
   <div id="rows">Carregando…</div>`;
   /* `all` = o que está na memória. Sem filtro, a tela abre com as 100 mais recentes e os totais vêm
      de contagem no banco. Buscar, filtrar ou exportar lê o restante uma vez e guarda na sessão. */
-  let all=[], current=[], silenciar=false, vis=POR_VEZ, nomesLojas=[];
+  let all=[], current=[], silenciar=false, vis=POR_VEZ, nomesLojas=[], lendo=null;
   const CAMPOS=['#if-status','#if-assunto','#if-unidade','#if-uf','#if-mkt','#if-q'];
-  const temFiltro=()=>CAMPOS.some(c=>$(c).value.trim());
+  const temFiltro=()=>!!inboxRecorte||CAMPOS.some(c=>$(c).value.trim());
   const totalDe=()=>L.completo?all.length:L.n?L.n.total:null;
   /* Depois de sincronizarFiltros (que já criou as <option>) e antes do apply: o preset precisa
      das opções existindo pra o value pegar. */
@@ -881,15 +886,18 @@ async function vInbox(){
     // Contagem fora do ar não impede ler as mensagens: a tela diz "últimas N" e segue.
     await contaMsgs(L).catch(e=>console.error('[inbox] contagem',e.message));
     if(!L.completo) nomesLojas=await getLojas().then(l=>l.map(x=>x.nome),()=>[]);
+    if(!viva()) return;
+    // As 100 mais recentes aparecem na hora; o histórico inteiro vem em seguida, porque mapa e gráficos
+    // feitos só com as últimas 100 mostravam um retrato falso da rede.
+    if(!L.completo&&!lendo) lendo=carregar(L).then(()=>{ lendo=null; refletir(); },()=>{ lendo=null; refletir(); });
     refletir();
   }
   // Lê o que falta para a busca, o filtro ou a planilha alcançarem tudo.
-  let lendo=null;
   function lerTudo(){
-    if(lendo) return;
     const t=totalDe();
     $('#i-count').textContent='Procurando em todas as mensagens'+(t?` (${t})`:'')+'…';
     $('#dash').innerHTML=''; $('#rows').innerHTML='<div class="empty">Procurando em todas as mensagens…</div>';
+    if(lendo) return;   // já está vindo: quando chegar, a tela aplica o filtro
     lendo=carregar(L).then(()=>{ lendo=null; refletir(); },()=>{ lendo=null; if(!viva()) return;
       if(!temFiltro()) return refletir();
       $('#i-count').textContent=''; falhou('#rows','todas as mensagens',apply); });
@@ -899,7 +907,7 @@ async function vInbox(){
           uf=$('#if-uf').value, mk=$('#if-mkt').value, q=$('#if-q').value;
     if(!L.em) return;   // ainda sem resposta do banco: nada a filtrar, e lista vazia seria mentira
     if(temFiltro()&&!L.completo) return lerTudo();
-    current=all.filter(m=>(!st||(m.status||'new')===st)&&(!as||m.assunto===as)
+    current=all.filter(m=>(!st||(m.status||'new')===st)&&(!as||m.assunto===as)&&noRecorte(inboxRecorte,m)
       &&(!uf||ufDe(m)===uf)
       &&(!un|| (un===F_FORA ? m.foraDeRaio===true : un===F_NONE ? (!m.unidade&&!m.foraDeRaio) : unidadeDe(m)===un))
       &&(mk===''||(mk==='1'?!!m.marketing:!m.marketing))
@@ -918,9 +926,14 @@ async function vInbox(){
   }
   function contagem(){
     const n=novasDe(L);
+    const rec=inboxRecorte;
     $('#i-count').textContent=(L.completo?`${current.length} de ${all.length} mensagem(ns)`
         :L.n?`Últimas ${all.length} de ${L.n.total} mensagens`:`Últimas ${all.length} mensagens (não foi possível contar o total agora)`)
       +(n==null?'':` · ${n} nova(s)`)+'. '+hora(L.em);
+    if(rec){
+      $('#i-count').insertAdjacentHTML('beforeend',` <span class="chip">Do funil: ${esc(rec.titulo)}</span> <button class="btn btn--ghost btn--sm" id="i-recorte">Remover</button>`);
+      $('#i-recorte').addEventListener('click',()=>{ inboxRecorte=null; CAMPOS.forEach(c=>$(c).value=''); apply(); });
+    }
   }
 
   /* ----- dashboard ----- */
@@ -1138,7 +1151,7 @@ async function vInbox(){
         </div>
         <div id="graf">${!parcial?areaChart(serie(list)):L.series[periodo]?areaChart(L.series[periodo]):'<p class="dash-empty">Carregando o gráfico…</p>'}</div>
       </div>
-      ${parcial?`<div class="bfbar"><div class="t">O mapa e as listas abaixo mostram só as <strong>últimas ${list.length}</strong>${N?` de ${N.total}`:''} mensagens.</div>
+      ${parcial&&lendo?`<div class="bfbar"><div class="t">Carregando o histórico completo${N?` (${N.total} mensagens)`:''} para montar o mapa e os gráficos…</div></div>`:`${parcial?`<div class="bfbar"><div class="t">O mapa e as listas abaixo mostram só as <strong>últimas ${list.length}</strong>${N?` de ${N.total}`:''} mensagens.</div>
         <button class="btn btn--ghost btn--sm" id="ler-tudo">Calcular com todas</button></div>`:''}
       <div class="panels">
         <div class="panel"><h3>Mapa de leads <span class="cnt">${porUf.length} UF(s) · ${cidadesN(list)} cidade(s)</span></h3>
@@ -1162,14 +1175,14 @@ async function vInbox(){
             ? `A mais de 150 km da unidade mais próxima — foram pro localizador, não pra uma loja. É o mapa de expansão.`
             : parcial?'Nenhum entre as últimas mensagens.':'Nenhum lead fora do raio de 150 km. A rede cobre toda a demanda que chegou.'}</p>
           ${fora.length?bars(porPraca,list.length,'praca',null,'praca'):''}</div>
-      </div>`;
+      </div>`}`;
     if(parcial){
-      $('#ler-tudo').addEventListener('click',lerTudo);
+      const lt=$('#ler-tudo'); if(lt) lt.addEventListener('click',lerTudo);
       if(!L.series[periodo]) serieContada().then(b=>{ const g=$('#graf'); if(viva()&&g&&!L.completo&&L.series[periodo]===b){ g.innerHTML=areaChart(b); wireTips(g); } },
         ()=>{ const g=$('#graf'); if(viva()&&g) g.innerHTML='<p class="dash-empty">Não foi possível carregar o gráfico agora.</p>'; });
     }
     wireTips($('#dash'));
-    renderMapa(list, $('#if-uf').value);   // assíncrono: o mapa preenche o vão quando a geometria chega
+    if($('#mapa')) renderMapa(list, $('#if-uf').value);   // assíncrono: o mapa preenche o vão quando a geometria chega
     $('#dash').querySelectorAll('[data-exp]').forEach(b=>b.addEventListener('click',()=>{
       const k=b.dataset.exp; expandido[k]=!expandido[k]; renderDash(list);
     }));
@@ -1285,7 +1298,7 @@ async function vInbox(){
   let espera; const digitou=()=>{ clearTimeout(espera); espera=setTimeout(()=>{ if(viva()) filtrar(); },250); };
   CAMPOS.slice(0,5).forEach(s=>$(s).addEventListener('change',filtrar));
   $('#if-q').addEventListener('input',digitou);
-  $('#if-clear').addEventListener('click',()=>{CAMPOS.forEach(s=>$(s).value='');filtrar();});
+  $('#if-clear').addEventListener('click',()=>{inboxRecorte=null;CAMPOS.forEach(s=>$(s).value='');filtrar();});
   $('#i-csv').addEventListener('click',async()=>{
     if(!L.completo){
       const falta=L.n?L.n.total-all.length:null, b=$('#i-csv');
@@ -1796,7 +1809,7 @@ async function vCliques(){
   const step=(n,l,sub,dim)=>`<div class="fstep${dim?' dim':''}"><div class="fn">${n}</div>
     <div class="fl">${l}</div><div class="fs">${sub}</div></div>`;
   const gap=(val,l)=>`<div class="fgap"><span class="arw">──▶</span><span class="fpc">${val}</span><span class="fpl">${l}</span></div>`;
-  const row=(cls,n,t,d,preset)=>`<button class="leakrow ${cls}"${preset?` data-ib='${escAtr(JSON.stringify(preset))}'`:' disabled'}>
+  const row=(cls,n,t,d,preset)=>`<button class="leakrow ${cls}"${preset?` data-ib='${escAtr(JSON.stringify({recorte:Object.assign({titulo:t},preset)}))}'`:' disabled'}>
     <span class="lv">${n}</span><span><span class="lt">${t}</span><span class="ld">${d}</span></span>
     <span class="lg">${preset?'ver leads →':''}</span></button>`;
 
@@ -1816,12 +1829,12 @@ async function vCliques(){
       </div>
       <div class="leak">
         <h4>Onde cada pedido de unidade parou · ${U.length} lead(s)</h4>
-        ${row('ok',nRaio,'Foram para a unidade certa','a mais próxima do CEP, dentro de 150 km')}
-        ${nPropria?row('warn',nPropria,'Sem nenhuma loja em 150 km do CEP','caíram no Brooklin (loja própria). É demanda que a rede não cobre — a fila da expansão.',{unidade:F_FORA}):''}
-        ${nRepetido?row('mute',nRepetido,'3ª repetição do mesmo e-mail fora de raio','freio anti-teste: voltaram pra unidade mais próxima mesmo longe',{unidade:F_FORA}):''}
-        ${semRota?row('err',semRota,'Nenhuma unidade recebeu','CEP não resolveu e o lead caiu no localizador genérico. Ninguém foi avisado de que ele existe.',{unidade:F_NONE}):''}
-        ${semDado?row('mute',semDado,'Sem dado de roteamento','leads anteriores a 11/08/2026, quando o painel passou a gravar quem atende'):''}
-        ${outros?row('mute',outros,'Não pedem unidade — e está certo','prescritor, franquia, vaga e imprensa têm destino próprio. Fora do funil de propósito.'):''}
+        ${row('ok',nRaio,'Foram para a unidade certa','a mais próxima do CEP, dentro de 150 km',nRaio?{pede:1,motivo:'raio'}:null)}
+        ${nPropria?row('warn',nPropria,'Sem nenhuma loja em 150 km do CEP','caíram no Brooklin (loja própria). É demanda que a rede não cobre — a fila da expansão.',{pede:1,motivo:'propria'}):''}
+        ${nRepetido?row('mute',nRepetido,'3ª repetição do mesmo e-mail fora de raio','freio anti-teste: voltaram pra unidade mais próxima mesmo longe',{pede:1,motivo:'repetido'}):''}
+        ${semRota?row('err',semRota,'Nenhuma unidade recebeu','CEP não resolveu e o lead caiu no localizador genérico. Ninguém foi avisado de que ele existe.',{pede:1,semRota:1}):''}
+        ${semDado?row('mute',semDado,'Sem dado de roteamento','leads anteriores a 11/08/2026, quando o painel passou a gravar quem atende',{pede:1,semDado:1}):''}
+        ${outros?row('mute',outros,'Não pedem unidade — e está certo','prescritor, franquia, vaga e imprensa têm destino próprio. Fora do funil de propósito.',{outros:1}):''}
       </div>
     </div>
 
@@ -1856,7 +1869,8 @@ async function vCliques(){
   // Vínculo: cada linha e cada barra abre a Inbox já filtrada no recorte que produziu o número.
   $('#clkbody').querySelectorAll('[data-ib]').forEach(b=>b.addEventListener('click',()=>{
     let p={}; try{ p=JSON.parse(b.dataset.ib); }catch(e){}
-    irParaInbox(p);
+    const rec=Object.assign({},p.recorte,{desde:lim}); rec.titulo=`${rec.titulo}, últimos ${clkDias} dias`; delete p.recorte;
+    irParaInbox(p,rec);
   }));
 
   $('#clk-csv').disabled=false;
@@ -1894,7 +1908,7 @@ function barras(lista,tot,vazio,filtro){
   const tag=filtro?'button':'div';
   return '<div class="bars">'+lista.slice(0,12).map(([nome,n])=>{
     const p=tot?Math.round(n*100/tot):0;
-    const ib=filtro?` data-ib='${escAtr(JSON.stringify({[filtro]:nome}))}'`:'';
+    const ib=filtro?` data-ib='${escAtr(JSON.stringify({[filtro]:nome,recorte:{titulo:nome,...(filtro==='unidade'?{pede:1}:{})}}))}'`:'';
     return `<${tag} class="bar"${ib} ${dica(nome,`${n} · ${p}% do período`,filtro?'clique para ver os leads':'')}>
       <span class="nm">${esc(nome)}</span>
       <span class="tr"><span class="fl" style="width:${Math.max(2,Math.round(n*100/max))}%"></span></span>

@@ -67,6 +67,7 @@ SWAP = {
 }
 
 GTM = open(os.path.join(SRC, 'gtm-petson.html'), encoding='utf-8').read()
+CONSENT = open(os.path.join(SRC, 'consent-lp.html'), encoding='utf-8').read().strip()
 GTM_HEAD = re.search(r'<!-- Google Tag Manager -->[\s\S]*?<!-- End Google Tag Manager -->', GTM).group(0)
 GTM_BODY = re.search(r'<!-- Google Tag Manager \(noscript\) -->[\s\S]*?<!-- End Google Tag Manager \(noscript\) -->', GTM).group(0)
 _lg = re.search(r'<!-- LEGAL:START[\s\S]*?<!-- LEGAL:END -->', open(os.path.join(INST, 'pet.html'), encoding='utf-8').read())
@@ -119,6 +120,8 @@ def common(h, slug):
         gid = GTM_UNIDADE[slug]
         h = h.replace('<head>', '<head>\n' + GTM_HEAD.replace(GTM_ID, gid), 1)
         h = re.sub(r'(<body[^>]*>)', lambda x: x.group(1) + '\n' + GTM_BODY.replace(GTM_ID, gid), h, 1)
+    if 'af-consent-lp' not in h:  # aviso de cookies: sempre antes do primeiro Tag Manager
+        h = h.replace('<!-- Google Tag Manager -->', CONSENT + '\n<!-- Google Tag Manager -->', 1)
     assert h.count('</footer>') == 1, slug
     if slug in SEM_LEGAL or not LEGAL: return h, m.group(1), cfg
     fm = re.search(r'</div>(\s*)</footer>', h); assert fm, slug

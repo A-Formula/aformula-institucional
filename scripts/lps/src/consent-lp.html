@@ -1,0 +1,32 @@
+<script id="af-consent-lp">
+/* Aviso de cookies das landing pages. Vem ANTES do Tag Manager: cookie de anúncio (Google e Meta) só depois do aceite. */
+(function(w,d){
+  w.dataLayer=w.dataLayer||[];function gtag(){w.dataLayer.push(arguments);}if(!w.gtag)w.gtag=gtag;
+  var K='af-consent-ads',c=null;try{c=localStorage.getItem(K);}catch(e){}
+  var ok=c==='granted',s=ok?'granted':'denied';
+  gtag('consent','default',{ad_storage:s,ad_user_data:s,ad_personalization:s,analytics_storage:s,wait_for_update:500});
+  /* Meta: sem aceite, as chamadas do pixel ficam na fila e a biblioteca nem é baixada */
+  if(!ok&&!w.fbq){var n=w.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments);};n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];n.afFila=1;if(!w._fbq)w._fbq=n;}
+  function libera(){
+    gtag('consent','update',{ad_storage:'granted',ad_user_data:'granted',ad_personalization:'granted',analytics_storage:'granted'});
+    w.dataLayer.push({event:'af_consent_granted'});
+    var n=w.fbq;if(!n||!n.afFila)return;n.afFila=0;
+    if(n.queue.length){var t=d.createElement('script');t.async=!0;t.src='https://connect.facebook.net/en_US/fbevents.js';d.head.appendChild(t);}
+    else{try{delete w.fbq;delete w._fbq;}catch(e){w.fbq=w._fbq=void 0;}}
+  }
+  if(c)return;
+  function mk(){
+    if(d.getElementById('af-cookie'))return;
+    var st=d.createElement('style');
+    st.textContent='#af-cookie{position:fixed;left:16px;right:16px;bottom:16px;z-index:2147483000;max-width:560px;margin:0 auto;background:#fff;border:1px solid #e2e8e9;border-radius:16px;box-shadow:0 12px 40px rgba(6,50,55,.18);padding:20px 22px;font-family:inherit;font-style:normal;color:#33484b;text-align:left}#af-cookie p{margin:0 0 14px;font-size:14px;line-height:1.5;color:#33484b}#af-cookie a{color:#008896;text-decoration:underline}#af-cookie .af-row{display:flex;gap:10px;flex-wrap:wrap}#af-cookie button{flex:1;min-width:120px;border:0;border-radius:10px;padding:12px 16px;font-family:inherit;font-weight:700;font-size:14px;line-height:1.2;cursor:pointer}#af-cookie .af-ok{background:#008896;color:#fff}#af-cookie .af-no{background:#eef2f3;color:#33484b}';
+    d.head.appendChild(st);
+    var b=d.createElement('div');b.id='af-cookie';b.setAttribute('role','dialog');b.setAttribute('aria-label','Aviso de cookies');
+    b.innerHTML='<p>Usamos cookies para medir nossos anúncios e melhorar sua experiência. Veja nossa <a href="/lgpd">Política de Privacidade</a>.</p><div class="af-row"><button class="af-ok" type="button">Aceitar</button><button class="af-no" type="button">Recusar</button></div>';
+    d.body.appendChild(b);
+    function fecha(v){try{localStorage.setItem(K,v);}catch(e){}if(v==='granted')libera();b.remove();}
+    b.querySelector('.af-ok').addEventListener('click',function(){fecha('granted');});
+    b.querySelector('.af-no').addEventListener('click',function(){fecha('denied');});
+  }
+  if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',mk);else mk();
+})(window,document);
+</script>

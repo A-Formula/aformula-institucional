@@ -710,6 +710,16 @@
     d.querySelector("[data-addrow]").addEventListener("click", function () { var pos = f.componentes.length; for (var bi = 0; bi < f.componentes.length; bi++) if (isBase(f.componentes[bi].ativo) || /qsp/i.test(f.componentes[bi].dose || "")) { pos = bi; break; } f.componentes.splice(pos, 0, { ativo: "", dose: "" }); d.querySelector("#afp-rows").innerHTML = rows(); wireRows(); var ins = d.querySelectorAll('[data-k="ativo"]'); ins[pos].focus(); });
     d.addEventListener("click", function (e) { if (((e.target === d && d.fora) || e.target.closest("[data-close]")) && pode()) close(); });
     d.addEventListener("input", function (e) { if (e.target.classList) e.target.classList.remove("afp-bad"); });
+    // dose zerada ou fora do possível: o campo fica vermelho e um aviso pequeno aparece embaixo dele
+    d.addEventListener("change", function (e) {
+      var x = e.target; if (!x.getAttribute || x.getAttribute("data-k") !== "dose") return;
+      var r = regrasAtivo(f).filter(function (r) { return r.comp === +x.getAttribute("data-i") && /^DOSE-/.test(r.codigo); })[0];
+      if (!r) return;
+      x.classList.add("afp-bad"); tiraDica(x);
+      x.parentNode.insertAdjacentHTML("beforeend", '<small class="afp-dose-av" role="alert">' + (r.codigo === "DOSE-ZERO" ? "A dose não pode ser zero" : "Dose muito alta. Confira o número e a unidade") + "</small>");
+    });
+    function tiraDica(x) { var a = x.parentNode && x.parentNode.querySelector(".afp-dose-av"); if (a) a.remove(); }
+    d.addEventListener("input", function (e) { if (e.target.getAttribute && e.target.getAttribute("data-k") === "dose") tiraDica(e.target); });
     var ti = d.querySelector("[data-tags]"); if (ti) ti.addEventListener("input", function () { f.tags = ti.value.split(",").map(function (x) { return x.trim().toLowerCase(); }).filter(Boolean).slice(0, 12); });
     var confirmado = "";
     function checar(acao) {
@@ -717,6 +727,7 @@
       d.querySelectorAll(".afp-bad").forEach(function (x) { x.classList.remove("afp-bad"); });
       if (!(f.nome || "").trim() || f.nome.trim().length < 3) d.querySelector(".afp-title-in").classList.add("afp-bad");
       d.querySelectorAll('[data-k="dose"]').forEach(function (x) { if (!x.value.trim() && d.querySelector('[data-k="ativo"][data-i="' + x.getAttribute("data-i") + '"]').value.trim()) x.classList.add("afp-bad"); });
+      regrasAtivo(f).forEach(function (r) { var x = r.comp == null ? null : d.querySelector('[data-k="dose"][data-i="' + r.comp + '"]'); if (x) x.classList.add("afp-bad"); });
       ["quantidade", "posologia"].forEach(function (k) { var x = d.querySelector('[data-f="' + k + '"]'); if (x && (!x.value.trim() || (k === "posologia" && conflitoPos(x.value, f.via)))) x.classList.add("afp-bad"); });
       var fbox = d.querySelector("#afp-forma");
       if (!(f.forma || "").trim() || !grupoVia(f.via) || conflitoVia(f)) { fbox.classList.add("afp-bad"); if (!aberto) { aberto = true; formaUI(); } fbox.scrollIntoView({ block: "center", behavior: "smooth" }); }

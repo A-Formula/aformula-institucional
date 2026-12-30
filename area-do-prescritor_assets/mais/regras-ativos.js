@@ -230,22 +230,32 @@ var SE = {
  "UNI-PCT-ORAL": function (d, f) { return pct(d) && solida(f); }, "UNI-TIREOIDE": mg1, "UNI-COBALTO": mg1
 };
 
+/* conferência de dose para QUALQUER prescritor: zero não sai, e número que não cabe na forma pede confirmação.
+   Não é limite clínico (isso é do prescritor): pega erro de digitação e de unidade (mg no lugar de mcg). */
+var DOSE0 = reg({ cod: "DOSE-ZERO", nv: 1, vias: "*", tx: "{a}: a dose não pode ser zero.", fo: "Conferência de dose" }),
+ DOSEX = reg({ cod: "DOSE-ALTA", nv: 2, vias: "*", tx: "{a}: dose muito acima do usual. Confira o número e a unidade (mcg, mg ou g).", fo: "Conferência de dose" }),
+ CONF = " Confira o número e a unidade (mcg, mg ou g).";
 function avaliar(f, ctx) {
  f = f || {};
  var out = [], visto = {}, g = via(f), nutri = /^\s*crn/i.test((ctx && ctx.conselho) || ""), todos = f.componentes || [], cs = [], fo = n(f.forma), vezes, tot, conta, tx, i, j, k, c, d, q, r, x;
- function add(r, a, tx, b) {
+ function add(r, a, tx, b, ci) {
   var id = r.cod + "|" + n(a) + "|" + n(b); if (visto[id]) return; visto[id] = 1;
-  out.push({ nivel: NV[r.nv], codigo: r.cod, ativo: a, texto: (tx || r.tx).replace(/\{([ab])\}/g, function (_, k) { return k === "a" ? a : b; }), fonte: r.fo });
+  out.push({ nivel: NV[r.nv], codigo: r.cod, ativo: a, texto: (tx || r.tx).replace(/\{([ab])\}/g, function (_, k) { return k === "a" ? a : b; }), fonte: r.fo, comp: ci == null ? null : ci });
  }
  function cabe(r) { return r.vias === "*" || (g && r.vias.indexOf(g) >= 0); }
  for (i = 0; i < todos.length; i++) if ((c = todos[i]) && c.ativo && !homeo(c) && (!(x = base(c)) || ativoNaBase(c))) {
   k = chave(c.ativo); d = dose(c.dose);
-  cs.push({ a: String(c.ativo).replace(/^\s+|\s+$/g, "") + (k.de ? " (" + k.de.replace(/ (?!de |acido |g$)/g, " + ") + ")" : ""), n: k.n, d: x && d && d.u === "g" ? null : d }); /* na base, g é o peso total */
+  cs.push({ a: String(c.ativo).replace(/^\s+|\s+$/g, "") + (k.de ? " (" + k.de.replace(/ (?!de |acido |g$)/g, " + ") + ")" : ""), n: k.n, d: x && d && d.u === "g" ? null : d, i: i, r: x ? "" : String(c.dose || "") }); /* na base, g é o peso total */
  }
  vezes = porDia(f);
  if (vezes && fo && !solida(f)) vezes = 1; /* a dose pode ser por mL */
  for (i = 0; i < cs.length; i++) {
   c = cs[i]; d = c.d; x = false;
+  if (/^\s*0+(?:[.,]0+)?\s*(?:g|mg|mcg|ug|µg|ui|u\.i\.|%)?\s*$/i.test(c.r)) add(DOSE0, c.a, "", "", c.i);
+  else if (d && !pct(d) && d.mg && (!g || /[OS]/.test(g))) {
+   q = /\b(capsulas?|comprimidos?|drageas?|softgel|ovulos?|supositorios?)\b/.test(fo) ? 2000 : solida(f) ? 30000 : 100000; /* sachê e goma levam gramas */
+   if (d.mg >= q) add(DOSEX, c.a, "{a}: " + br(d.q) + " " + d.u + (q === 2000 ? " por unidade não cabe em cápsula ou comprimido." : " é muito acima do usual.") + CONF, "", c.i);
+  }
   if ((k = parecido(c.n))) out.push({ nivel: "alerta", codigo: "GRAFIA", ativo: c.a, texto: c.a + ": confira a grafia. Parece " + k + ", que tem regra própria de receita.", fonte: "Conferência de nome" });
   for (j = S.length - 1; j >= 0; j--) { /* NUT vem antes e cala o receituário */
    r = S[j];
@@ -257,19 +267,20 @@ function avaliar(f, ctx) {
  /* o mesmo ativo em duas linhas, ou com dois nomes, soma */
  if (vezes && /[OS]/.test(g)) for (j = 0; j < T.length + U.length; j++) {
   x = j < T.length; r = x ? T[j] : U[j - T.length]; tot = 0; k = [];
-  if (!x && !r.todos && !nutri) continue;
+  var longe = !x && !r.todos && !nutri; /* limite de suplemento não vale para médico: só avisa quando passa de 1.000 vezes, sinal de mg no lugar de mcg */
   for (i = 0; i < cs.length; i++) {
    c = cs[i]; d = c.d;
    if (!d || pct(d) || !tem(c.n, r.a) || (r.min && tem(c.n, SAL)) || k.length && /\bchiro\b/.test(c.n)) continue; /* D-chiro é outro inositol: não soma */
    q = (!x && d.u === "UI" ? d.q * r.ui : d.mg) * vezes;
    if (q) { tot += q; k.push(c); }
   }
-  if (!k.length || tot <= r.max * (x || nutri ? 1.005 : 1.05)) continue; /* folga de 5% para o médico (zinco 30 x 29,59) */
+  if (!k.length || tot <= r.max * (longe ? 1000 : x || nutri ? 1.005 : 1.05)) continue; /* folga de 5% para o médico (zinco 30 x 29,59) */
   d = k[0].d; conta = ""; q = !x && d.u === "UI";
   for (i = 0; i < k.length; i++) conta += (i ? " + " : "") + br(k[i].d.q) + " " + k[i].d.u;
   if (k.length > 1) conta = (vezes > 1 ? "(" + conta + ")" : conta) + (vezes > 1 ? " × " + vezes + " por dia" : "") + " = " + (q ? br(Math.round(tot / r.ui)) + " UI" : mg(tot));
   else if (vezes > 1) conta += " × " + vezes + " por dia = " + br(d.q * vezes) + " " + d.u;
-  if (x) add(r, k[0].a, "{a}: " + conta + ". O máximo por dia é " + mg(r.max) + ". Reduza a dose ou a frequência.");
+  if (longe) add(DOSEX, k[0].a, "{a}: " + conta + " por dia é muito acima do usual." + CONF, "", k[0].i);
+  else if (x) add(r, k[0].a, "{a}: " + conta + ". O máximo por dia é " + mg(r.max) + ". Reduza a dose ou a frequência.");
   else add(r, k[0].a, "{a}: " + conta + ". O limite de suplemento é " + (q ? br(Math.round(r.max / r.ui)) + " UI" : mg(r.max)) + " por dia" + (r.min ? ", em mineral elementar" : "") + ". " + (nutri ? "Reduza a dose." : "Confirme se a dose alta é intencional."));
  }
  for (j = 0; j < A.length; j++) if (cabe(r = A[j]))
