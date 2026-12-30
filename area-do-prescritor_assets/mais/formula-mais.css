@@ -853,3 +853,4 @@ body.afp-lock #af-cookie{display:none}
 @media(max-width:820px){.afp-dose-av{margin-right:0}}
 /* com a barra da receita aberta, o fim da página ganha folga: ela não cobre o último botão */
 @media(min-width:901px){body:has(.afp-rxbar) .afp-main{padding-bottom:96px}}
+.afp-modal .afp-btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
