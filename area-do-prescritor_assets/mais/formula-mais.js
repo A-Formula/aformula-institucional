@@ -32,6 +32,7 @@
     qr: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>',
     voltar: '<path d="M15 18l-6-6 6-6"/>', loja: '<path d="M3 9l1.5-5h15L21 9M4 9v11h16V9M3 9h18M9 20v-6h6v6"/>',
     upload: '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v4h16v-4"/>',
+    baixar: '<path d="M12 4v12M7 11l5 5 5-5"/><path d="M4 16v4h16v-4"/>',
     menu: '<path d="M4 6.5h16M4 12h16M4 17.5h16"/>', ajuda: '<circle cx="12" cy="12" r="9"/><path d="M9.4 9.2a2.7 2.7 0 1 1 3.9 2.9c-.9.5-1.3 1-1.3 1.9"/><path d="M12 17h.01"/>',
     filtro: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
     grade: '<g fill="currentColor" stroke="none"><circle cx="5.5" cy="5.5" r="2"/><circle cx="12" cy="5.5" r="2"/><circle cx="18.5" cy="5.5" r="2"/><circle cx="5.5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18.5" cy="12" r="2"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="12" cy="18.5" r="2"/><circle cx="18.5" cy="18.5" r="2"/></g>',
@@ -982,7 +983,7 @@
     var l = S.open && lamina(S.open);
     if (l) {
       v.innerHTML = '<button class="afp-link afp-back" data-back>' + ic("voltar", 16) + " Todas as lâminas</button>" +
-        head(esc(l.titulo), esc(l.resumo || ""), '<button class="afp-ghost" data-baixar>' + ic("upload", 16) + " Baixar lâmina (PDF)</button>") +
+        head(esc(l.titulo), esc(l.resumo || ""), '<button class="afp-btn afp-baixar" data-baixar>' + ic("baixar", 18) + " Baixar lâmina (PDF)</button>") +
         '<div class="afp-lgrid"><div class="afp-pages">' +
         Array.from({ length: l.paginas || 0 }, function (_, i) { return '<figure class="afp-page" data-p="' + (i + 1) + '"><span>Página ' + (i + 1) + "</span></figure>"; }).join("") +
         '</div><aside class="afp-lside"><h3>Fórmulas desta lâmina <small>' + (l.formulas || []).length + "</small></h3>" +
@@ -1579,9 +1580,26 @@
     var q = norm(S.qPac || "").split(/\s+/).filter(Boolean), qd = soDig(S.qPac), l = pacientes().filter(function (p) {
       var x = norm([p.nome, p.email].join(" ")); return !q.length || q.every(function (w) { return x.indexOf(w) > -1; }) || (qd.length > 2 && !/[a-z@]/.test(q.join("")) && (soDig(p.cpf).indexOf(qd) > -1 || soDig(p.telefone).indexOf(qd) > -1)); })
       .sort(function (a, b) { return a.nome.localeCompare(b.nome); });
+    // Filtro por inicial: só as letras que existem ficam ativas; a lista sai em blocos de 30 para não virar rolagem sem fim.
+    var inicial = function (p) { var c = norm(p.nome).charAt(0).toUpperCase(); return /[A-Z]/.test(c) ? c : "#"; }, tem = {};
+    l.forEach(function (p) { tem[inicial(p)] = (tem[inicial(p)] || 0) + 1; });
+    if (S.pacLetra && !tem[S.pacLetra]) S.pacLetra = "";
+    var chave = (S.qPac || "") + "|" + (S.pacLetra || "");
+    if (S.pacChave !== chave) { S.pacChave = chave; S.pacN = 30; }
+    if (S.pacLetra) l = l.filter(function (p) { return inicial(p) === S.pacLetra; });
+    var achados = l.length, resto = Math.max(0, achados - S.pacN); l = l.slice(0, S.pacN);
+    var az = pacientes().length > 5 ? '<div class="afp-az" role="group" aria-label="Filtrar pacientes pela primeira letra do nome">' +
+      '<button type="button" class="afp-az-b afp-az-t" data-az="" aria-pressed="' + (!S.pacLetra) + '">Todos</button>' +
+      ("ABCDEFGHIJKLMNOPQRSTUVWXYZ" + (tem["#"] ? "#" : "")).split("").map(function (c) {
+        return '<button type="button" class="afp-az-b" data-az="' + c + '" aria-pressed="' + (S.pacLetra === c) + '"' + (tem[c] ? ' title="' + tem[c] + " paciente" + (tem[c] === 1 ? "" : "s") + '"' : " disabled") + ">" + c + "</button>";
+      }).join("") + "</div>" : "";
     v.innerHTML = head("Meus *pacientes*", "Cadastro básico e o histórico das receitas de cada paciente.",
         '<div class="afp-hbts"><button class="afp-ghost" data-imp>' + ic("upload", 16) + ' Importar planilha</button><button class="afp-btn" data-novo>' + ic("mais", 18) + " Novo paciente</button></div>") +
-      (pacientes().length ? '<p class="afp-count"><b>' + l.length + "</b> paciente" + (l.length === 1 ? "" : "s") + "</p>" : "") +
+      az +
+      (pacientes().length ? '<p class="afp-count"><span><b>' + achados + "</b> paciente" + (achados === 1 ? "" : "s") +
+        (S.pacLetra ? " com a letra <b>" + esc(S.pacLetra === "#" ? "outros" : S.pacLetra) + "</b>" : "") + (S.qPac ? " na busca" : "") +
+        (achados < pacientes().length ? " de " + pacientes().length : "") +
+        (S.qPac ? "" : ' · <span class="afp-count-d">para achar pelo nome, CPF ou telefone, use a busca no topo</span>') + "</span></p>" : "") +
       (l.length ? '<div class="afp-plist">' + l.map(function (p) {
         var h = p.historico || [], aberto = S.pacOpen === p.id;
         return '<article class="afp-pcard' + (aberto ? " on" : "") + '"><div class="afp-pcard-h"><span class="afp-av">' + esc(p.nome.split(" ").filter(Boolean).slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join("")) + "</span>" +
@@ -1595,12 +1613,14 @@
               (r.envios && r.envios.length ? '<small class="afp-env">' + esc(r.envios.join(" · ")) + "</small>" : "") + "</div>" +
               '<button class="afp-ghost" data-rep="' + p.id + ":" + i + '">' + ic("mais", 16) + " Repetir receita</button></div>";
           }).join("") : '<p class="afp-hint">Nenhuma receita emitida para este paciente ainda. Ao imprimir ou enviar uma receita, ela entra aqui.</p>') + "</div>" : "") + "</article>";
-      }).join("") + "</div>"
+      }).join("") + "</div>" + (resto ? '<button type="button" class="afp-ghost afp-mais-pac" data-maispac>Mostrar mais ' + Math.min(30, resto) + " de " + resto + " restantes</button>" : "")
         : '<div class="afp-emptybox">' + ic("receituario", 34) + "<b>" + (pacientes().length ? "Nenhum paciente com essa busca" : "Nenhum paciente cadastrado") + "</b>" +
           "<p>Cadastre com nome, CPF, telefone e e-mail, ou importe a planilha do sistema da sua clínica (CSV ou Excel).</p></div>") +
       '<p class="afp-hint">' + ic("escudo", 14) + "O cadastro de pacientes fica neste navegador e é apagado ao sair da conta. Em outro computador, importe a planilha de novo.</p>";
     v.querySelectorAll("[data-novo]").forEach(function (b) { b.addEventListener("click", function () { formPaciente(null); }); });
     v.querySelector("[data-imp]").addEventListener("click", importarPlanilha);
+    v.querySelectorAll("[data-az]").forEach(function (b) { b.addEventListener("click", function () { S.pacLetra = b.getAttribute("data-az"); S.pacOpen = null; render(); }); });
+    var mp = v.querySelector("[data-maispac]"); if (mp) mp.addEventListener("click", function () { var y = window.scrollY; S.pacN += 30; render(); window.scrollTo({ top: y, behavior: "instant" }); });
     v.querySelectorAll("[data-edp]").forEach(function (b) { b.addEventListener("click", function () { formPaciente(pacientes().filter(function (x) { return x.id === b.getAttribute("data-edp"); })[0]); }); });
     v.querySelectorAll("[data-hist]").forEach(function (b) { b.addEventListener("click", function () { var id = b.getAttribute("data-hist"); S.pacOpen = S.pacOpen === id ? null : id; render(); }); });
     v.querySelectorAll("[data-rxp]").forEach(function (b) { b.addEventListener("click", function () { S.pacId = b.getAttribute("data-rxp"); S.paciente = (pacAtual() || {}).nome || ""; saveRx(); irPara(S.rx.length ? "prescrever" : "formulas"); if (!S.rx.length) toast("Escolha as fórmulas para " + S.paciente.split(" ")[0]); }); });
@@ -2012,14 +2032,26 @@
     add("trailer\n<< /Size " + (n + 1) + " /Root 1 0 R >>\nstartxref\n" + xo + "\n%%EOF");
     return new Blob(partes, { type: "application/pdf" });
   }
+  // PDF original (texto vetorial, imagens em alta): o servidor devolve um link que vale poucos minutos.
+  function pdfOriginal(l) {
+    return api("?pdf=" + encodeURIComponent(l.n)).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
+      if (!j || !j.url) throw 0;
+      var a = document.createElement("a"); a.href = j.url; a.rel = "noopener"; document.body.appendChild(a); a.click(); a.remove();
+    });
+  }
   function baixarLamina(l, btn) {
-    var n = l.paginas || 0; if (!n) return;
+    var n = l.paginas || 0;
     btn.disabled = true; var txt = btn.innerHTML; btn.innerHTML = "Preparando…";
-    Promise.all(Array.from({ length: n }, function (_, i) { return pagina(l.n, i + 1).then(jpegDe); })).then(function (imgs) {
+    pdfOriginal(l).catch(function () { return n ? pdfDasPaginas(l, n) : Promise.reject(); })
+      .catch(function () { toast("Não foi possível baixar agora"); }).then(function () { btn.disabled = false; btn.innerHTML = txt; });
+  }
+  // Reserva: lâmina sem PDF original no servidor sai montada a partir das páginas em imagem.
+  function pdfDasPaginas(l, n) {
+    return Promise.all(Array.from({ length: n }, function (_, i) { return pagina(l.n, i + 1).then(jpegDe); })).then(function (imgs) {
       var a = document.createElement("a"), u = URL.createObjectURL(montarPdf(imgs));
       a.href = u; a.download = "Lâmina " + l.n + " - " + (l.titulo || "").split(/\s[–—-]\s/)[0].replace(/[\/:*?"<>|]/g, "").trim() + ".pdf";
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
-    }).catch(function () { toast("Não foi possível baixar agora"); }).then(function () { btn.disabled = false; btn.innerHTML = txt; });
+    });
   }
 
   function ampliar(src, alt) {

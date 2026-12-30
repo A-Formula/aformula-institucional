@@ -20,6 +20,7 @@ const crypto = require("crypto");
 const { getDb, admin, FieldValue, sendMail, notify } = require("./backend");
 const { geoDoCep, unidadeParaReceita, EMAIL_ESTRITO } = require("./unidade");
 const { receitaEmAnexo, SITE } = require("./emails");
+const { linkDoPdf } = require("./arquivos");
 
 // Conteúdo técnico no Firestore (o repositório é PÚBLICO — fórmula e lâmina nunca vão para o git):
 //   prescriber_laminas/{NN}     → lâmina com fórmulas e tags   (coleção fechada nas rules; só admin SDK lê)
@@ -408,6 +409,19 @@ async function atender(req, res) {
     const geo = await calcularGeo(c.cep, { prazoMs: 2500 }); // nunca lança; null apaga a coordenada do CEP anterior
     await q.ref.set({ ...c, geo, consultorioEm: FieldValue.serverTimestamp() }, { merge: true });
     return res.status(200).json({ ok: true, geo: geoPublico(geo) });
+  }
+
+  // PDF original da lâmina: link assinado de curta duração (o arquivo fica em bucket privado).
+  const pdf = String((req.query && req.query.pdf) || "");
+  if (pdf) {
+    if (!/^\d{2,3}$/.test(pdf)) return res.status(404).end();
+    const l = (await laminas(q.db)).lista.find((x) => String(x.n) === pdf);
+    if (!l) return res.status(404).end();
+    const nome = "Lamina " + l.n + " - " + String(l.titulo || "").split(/\s[–—-]\s/)[0];
+    const url = await linkDoPdf(pdf, nome).catch((e) => { console.error("[laminas] link do PDF falhou:", e && e.message); return null; });
+    if (!url) return res.status(404).json({ ok: false, error: "sem-pdf" });
+    res.setHeader("Cache-Control", "no-store");
+    return res.status(200).json({ ok: true, url });
   }
 
   const img = String((req.query && req.query.img) || "");

@@ -836,3 +836,16 @@ body.afp-lock #af-cookie{display:none}
 .afp-plist+.afp-hint{margin-top:18px}
 .afp-al-x{margin:0 0 12px}
 @media(max-width:480px){.afp-dlg-fa .afp-ghost[data-z]{flex:1 1 0;padding:6px 4px}}
+/* download da lâmina em destaque */
+.afp-vh .afp-baixar{height:46px;padding:0 22px;box-shadow:0 6px 16px -8px rgba(0,136,150,.55)}
+.afp-baixar:disabled{opacity:.6;cursor:default}
+/* pacientes: filtro por inicial */
+.afp-az{display:flex;flex-wrap:nowrap;gap:2px;margin:0 0 6px;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:16px}
+.afp-az-b{font:inherit;font-size:14px;font-weight:800;color:var(--t-ink);background:none;border:0;border-radius:10px;flex:1 1 0;min-width:28px;height:36px;padding:0 2px;cursor:pointer;transition:background .15s,color .15s}
+.afp-az-b:hover:not(:disabled):not([aria-pressed=true]){background:var(--t-50)}
+.afp-az-b[aria-pressed=true]{background:var(--t);color:#fff}
+.afp-az-b:disabled{color:#c3ccd8;cursor:default;font-weight:600}
+.afp-az-t{flex:none;padding:0 14px;margin-right:4px}
+.afp-count-d{color:var(--mute)}
+.afp-mais-pac{margin:14px auto 0;display:flex}
+@media(max-width:820px){.afp-az{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;border-radius:14px}.afp-az::-webkit-scrollbar{display:none}.afp-az-b{flex:none;min-width:40px;height:42px;font-size:16px}.afp-vh .afp-baixar{width:100%}}
