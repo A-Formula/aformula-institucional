@@ -116,7 +116,7 @@ module.exports = async (req, res) => {
   try { user = await admin.auth().getUserByEmail(p.email); }
   catch (_) {
     // Senha temporária aleatória (nunca exibida — o acesso é sempre via link de reset). crypto p/ material de credencial.
-    const tempPw = "Af!" + crypto.randomBytes(18).toString("base64url");
+    const tempPw = "Af1!" + crypto.randomBytes(18).toString("base64url");
     try {
       user = await admin.auth().createUser({ email: p.email, displayName: p.nome, password: tempPw });
     } catch (e) {
@@ -131,7 +131,7 @@ module.exports = async (req, res) => {
   // Conta que já existia sem e-mail confirmado pode ter sido criada por terceiro com o e-mail do médico:
   // a senha dela deixa de valer e as sessões caem. O link de senha (que vai para o e-mail) confirma o dono.
   if (!user.emailVerified) {
-    await admin.auth().updateUser(user.uid, { password: "Af!" + crypto.randomBytes(18).toString("base64url") });
+    await admin.auth().updateUser(user.uid, { password: "Af1!" + crypto.randomBytes(18).toString("base64url") });
     await admin.auth().revokeRefreshTokens(user.uid);
   }
   if (user.disabled) await admin.auth().updateUser(user.uid, { disabled: false });

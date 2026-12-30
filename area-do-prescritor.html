@@ -904,9 +904,9 @@ img.pl-dlg-logo.pl-dlg-logo{display:block;width:168px;height:auto;margin:4px 0 2
     <form id="pl-senha-f" novalidate hidden>
       <input type="email" id="pl-senha-user" autocomplete="username" readonly tabindex="-1" aria-hidden="true" style="position:absolute;left:-5000px">
       <div><label class="pa-label" for="pl-senha-nova">Nova senha</label>
-        <div class="pl-pw"><input class="pa-fld" id="pl-senha-nova" type="password" autocomplete="new-password" minlength="6" aria-describedby="pl-senha-d">
+        <div class="pl-pw"><input class="pa-fld" id="pl-senha-nova" type="password" autocomplete="new-password" minlength="8" aria-describedby="pl-senha-d">
         <button type="button" class="pl-eye" aria-label="Mostrar senha"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" width="22" height="22"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/><path class="r" d="M4 4l16 16" style="display:none"/></svg></button></div>
-        <p class="pl-dica" id="pl-senha-d">Use pelo menos 6 caracteres.</p></div>
+        <p class="pl-dica" id="pl-senha-d">Use pelo menos 8 caracteres, com letras e números.</p></div>
       <p class="pa-msg" role="status"></p>
       <button class="pa-btn" type="submit">Salvar e entrar</button>
     </form>
@@ -1382,14 +1382,14 @@ auth.onAuthStateChanged(function(user){
   nova.addEventListener("input",function(){nova.classList.remove("pa-invalid");});
   f.addEventListener("submit",function(e){
     e.preventDefault(); if(bt.disabled)return;
-    if(nova.value.length<6){nova.classList.add("pa-invalid");msg(fm,"err","A senha precisa ter pelo menos 6 caracteres.");nova.focus();return;}
+    if(nova.value.length<8||!/[A-Za-zÀ-ÿ]/.test(nova.value)||!/[0-9]/.test(nova.value)){nova.classList.add("pa-invalid");msg(fm,"err","A senha precisa ter pelo menos 8 caracteres, com letras e números.");nova.focus();return;}
     bt.disabled=true; msg(fm,"ok","Salvando…");
     auth.confirmPasswordReset(cod,nova.value).then(function(){
       return entraAgora().catch(function(){ abre("pl-login"); dlg.querySelector("[type=email]").value=email; msg(fbLogin,"ok","Senha criada. Entre com ela."); });
     },function(e){
       var c=e&&e.code; bt.disabled=false;
       if(linkRuim(c)){ if(!incerto)return vencido(); return entraAgora().catch(function(){codigo=cod;vencido();}); }   /* a tentativa anterior pode ter valido sem a resposta chegar */
-      if(c==="auth/weak-password"||c==="auth/password-does-not-meet-requirements")return msg(fm,"err","Escolha uma senha mais forte, com letras e números.");
+      if(c==="auth/weak-password"||c==="auth/password-does-not-meet-requirements")return msg(fm,"err","Escolha uma senha mais forte: pelo menos 8 caracteres, com letras e números.");
       incerto=true; msg(fm,"err","Não foi possível salvar agora. Confira a internet e tente de novo.");
     });
   });
