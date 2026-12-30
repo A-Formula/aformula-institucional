@@ -87,7 +87,16 @@
     .cartoes thead{display:none} .cartoes tbody{display:block}
     .cartoes tr{display:block;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
     .cartoes td{display:block;border:0;padding:2px 0} .cartoes tr:hover td{background:none}
-    .cartoes td:last-child{display:flex;gap:8px;flex-wrap:wrap;padding-top:8px}}
+    .cartoes td:last-child{display:flex;gap:8px;flex-wrap:wrap;padding-top:8px} .cartoes td[style]{max-width:none!important}
+    .cartoes .btn{min-height:40px}
+    /* Mensagens: a lista abre primeiro; os gráficos ficam a um toque. */
+    .celseg{display:flex;gap:6px;margin-bottom:12px} .celseg button{flex:1;min-height:42px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--teal-d);font-weight:700;font-size:14px}
+    .celseg button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff}
+    #view:not(.cel-graf) .celseg~#dash,#view.cel-graf .celseg~#rows{display:none}}
+  @media(min-width:761px){.celseg{display:none}}
+  /* Texto longo: 5 linhas e "Ver tudo", para uma mensagem não ocupar a tela inteira. */
+  .longo span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden} .longo.on span{display:block}
+  .longo button{background:none;border:0;padding:4px 0;color:var(--teal);font-weight:700;font-size:12.5px;cursor:pointer}
   .acoes{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
   .mais{text-align:center;padding:14px 0;color:var(--mut);font-size:12.5px} .mais .btn{margin-left:10px}
   /* Quem rola horizontalmente é a TABELA, nunca o painel. Sem largura mínima aqui: antes esta
@@ -756,6 +765,12 @@ function router(v){
   aoMudarMsgs=null; telaAtual=v;
   ({inbox:vInbox,prescritores:vPresc,career:vCareer,cliques:vCliques,newsletter:vNews,preContent:vPreContent,settings:vSettings}[v]||vInbox)();
 }
+const longo=t=>{ t=String(t==null?'':t); return t.length>200||t.split('\n').length>5?`<div class="longo"><span>${esc(t)}</span><button type="button" data-longo aria-expanded="false">Ver tudo</button></div>`:esc(t); };
+$('#view').addEventListener('click',e=>{
+  const l=e.target.closest('[data-longo]'), c=e.target.closest('[data-cel]');
+  if(l){ const on=l.parentNode.classList.toggle('on'); l.textContent=on?'Ver menos':'Ver tudo'; l.setAttribute('aria-expanded',on); }
+  if(c){ $('#view').classList.toggle('cel-graf',c.dataset.cel==='graf'); document.querySelectorAll('[data-cel]').forEach(b=>b.setAttribute('aria-pressed',b===c)); window.dispatchEvent(new Event('resize')); }
+});
 // "Atualizar": descarta o que está na memória e relê, mantendo os filtros da tela.
 $('#view').addEventListener('click',e=>{
   if(!e.target.closest('[data-atualizar]')) return;
@@ -826,7 +841,7 @@ const ASSUNTOS_SITE=['Orçamento','Dúvida sobre manipulação','Acompanhamento 
 const UFS=[...new Set(UF_FAIXAS.map(f=>f[2]))];
 
 async function vInbox(){
-  const viva=abreTela(), L=lista('contact_messages'), v=$('#view');
+  const viva=abreTela(), L=lista('contact_messages'), v=$('#view'); v.classList.remove('cel-graf');
   v.innerHTML=`<div class="topbar"><div><h1 class="page">Mensagens de contato</h1><p class="hint" id="i-count"></p></div><div class="acoes">${ATUALIZAR()}<button class="btn" id="i-csv">⬇ Exportar CSV</button></div></div>
   <div id="bfwrap" style="margin-bottom:16px"></div>
   <div class="toolbar">
@@ -838,6 +853,7 @@ async function vInbox(){
     <input class="fld search" id="if-q" placeholder="Buscar nome, e-mail, cidade, mensagem…">
     <button class="btn btn--ghost btn--sm" id="if-clear">Limpar</button>
   </div>
+  <div class="celseg" role="group" aria-label="O que mostrar"><button type="button" data-cel="lista" aria-pressed="true">Lista</button><button type="button" data-cel="graf" aria-pressed="false">Gráficos</button></div>
   <div class="dash" id="dash"></div>
   <div id="rows">Carregando…</div>`;
   /* `all` = o que está na memória. Sem filtro, a tela abre com as 100 mais recentes e os totais vêm
@@ -1249,7 +1265,7 @@ async function vInbox(){
 
   function render(list){
     if(!list.length){ $('#rows').innerHTML='<div class="empty">Nenhuma mensagem com esses filtros.</div>'; return; }
-    let h='<table><thead><tr><th>Quando</th><th>Nome</th><th>Contato</th><th>Origem / unidade</th><th>Assunto</th><th>Mensagem</th><th>Mkt</th><th>Status</th><th></th></tr></thead><tbody>';
+    let h='<table class="cartoes"><thead><tr><th>Quando</th><th>Nome</th><th>Contato</th><th>Origem / unidade</th><th>Assunto</th><th>Mensagem</th><th>Mkt</th><th>Status</th><th></th></tr></thead><tbody>';
     list.slice(0,vis).forEach(m=>{ const stt=(m.status||'new');
       const un=unidadeDe(m);
       // `distanciaKm` é a distância até a MAIS PRÓXIMA. Só pode ser exibida junto de uma unidade
@@ -1268,7 +1284,7 @@ async function vInbox(){
       h+=`<tr><td>${fmtTs(m.createdAt)}</td><td><strong>${esc(m.nome)}</strong></td>
       <td>${esc(m.email)}<br><span class="hint">${esc(m.telefone||'')}${m.cep?' · CEP '+esc(m.cep):''}</span></td>
       <td style="max-width:200px">${pracaDe(m)?`<span class="hint">${esc(pracaDe(m))}</span><br>`:''}${cel}</td>
-      <td>${esc(m.assunto)}</td><td style="max-width:260px">${esc(m.mensagem)}</td>
+      <td>${esc(m.assunto)}</td><td style="max-width:260px">${longo(m.mensagem)}</td>
       <td>${m.marketing?'<span class="tag done">✓</span>':'<span class="hint">—</span>'}</td>
       <td><span class="tag tag--status ${stt==='done'?'done':'new'}">${stt==='done'?'resolvido':'novo'}</span></td>
       <td><button class="btn btn--ghost btn--sm" data-toggle="${esc(m.id)}" data-st="${esc(stt)}">${stt==='done'?'Reabrir':'Resolver'}</button> <button class="btn btn--danger btn--sm" data-del="${esc(m.id)}">Apagar</button></td></tr>`;
@@ -1543,14 +1559,14 @@ async function vCareer(){
   function contagem(){ const n=novasDe(L); $('#cv-count').textContent=T.quantos(current.length,'candidatura(s)')+(n==null?'':` · ${n} nova(s)`)+'. '+hora(L.em); selo('#badge-career',n); }
   function render(list){
     if(!list.length){ $('#rows').innerHTML='<div class="empty">Nenhuma candidatura com esses filtros.</div>'; return; }
-    let h='<table><thead><tr><th>Quando</th><th>Candidato</th><th>Cidade</th><th>Área</th><th>Formação</th><th>Experiência</th><th>Mkt</th><th>Status</th><th></th></tr></thead><tbody>';
+    let h='<table class="cartoes"><thead><tr><th>Quando</th><th>Candidato</th><th>Cidade</th><th>Área</th><th>Formação</th><th>Experiência</th><th>Mkt</th><th>Status</th><th></th></tr></thead><tbody>';
     list.slice(0,T.vis).forEach(m=>{ const stt=(m.status||'new');
       h+=`<tr><td>${fmtTs(m.createdAt)}</td>
       <td><strong>${esc(m.nome)}</strong><br><span class="hint">${esc(m.email)}${m.telefone?' · '+esc(m.telefone):''}</span>${escUrl(m.linkedin)?`<br><a href="${escUrl(m.linkedin)}" target="_blank" rel="noopener noreferrer" class="hint">LinkedIn ↗</a>`:(m.linkedin?`<br><span class="hint">LinkedIn: ${esc(m.linkedin)}</span>`:'')}</td>
       <td>${esc(m.cidade||'—')}${m.cep?'<br><span class="hint">CEP '+esc(m.cep)+'</span>':''}</td>
       <td>${esc(m.area||'—')}</td>
-      <td style="max-width:200px">${esc(m.formacao||'')}</td>
-      <td style="max-width:260px">${esc(m.experiencia||'')}</td>
+      <td style="max-width:200px">${longo(m.formacao)}</td>
+      <td style="max-width:260px">${longo(m.experiencia)}</td>
       <td>${m.marketing?'<span class="tag done">✓</span>':'<span class="hint">—</span>'}</td>
       <td><span class="tag tag--status ${stt==='done'?'done':'new'}">${stt==='done'?'revisado':'novo'}</span></td>
       <td><button class="btn btn--ghost btn--sm" data-cvtoggle="${esc(m.id)}" data-st="${esc(stt)}">${stt==='done'?'Reabrir':'Revisar'}</button> <button class="btn btn--danger btn--sm" data-cvdel="${esc(m.id)}">Apagar</button></td></tr>`;
@@ -1594,7 +1610,7 @@ async function vPreContent(){
   const items = snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.publishedAt||'').localeCompare(a.publishedAt||''));
   if(!items.length){ $('#rows').innerHTML='<div class="empty">Nenhum conteúdo ainda. Clique em “+ Novo conteúdo”.</div>'; }
   else{
-    let h='<table><thead><tr><th>Data</th><th>Título</th><th>Tipo</th><th></th><th></th></tr></thead><tbody>';
+    let h='<table class="cartoes"><thead><tr><th>Data</th><th>Título</th><th>Tipo</th><th></th><th></th></tr></thead><tbody>';
     items.forEach(p=>{h+=`<tr><td>${esc((p.publishedAt||'').slice(0,10))}</td><td class="postrow-title">${esc(p.title)}</td><td>${PC_TYPES[p.type]||esc(p.type)}</td>
       <td><button class="btn btn--ghost btn--sm" data-edit="${esc(p.id)}">Editar</button></td>
       <td><button class="btn btn--danger btn--sm" data-del="${esc(p.id)}">Excluir</button></td></tr>`;});
@@ -1691,7 +1707,7 @@ async function vNews(){
   }
   function render(list){
     if(!list.length){ $('#rows').innerHTML='<div class="empty">Nenhum inscrito com esses filtros.</div>'; return; }
-    let h='<table><thead><tr><th>Quando</th><th>E-mail</th><th>Origem</th><th></th></tr></thead><tbody>';
+    let h='<table class="cartoes"><thead><tr><th>Quando</th><th>E-mail</th><th>Origem</th><th></th></tr></thead><tbody>';
     list.slice(0,T.vis).forEach(m=>{ h+=`<tr><td>${fmtTs(m.createdAt)}</td><td>${esc(m.email)}</td><td>${esc(m.source||'')}</td><td><button class="btn btn--danger btn--sm" data-ndel="${esc(m.id)}">Apagar</button></td></tr>`; });
     h+='</tbody></table>'; $('#rows').innerHTML=h; T.rodape(list.length);
     $('#rows').querySelectorAll('[data-ndel]').forEach(b=>b.addEventListener('click',async()=>{

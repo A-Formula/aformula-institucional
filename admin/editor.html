@@ -88,6 +88,16 @@
   .item-body{padding:11px;border-top:1px solid var(--line)}
   .tag-warn{background:#fdf2e2;color:#8a5410;border:1px solid #f0d6a8;border-radius:8px;padding:8px 10px;font-size:12px;margin-bottom:12px}
 
+  /* celular: uma coisa por vez — os campos ou a página — em tela cheia */
+  .edseg{display:none}
+  @media(max-width:760px){
+    .edseg{display:flex;width:100%} .edseg button{flex:1;min-height:40px} .seg.vw{display:none}
+    .topbar{gap:8px 10px;padding:8px 12px} .topbar .brand,.spacer{display:none} .topbar select{flex:1 1 100%;min-height:40px;font-size:16px}
+    .workspace{position:relative} .lpane{width:100%;flex:1 1 100%;border-right:0}
+    .workspace:not(.pag) .cpane{position:absolute;inset:0;visibility:hidden;pointer-events:none} .workspace.pag .lpane{display:none}
+    .insp-rich,.insp-url{font-size:16px} .mini{width:36px;height:36px}
+  }
+
   /* canvas / preview */
   .cpane{flex:1;position:relative;overflow:auto;background:#dfe8e8;display:flex;justify-content:center}
   .frame-shell{width:100%;background:#fff;transition:width .25s ease;box-shadow:0 0 0 1px var(--line)}
@@ -123,7 +133,8 @@
   <div class="topbar">
     <p class="brand">a fórmula · editor visual</p>
     <select id="page-sel" title="Escolha a página"></select>
-    <div class="seg" title="Ver como desktop ou celular">
+    <div class="seg edseg" role="group" aria-label="O que mostrar"><button type="button" class="on" data-ed="campos">Editar</button><button type="button" data-ed="pag">Ver página</button></div>
+    <div class="seg vw" title="Ver como desktop ou celular">
       <button id="vw-desk" class="on">🖥 Desktop</button>
       <button id="vw-mob">📱 Celular</button>
     </div>
@@ -490,7 +501,9 @@ function tagEditable(el, m, key){
   el.addEventListener('mouseleave',()=>el.classList.remove('cmsx-hl'));
   el.addEventListener('click', e=>{ e.preventDefault(); e.stopPropagation(); onPick(m, key); });
 }
-function onPick(m, key){ selectSection(m); requestAnimationFrame(()=>focusField(key)); }
+function mostraCel(q){ const w=$('.workspace'), pag=q==='pag'; w.classList.toggle('pag',pag); document.querySelectorAll('[data-ed]').forEach(b=>b.classList.toggle('on',b.dataset.ed===q)); if(pag&&selM) selM.secEl.scrollIntoView({block:'start'}); }
+document.querySelectorAll('[data-ed]').forEach(b=>b.addEventListener('click',()=>mostraCel(b.dataset.ed)));
+function onPick(m, key){ mostraCel('campos'); selectSection(m); requestAnimationFrame(()=>focusField(key)); }
 
 /* ======================================================================
    PAINEL ESQUERDO: lista de seções (camadas) + inspetor
